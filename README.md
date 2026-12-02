@@ -17,6 +17,21 @@ npm run dist:win       # unpacked Windows build in dist/win-unpacked (DEEPHOLD.e
 - The Steamworks redistributable (`steam_api64.dll` on Windows, `libsteam_api.so` on Linux) is copied from the steamworks.js package into the build root automatically (`extraFiles` in `package.json`).
 - Dependency versions are pinned exactly in `package.json` and `package-lock.json`. Upgrade them on purpose, then rerun the tests.
 
+## Web version (browser)
+
+The same `game/index.html` runs on any web server. Saves stay in each visitor's browser (localStorage), and `window.__DH` is hidden unless the URL has `?debug`.
+
+On a server with nginx, as root:
+
+```bash
+git clone https://github.com/fourtisf/deephodl.git /opt/deephold
+cd /opt/deephold && bash deploy/web.sh play.example.com
+```
+
+- Domain mode serves `/var/www/deephold` on that domain and turns on HTTPS with certbot when it is installed. The domain needs a DNS `A` record that points to the server first.
+- `bash deploy/web.sh --folder /var/www/<site>/deephold` copies the game into a folder that an existing site already serves (no DNS or nginx change).
+- To update the site: `cd /opt/deephold && git pull && bash deploy/web.sh <same argument as before>`.
+
 ## How the Steam hooks work
 
 | Piece | Where | What it does |

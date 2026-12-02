@@ -58,7 +58,7 @@ python tests/run_all.py --soak   # + 13-night soak in both modes
 5. **Saves:** the game uses the localStorage keys `deephold_save`, `deephold_meta`, `deephold_set`, `deephold_best`, `deephold_won` and `deephold_tut`. `preload.js` mirrors them to `userData/saves/deephold.json`.
    - Never break old saves.
    - `load()` fills in defaults for missing fields. Follow that pattern when you add a field, and add it to `SAVE_KEYS`.
-6. **Test hook:** `window.__DH` exists for automated tests. It is exposed only when `window.steamBridge` is undefined (plain browser, as the Python tests use) or the URL has `?debug`. `main.js` adds `?debug` in dev runs (`npm start`) and when the packaged app is launched with `--dh-debug` (not `--debug`, which Electron reserves).
+6. **Test hook:** `window.__DH` exists for automated tests. It is exposed only when the page is a local file or on localhost without `window.steamBridge` (as the Python tests use), or when the URL has `?debug`. It stays hidden on the public website. `main.js` adds `?debug` in dev runs (`npm start`) and when the packaged app is launched with `--dh-debug` (not `--debug`, which Electron reserves).
 7. **Robustness:** the frame loop wraps each subsystem in `safe()`, and `reportErr()` shows a red box bottom-left. Keep that pattern for new systems.
 8. Do not rename the game until ALFA confirms a name. "Deephold" is already taken on Steam; candidates are in `docs/STEAM_LAUNCH_KIT.md`. When he decides:
    - Replace the visible strings: search `DEEPHOLD`, `Deephold`, `<title>`.
