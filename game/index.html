@@ -375,6 +375,10 @@ body.touch .quest{width:min(480px,56%)}body.touch .keys{display:none}
 #errBox{position:fixed;left:12px;bottom:12px;max-width:min(560px,90vw);z-index:9999;background:rgba(40,8,18,.96);border:1px solid #ff5d73;color:#ffd6dc;padding:10px 12px;border-radius:12px;box-shadow:0 12px 30px rgba(0,0,0,.5)}
 #errBox b{display:block;font-size:13px;margin-bottom:6px}#errBox pre{font:11.5px/1.45 ui-monospace,Consolas,monospace;white-space:pre-wrap;margin:0 0 8px;opacity:.85;max-height:90px;overflow:auto}
 #errBox button{font:inherit;font-size:11.5px;font-weight:700;padding:6px 10px;border-radius:8px;border:1px solid rgba(255,93,115,.6);background:rgba(255,93,115,.14);color:#ffd6dc;cursor:pointer;margin-right:6px}
+/* ================= FEATURES: save slots, demo, content ================= */
+.mbox{display:flex;flex-direction:column;gap:8px;min-width:0}.mbox .mode{flex:1;width:100%}
+.msave{display:block;margin-top:12px;padding:6px 10px;border-radius:9px;background:rgba(62,240,195,.14);border:1px solid rgba(62,240,195,.5);font-size:12.5px;font-weight:800;color:var(--teal);letter-spacing:.04em}
+.mnew{align-self:flex-start;opacity:.85}
 @media (max-width:1240px){.keys{display:none}}
 @media (max-width:520px){.hero h1{font-size:60px}.pgrid,.ctrl{grid-template-columns:1fr}}
 </style>
@@ -491,8 +495,8 @@ body.touch .quest{width:min(480px,56%)}body.touch .keys{display:none}
     <div class="tag" data-i18n="md_tag"></div>
     <h2 class="mtitle" data-i18n="md_title"></h2>
     <div class="mgrid">
-      <button class="mode cozy" id="mdCozy"><span class="mbadge" data-i18n="md_rec"></span><img class="pix" id="mdIcC" alt=""><b data-i18n="md_c"></b><ul><li data-i18n="md_c1"></li><li data-i18n="md_c2"></li><li data-i18n="md_c3"></li></ul></button>
-      <button class="mode chal" id="mdChal"><img class="pix" id="mdIcH" alt=""><b data-i18n="md_h"></b><ul><li data-i18n="md_h1"></li><li data-i18n="md_h2"></li><li data-i18n="md_h3"></li></ul></button>
+      <div class="mbox"><button class="mode cozy" id="mdCozy"><span class="mbadge" data-i18n="md_rec"></span><img class="pix" id="mdIcC" alt=""><b data-i18n="md_c"></b><ul><li data-i18n="md_c1"></li><li data-i18n="md_c2"></li><li data-i18n="md_c3"></li></ul><span class="msave hidden" id="mdCozyS"></span></button><button class="btn sm mnew hidden" id="mdCozyNew"></button></div>
+      <div class="mbox"><button class="mode chal" id="mdChal"><img class="pix" id="mdIcH" alt=""><b data-i18n="md_h"></b><ul><li data-i18n="md_h1"></li><li data-i18n="md_h2"></li><li data-i18n="md_h3"></li></ul><span class="msave hidden" id="mdChalS"></span></button><button class="btn sm mnew hidden" id="mdChalNew"></button></div>
     </div>
     <div class="btns mbtns"><button class="btn sm" id="mdBack" data-i18n="i_menu"></button></div>
   </div>
@@ -780,7 +784,8 @@ const L={en:{
  tp_7:'The <b class="cu">Burrow Queen</b> comes tonight. Defeat her fast — she keeps calling more Burrowers.',tp_8:'Point at any turret: <kbd>E</kbd> to upgrade, <kbd>X</kbd> to sell. Press <kbd>M</kbd> to open the map.',
  tp_10:'Last night! Defeat the <b class="vi">Rift Colossus</b> to win.',jd_surface:'Surface',jd_caves:'Caves',jd_frost:'Frost Caves',jd_magma:'Magma Depths',jd_chests:'Chests {n} / {m}',jd_vil:'Villagers {n} / 3',
  jd_comf:'Comfort {n}',b_boss_s:'A boss is here! Protect the Core',b_final_s:'The final boss is here',day_n:'DAY {n}',night_n:'NIGHT {n}',tt_lv:'LV {l}',
- ask_no:'Cancel',ask_new_t:'Start a new game?',ask_new_s:'Your current game (Day {n}) will be deleted.',ask_leave_t:'Leave during the night?',ask_leave_s:'This night will start over when you come back.',ask_leave_y:'Leave',x_menu:'Main menu',x_quit:'Quit game',saved:'Game saved',rot:'Turn your phone sideways to play',err_title:'Something went wrong. You can keep playing.',err_copy:'Copy report',err_hide:'Hide',err_copied:'Report copied. Paste it in a message to the developer.',g_support:'Support',g_report:'Copy error report',t_noerr:'No errors recorded'
+ ask_no:'Cancel',ask_new_t:'Start a new game?',ask_new_s:'Your current game (Day {n}) will be deleted.',ask_leave_t:'Leave during the night?',ask_leave_s:'This night will start over when you come back.',ask_leave_y:'Leave',x_menu:'Main menu',x_quit:'Quit game',saved:'Game saved',rot:'Turn your phone sideways to play',err_title:'Something went wrong. You can keep playing.',err_copy:'Copy report',err_hide:'Hide',err_copied:'Report copied. Paste it in a message to the developer.',g_support:'Support',g_report:'Copy error report',t_noerr:'No errors recorded',
+ m_cont2:'Continue · {m} · Day {n}',md_new:'Start over'
 },id:{
  m_tag:'GALI · BANGUN · BERTAHAN',m_tagline:'Gali di siang hari. Bertahan di malam hari. Lewati 10 malam untuk menang.',m_how:'Cara bermain',m_tut:'Tutorial',m_start:'Mulai Main',m_new:'Main Baru',m_cont:'Lanjutkan · Hari {n}',
  m_how1:'<h4>SIANG HARI</h4>Gali <b style="color:var(--copper)">Tembaga</b>, <b style="color:var(--iron)">Besi</b> dan <b style="color:var(--crystal)">Kristal</b>. Makin dalam, makin banyak. Pakai jetpack untuk terbang naik lagi.',
@@ -873,7 +878,8 @@ const L={en:{
  n_a_win3:'Makin Dalam',n_a_win5:'Penjelajah Jurang',n_a_titan:'Pembunuh Titan',n_a_queen:'Jatuhnya Sang Ratu',n_a_colossus:'Colossus Tumbang',n_a_k100:'Centurion',n_a_k1000:'Pembasmi',n_a_bur50:'Basmi Hama',
  n_a_chest:'Pemburu Harta',n_a_chest8:'Penimbun',n_a_relic:'Pembawa Relic',n_a_crystal:'Berkilau',n_a_deep:'Penyelam Magma',n_a_lava:'Kaki Panas',n_a_t10:'Benteng',n_a_rail:'Senjata Besar',n_a_chars:'Kru Lengkap',
  n_a_endless15:'Burung Hantu',
- ask_no:'Batal',ask_new_t:'Mulai permainan baru?',ask_new_s:'Permainanmu saat ini (Hari {n}) akan dihapus.',ask_leave_t:'Keluar di tengah malam?',ask_leave_s:'Malam ini akan diulang dari awal saat kamu kembali.',ask_leave_y:'Keluar',x_menu:'Menu utama',x_quit:'Keluar dari game',saved:'Permainan tersimpan',rot:'Putar HP-mu ke posisi mendatar untuk bermain',err_title:'Ada yang salah. Kamu tetap bisa bermain.',err_copy:'Salin laporan',err_hide:'Tutup',err_copied:'Laporan disalin. Tempel di pesan untuk developer.',g_support:'Bantuan teknis',g_report:'Salin laporan error',t_noerr:'Tidak ada error tercatat'
+ ask_no:'Batal',ask_new_t:'Mulai permainan baru?',ask_new_s:'Permainanmu saat ini (Hari {n}) akan dihapus.',ask_leave_t:'Keluar di tengah malam?',ask_leave_s:'Malam ini akan diulang dari awal saat kamu kembali.',ask_leave_y:'Keluar',x_menu:'Menu utama',x_quit:'Keluar dari game',saved:'Permainan tersimpan',rot:'Putar HP-mu ke posisi mendatar untuk bermain',err_title:'Ada yang salah. Kamu tetap bisa bermain.',err_copy:'Salin laporan',err_hide:'Tutup',err_copied:'Laporan disalin. Tempel di pesan untuk developer.',g_support:'Bantuan teknis',g_report:'Salin laporan error',t_noerr:'Tidak ada error tercatat',
+ m_cont2:'Lanjutkan · {m} · Hari {n}',md_new:'Mulai dari awal'
 },es:{
  m_tag:'CAVA · CONSTRUYE · DEFIENDE',m_tagline:'Cava de día. Defiende de noche. Sobrevive 10 noches para ganar.',m_how:'Cómo jugar',m_tut:'Tutorial',m_start:'Jugar',m_new:'Nueva partida',m_cont:'Continuar · Día {n}',
  m_how1:'<h4>DE DÍA</h4>Cava para conseguir <b style="color:var(--copper)">Cobre</b>, <b style="color:var(--iron)">Hierro</b> y <b style="color:var(--crystal)">Cristal</b>. Cuanto más profundo, más encuentras. Usa tu jetpack para volver a subir.',
@@ -977,7 +983,8 @@ const L={en:{
  n_a_night5:'A Medio Camino',n_a_win:'Grieta Sellada',n_a_win3:'Aún Más Profundo',n_a_win5:'Caminante del Abismo',n_a_titan:'Matatitanes',n_a_queen:'Regicidio',n_a_colossus:'Coloso Derribado',n_a_k100:'Centurión',
  n_a_k1000:'Exterminador',n_a_bur50:'Control de Plagas',n_a_chest:'Cazatesoros',n_a_chest8:'Acaparador',n_a_relic:'Portador de Reliquias',n_a_crystal:'Brillante',n_a_deep:'Buzo de Magma',n_a_lava:'Pies Calientes',
  n_a_t10:'Fortaleza',n_a_rail:'Arma Grande',n_a_chars:'Equipo Completo',n_a_endless15:'Búho Nocturno',
- ask_no:'Cancelar',ask_new_t:'¿Empezar una nueva partida?',ask_new_s:'Tu partida actual (Día {n}) se borrará.',ask_leave_t:'¿Salir durante la noche?',ask_leave_s:'Esta noche empezará de nuevo cuando vuelvas.',ask_leave_y:'Salir',x_menu:'Menú principal',x_quit:'Salir del juego',saved:'Partida guardada',rot:'Gira tu teléfono para jugar',err_title:'Algo salió mal. Puedes seguir jugando.',err_copy:'Copiar informe',err_hide:'Ocultar',err_copied:'Informe copiado. Pégalo en un mensaje para el desarrollador.',g_support:'Soporte',g_report:'Copiar informe de errores',t_noerr:'No hay errores registrados'
+ ask_no:'Cancelar',ask_new_t:'¿Empezar una nueva partida?',ask_new_s:'Tu partida actual (Día {n}) se borrará.',ask_leave_t:'¿Salir durante la noche?',ask_leave_s:'Esta noche empezará de nuevo cuando vuelvas.',ask_leave_y:'Salir',x_menu:'Menú principal',x_quit:'Salir del juego',saved:'Partida guardada',rot:'Gira tu teléfono para jugar',err_title:'Algo salió mal. Puedes seguir jugando.',err_copy:'Copiar informe',err_hide:'Ocultar',err_copied:'Informe copiado. Pégalo en un mensaje para el desarrollador.',g_support:'Soporte',g_report:'Copiar informe de errores',t_noerr:'No hay errores registrados',
+ m_cont2:'Continuar · {m} · Día {n}',md_new:'Empezar de cero'
 },zh:{
  m_tag:'挖掘 · 建造 · 防守',m_tagline:'白天挖矿，夜晚防守。撑过 10 个夜晚即可获胜。',m_how:'玩法说明',m_tut:'新手教程',m_start:'开始游戏',m_new:'新游戏',m_cont:'继续 · 第 {n} 天',
  m_how1:'<h4>白天</h4>挖掘<b style="color:var(--copper)">铜</b>、<b style="color:var(--iron)">铁</b>和<b style="color:var(--crystal)">水晶</b>。挖得越深，收获越多。用喷气背包飞回地面。',m_how2:'<h4>商店</h4>建造炮塔，购买武器和升级。每天早上可以从 3 个增益中选 1 个。',
@@ -1032,7 +1039,8 @@ const L={en:{
  n_d_farm:'蘑菇农场',n_d_pet:'光狐',n_m_kit:'新手礼包',n_m_bricks:'额外方块',n_m_core:'更强核心',n_m_luck:'幸运镐',n_m_reroll:'额外选择',n_f_m1:'简单',n_f_0:'普通',n_f_1:'深度 1',n_f_2:'深度 2',n_f_3:'深度 3',n_f_4:'深度 4',n_f_5:'深度 5',n_a_night1:'第一缕光',
  n_a_night5:'半程',n_a_win:'裂隙封印',n_a_win3:'更深一层',n_a_win5:'深渊行者',n_a_titan:'泰坦杀手',n_a_queen:'弑君者',n_a_colossus:'巨像倒下',n_a_k100:'百夫长',n_a_k1000:'灭绝者',n_a_bur50:'害虫防治',n_a_chest:'寻宝者',n_a_chest8:'囤积者',n_a_relic:'圣物持有者',
  n_a_crystal:'闪闪发光',n_a_deep:'岩浆潜水员',n_a_lava:'烫脚',n_a_t10:'堡垒',n_a_rail:'大家伙',n_a_chars:'全员集结',n_a_endless15:'夜猫子',
- ask_no:'取消',ask_new_t:'开始新游戏？',ask_new_s:'当前的游戏（第 {n} 天）将被删除。',ask_leave_t:'要在夜晚中途离开吗？',ask_leave_s:'回来时这个夜晚会重新开始。',ask_leave_y:'离开',x_menu:'主菜单',x_quit:'退出游戏',saved:'游戏已保存',rot:'请将手机横过来游玩',err_title:'出了点问题。你可以继续游玩。',err_copy:'复制报告',err_hide:'隐藏',err_copied:'报告已复制。请粘贴到给开发者的消息中。',g_support:'技术支持',g_report:'复制错误报告',t_noerr:'没有记录到错误'
+ ask_no:'取消',ask_new_t:'开始新游戏？',ask_new_s:'当前的游戏（第 {n} 天）将被删除。',ask_leave_t:'要在夜晚中途离开吗？',ask_leave_s:'回来时这个夜晚会重新开始。',ask_leave_y:'离开',x_menu:'主菜单',x_quit:'退出游戏',saved:'游戏已保存',rot:'请将手机横过来游玩',err_title:'出了点问题。你可以继续游玩。',err_copy:'复制报告',err_hide:'隐藏',err_copied:'报告已复制。请粘贴到给开发者的消息中。',g_support:'技术支持',g_report:'复制错误报告',t_noerr:'没有记录到错误',
+ m_cont2:'继续 · {m} · 第 {n} 天',md_new:'重新开始'
 }};
 // Languages: [code, own name, short label, html lang]. To add one: add a row here and a table with the same keys in L.
 const LANGS=[['en','English','EN','en'],['id','Bahasa Indonesia','ID','id'],['es','Español','ES','es'],['zh','简体中文','中文','zh-CN']];
@@ -1317,9 +1325,10 @@ function newRun(){
 }
 
 /* ================= SAVE / LOAD ================= */
-const SAVE_KEYS=['t','iMined','blocksPlaced','cozy','ease','vil','deco','kt','quest','weather','maxD','npcUse','burK','xMined','torchN','day','kills','mined','cMined','ore','blaster','pick','vit','plate','repair','jet','walls','owned','weapons','wi','fuelMax','wallMul','perks','mods','endless','char','diff','dm','rerolls','bossK','chestsOpened','awN','awK','awB','counted','burWarn','lavaWarn'];
+const SAVE_KEYS=['t','daily','iMined','blocksPlaced','cozy','ease','vil','deco','kt','quest','weather','maxD','npcUse','burK','xMined','torchN','day','kills','mined','cMined','ore','blaster','pick','vit','plate','repair','jet','walls','owned','weapons','wi','fuelMax','wallMul','perks','mods','endless','char','diff','dm','rerolls','bossK','chestsOpened','awN','awK','awB','counted','burWarn','lavaWarn'];
 function save(){try{const s={};for(const k of SAVE_KEYS)s[k]=S[k];
- localStorage.setItem('deephold_save',JSON.stringify({v:3,WS,S:s,core:{hp:core.hp,maxHp:core.maxHp},P:{hp:Math.max(1,P.hp),maxHp:P.maxHp},
+ if(META.last!==slotOf()){META.last=slotOf();saveMeta()}
+ localStorage.setItem(SLOT_KEY[slotOf()],JSON.stringify({v:3,WS,S:s,core:{hp:core.hp,maxHp:core.maxHp},P:{hp:Math.max(1,P.hp),maxHp:P.maxHp},
   turrets:turrets.map(t=>({type:t.type,tx:t.tx,ty:t.ty,lvl:t.lvl,hp:t.hp,spent:t.spent})),torches:[...torches],surf:Array.from(surf),tiles:u8ToB64(tiles),exp:u8ToB64(explored),lava:u8ToB64(lava),chests}))}catch(e){}}
 // Autosave. The game can only be saved by day (a night is always replayed from its start). It saves when the night
 // starts, every 20 s by day, when the game is paused, and before leaving to the menu, quitting or closing the tab.
@@ -1330,12 +1339,20 @@ let savedT=0;function autoSave(full,quiet){if(!canSave())return false;if(S.placi
 let asT=0;function autoTick(dt){if(mode!=='play'){return}asT+=dt;if(asT>=20){asT=0;autoSave(false,true)}}
 window.addEventListener('pagehide',()=>{autoSave(true,true)});window.addEventListener('beforeunload',()=>{autoSave(true,true)});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)autoSave(true,true)});
-function readSave(){try{const d=JSON.parse(localStorage.getItem('deephold_save')||'null');return d&&d.v===3?d:null}catch(e){return null}}
-function clearSave(){try{localStorage.removeItem('deephold_save')}catch(e){}}
-function load(){const d=readSave();if(!d)return false;
+// One save per mode, so trying another mode never deletes a world: cz = Cozy (the original key), ch = Challenge, dy = Daily.
+const SLOT_KEY={cz:'deephold_save',ch:'deephold_save_ch',dy:'deephold_save_dy'},SLOT_MODE={cz:'cozy',ch:'challenge',dy:'daily'};
+function slotOf(){return S&&S.daily?'dy':S&&S.cozy?'cz':'ch'}
+function selSlot(){return META.sel.mode==='daily'?'dy':META.sel.mode==='challenge'?'ch':'cz'}
+function hasSave(sl){try{return !!localStorage.getItem(SLOT_KEY[sl])}catch(e){return false}}
+function lastSlot(){for(const sl of [META.last,'cz','ch','dy'])if(sl&&SLOT_KEY[sl]&&hasSave(sl))return sl;return 'cz'}
+function readSave(sl){try{const d=JSON.parse(localStorage.getItem(SLOT_KEY[sl||lastSlot()])||'null');return d&&d.v===3?d:null}catch(e){return null}}
+function clearSave(sl){try{localStorage.removeItem(SLOT_KEY[sl||slotOf()])}catch(e){}}
+// A Challenge game saved by an older version sits under the original key: move it to its own slot.
+try{const raw=localStorage.getItem('deephold_save');if(raw){const o=JSON.parse(raw);if(o&&o.S&&o.S.cozy!==true&&!localStorage.getItem('deephold_save_ch')){localStorage.setItem('deephold_save_ch',raw);localStorage.removeItem('deephold_save')}}}catch(e){}
+function load(sl){const d=readSave(sl);if(!d)return false;
  newRun();WS=d.WS;tiles=b64ToU8(d.tiles);explored=b64ToU8(d.exp);surf=Int16Array.from(d.surf);dmg=new Float32Array(W*H);torches=new Set(d.torches);lava=d.lava?b64ToU8(d.lava):new Uint8Array(W*H);chests=d.chests||[];
  for(let y=0;y<H;y++)for(let x=0;x<W;x++)vari[y*W+x]=(hash(x,y)*256)|0;initChunks();genDeco();
- Object.assign(S,JSON.parse(JSON.stringify(d.S)));S.phase='day';S.t=typeof d.S.t==='number'?clamp(d.S.t,3,dayLen()):dayLen();S.nextWave=waveFor(S.day);Object.assign(CHAR,CHARSETS[S.char]||CHARSETS.miner);S.cozy=!!S.cozy;S.vil=S.vil||{};S.deco=S.deco||{};S.kt=S.kt||{};S.quest=S.quest||0;S.npcUse=S.npcUse||{};S.ease=S.ease||0;S.dawnT=0;S.duskT=0;
+ Object.assign(S,JSON.parse(JSON.stringify(d.S)));S.phase='day';S.t=typeof d.S.t==='number'?clamp(d.S.t,3,dayLen()):dayLen();S.nextWave=waveFor(S.day);Object.assign(CHAR,CHARSETS[S.char]||CHARSETS.miner);S.cozy=!!S.cozy;S.daily=S.daily||'';S.vil=S.vil||{};S.deco=S.deco||{};S.kt=S.kt||{};S.quest=S.quest||0;S.npcUse=S.npcUse||{};S.ease=S.ease||0;S.dawnT=0;S.duskT=0;
  core.hp=d.core.hp;core.maxHp=d.core.maxHp;P.hp=d.P.hp;P.maxHp=d.P.maxHp;P.fuel=S.fuelMax;
  for(const k in TDEF)if(S.owned[k]===undefined)S.owned[k]=0;
  turrets=d.turrets.map(t=>makeTurret(t.type,t.tx,t.ty,t.lvl,t.spent,t.hp));return true}
@@ -1379,17 +1396,25 @@ function refreshMenu(){const b=bestRun();let won=false;try{won=localStorage.getI
  $('bestTxt').textContent=b>0?F('m_best',{n:b})+(won?T('m_won'):''):'';
  $('labBtn').innerHTML=T('m_lab')+`<span class="shb"><img class="pix" src="${ICON.shard}" alt="">${META.shards}</span>`;
  {const c=CHARS.find(x=>x.id===META.sel.char)||CHARS[0],dd=DIFFS.find(x=>x.id===(META.sel.diff|0))||DIFFS[1];$('runLine').innerHTML=`<b>${T(META.sel.mode==='challenge'?'md_h':'md_c')}</b> · <b>${cName(c)}</b> · <b>${NM('n_f_'+fKey(dd),dd.n)}</b>`}
- const d=readSave();$('contBtn').classList.toggle('hidden',!d);if(d){$('contBtn').textContent=F('m_cont',{n:d.S.day});$('startBtn').classList.remove('primary');$('startBtn').textContent=T('m_new')}else{$('startBtn').classList.add('primary');$('startBtn').textContent=T('m_start')}}
-function openModes(){$('mdIcC').src=ICON.fire||ICON.vit;$('mdIcH').src=ICON.enemy;setMode('modes')}
-$('mdCozy').onclick=()=>{META.sel.mode='cozy';saveMeta();start()};$('mdChal').onclick=()=>{META.sel.mode='challenge';saveMeta();start()};$('mdBack').onclick=()=>setMode('menu');
+ const sl=lastSlot(),d=readSave(sl);$('contBtn').classList.toggle('hidden',!d);$('startBtn').textContent=T('m_start');$('startBtn').classList.toggle('primary',!d);if(d)$('contBtn').textContent=F('m_cont2',{m:modeName(sl),n:d.S.day})}
+function modeName(sl){return T(sl==='ch'?'md_h':sl==='dy'?'md_d':'md_c')}
+const MODE_UI=[['cz','mdCozy'],['ch','mdChal']];
+function openModes(){$('mdIcC').src=ICON.fire||ICON.vit;$('mdIcH').src=ICON.enemy;
+ for(const [sl,id] of MODE_UI){const sv=readSave(sl);$(id+'S').classList.toggle('hidden',!sv);$(id+'New').classList.toggle('hidden',!sv);if(sv)$(id+'S').textContent='▶ '+F('m_cont',{n:sv.S.day});$(id+'New').textContent=T('md_new')}
+ setMode('modes')}
+// A mode card continues its saved game if there is one; "Start over" below it asks first.
+function newGame(sl){META.sel.mode=SLOT_MODE[sl];saveMeta();start()}
+function pickMode(sl){if(readSave(sl))cont(sl);else newGame(sl)}
+for(const [sl,id] of MODE_UI){$(id).onclick=()=>pickMode(sl);$(id+'New').onclick=()=>{const sv=readSave(sl);if(sv)askNew(sv.S.day,()=>newGame(sl));else newGame(sl)}}
+$('mdBack').onclick=()=>setMode('menu');
 $('nightBtn').onclick=()=>{if(mode==='play'&&S.phase==='day')startNight(true)};
-function start(){clearSave();newRun();sfx('buy');if(S.tut>=0)openIntro(false);else{setMode('play');banner(F('day_n',{n:1}),T('b_day1b'),'teal');showTip(1)}}
+function start(){clearSave(selSlot());newRun();sfx('buy');if(S.tut>=0)openIntro(false);else{setMode('play');banner(F('day_n',{n:1}),T('b_day1b'),'teal');showTip(1)}}
 let introHelp=false;
 function openIntro(help){introHelp=help;$('introGo').textContent=help==='menu'?T('i_menu'):help?T('i_back'):T('i_go');$('introSkip').textContent=T('i_skip');$('introSkip').classList.toggle('hidden',help);setMode('intro')}
 function introGo(){if(introHelp==='menu'){setMode('menu');return}setMode('play');if(!introHelp)banner(F('day_n',{n:1}),T('b_day1a'),'teal')}
 function openHelp(){if(mode==='play')openIntro(true)}
-function cont(){if(load()){S.tut=-1;setMode('play');sfx('buy');banner(F('day_n',{n:S.day}),T('b_cont'),'teal')}}
-$('startBtn').onclick=()=>{const d=readSave();if(d)askNew(d.S.day,openModes);else openModes()};$('contBtn').onclick=cont;$('againBtn').onclick=()=>{refreshMenu();start()};$('restartBtn').onclick=()=>askNew(S.day,start);$('winNewBtn').onclick=start;
+function cont(slot){const sl=SLOT_KEY[slot]?slot:lastSlot();if(load(sl)){META.last=sl;META.sel.mode=SLOT_MODE[sl];saveMeta();S.tut=-1;setMode('play');sfx('buy');banner(F('day_n',{n:S.day}),T('b_cont'),'teal')}}
+$('startBtn').onclick=openModes;$('contBtn').onclick=()=>cont();$('againBtn').onclick=()=>{refreshMenu();start()};$('restartBtn').onclick=()=>askNew(S.day,start);$('winNewBtn').onclick=start;
 $('resumeBtn').onclick=()=>setMode('play');
 // Confirm dialog: Cancel is the default button, Esc cancels.
 let askCb=null,askBack='menu';
@@ -1404,7 +1429,7 @@ function leaveRun(quit){const go=()=>{autoSave(true);if(quit)quitApp();else{setM
 $('pMenuBtn').onclick=()=>leaveRun(false);$('pQuitBtn').onclick=()=>leaveRun(true);$('mQuitBtn').onclick=quitApp;
 $('pQuitBtn').classList.toggle('hidden',!canQuit());$('mQuitBtn').classList.toggle('hidden',!canQuit());
 $('howBtn').onclick=()=>openIntro('menu');
-$('tutBtn').onclick=()=>{const go=()=>{try{localStorage.removeItem('deephold_tut')}catch(e){}start()},d=readSave();if(d)askNew(d.S.day,go);else go()};
+$('tutBtn').onclick=()=>{const go=()=>{try{localStorage.removeItem('deephold_tut')}catch(e){}start()},d=readSave(selSlot());if(d)askNew(d.S.day,go);else go()};
 $('introGo').onclick=introGo;$('miA').src=ICON.pick;$('miB').src=ICON.bolt;$('miC').src=ICON.enemy;
 $('introSkip').onclick=()=>{S.tut=-1;setTutDone();setMode('play');banner(F('day_n',{n:1}),T('b_day1b'),'teal');showTip(1)};
 $('helpChip').addEventListener('click',()=>openHelp());
@@ -1579,7 +1604,7 @@ function pollPad(){if(PAD.blocked)return;let gps=[];try{gps=navigator.getGamepad
 window.addEventListener('gamepadconnected',()=>{toast(T('t_pad'));if(mode==='settings')renderSettings()});
 
 /* ----- meta progression ----- */
-const META_DEF={shards:0,earned:0,chars:['miner'],sel:{char:'miner',diff:0},maxDepth:0,perm:{},ach:{},st:{runs:0,wins:0,kills:0,bur:0}};
+const META_DEF={shards:0,earned:0,last:'',chars:['miner'],sel:{char:'miner',diff:0},maxDepth:0,perm:{},ach:{},st:{runs:0,wins:0,kills:0,bur:0}};
 function loadMeta(){let m={};try{m=JSON.parse(localStorage.getItem('deephold_meta')||'{}')||{}}catch(e){}const d=JSON.parse(JSON.stringify(META_DEF));
  return Object.assign(d,m,{sel:Object.assign(d.sel,m.sel||{}),perm:Object.assign(d.perm,m.perm||{}),ach:Object.assign(d.ach,m.ach||{}),st:Object.assign(d.st,m.st||{}),chars:m.chars||d.chars})}
 let META=loadMeta();

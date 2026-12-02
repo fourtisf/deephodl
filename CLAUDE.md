@@ -64,7 +64,8 @@ python tests/run_all.py --soak   # + 13-night soak in both modes
    - No white or light backgrounds.
    - Sprites are pixel art drawn in code (`buildTiles`, `buildActors`, `buildExtraArt`, `buildVillageArt`). Keep `image-rendering: pixelated`.
    - Motion is CSS under `MOTION & POLISH`. Entrance animations use `animation-fill-mode: backwards` so hover and press transforms still work afterwards. Lists that re-render (shop, lab, perks, villager) animate only while their screen has the `.fresh` class: call `fresh(id)` when the screen opens, not on re-render. Keep the `prefers-reduced-motion` rule.
-5. **Saves:** the game uses the localStorage keys `deephold_save`, `deephold_meta`, `deephold_set`, `deephold_best`, `deephold_won` and `deephold_tut`. `preload.js` mirrors them to `userData/saves/deephold.json`.
+5. **Saves:** the game uses the localStorage keys `deephold_save` (Cozy game), `deephold_save_ch` (Challenge game), `deephold_save_dy` (daily challenge), `deephold_meta`, `deephold_set`, `deephold_best`, `deephold_won` and `deephold_tut`. `preload.js` mirrors every `deephold_*` key to `userData/saves/deephold.json`.
+   - One save per mode (`SLOT_KEY`, `slotOf()`, `readSave(slot)`): starting or losing a game in one mode must never touch another mode's save.
    - Never break old saves.
    - `load()` fills in defaults for missing fields. Follow that pattern when you add a field, and add it to `SAVE_KEYS`.
    - The game autosaves by day only (`canSave()` / `autoSave()`): at night start, every 20 s, on pause, and before leaving, quitting or closing. A night is always replayed from its start. The day timer `S.t` is saved so a reload cannot reset the day.

@@ -15,7 +15,7 @@ async def main():
         def check(name,ok,detail=''):
             print(('ok   ' if ok else 'FAIL ')+name+(f' -> {detail}' if detail!='' else ''))
             if not ok: fails.append(name)
-        sv=lambda: ev("()=>JSON.parse(localStorage.getItem('deephold_save')||'null')")
+        sv=lambda: ev("()=>JSON.parse(localStorage.getItem('deephold_save_ch')||'null')")   # this test plays Challenge, which has its own slot
         await pg.goto(GAME);await pg.wait_for_timeout(300)
         await ev("()=>{localStorage.clear();localStorage.setItem('deephold_tut','1')}");await pg.reload();await pg.wait_for_timeout(500)
         # ---- start a Challenge game: no confirm on a fresh install
@@ -51,8 +51,11 @@ async def main():
         await pg.keyboard.press('Escape');await pg.wait_for_timeout(300);await pg.click('#pMenuBtn');await pg.wait_for_timeout(600)
         check('Main menu button works',await ev("()=>__DH.mode")=='menu' and await pg.is_visible('#contBtn'))
         check('game saved on the way out',(await sv() or {}).get('S',{}).get('ore',{}).get('c')==55)
-        await pg.click('#startBtn');await pg.wait_for_timeout(500)
-        check('menu New Game asks when a game exists',await ev("()=>__DH.mode")=='ask');await pg.click('#askNo');await pg.wait_for_timeout(300)
+        await pg.click('#startBtn');await pg.wait_for_timeout(600)
+        check('mode picker offers Continue and Start over for the saved mode',await ev("()=>__DH.mode")=='modes' and await pg.is_visible('#mdChalS') and await pg.is_visible('#mdChalNew') and not await pg.is_visible('#mdCozyNew'),await pg.inner_text('#mdChalS'))
+        await pg.click('#mdChalNew');await pg.wait_for_timeout(500)
+        check('Start over asks first',await ev("()=>__DH.mode")=='ask');await pg.click('#askNo');await pg.wait_for_timeout(300)
+        check('cancel returns to the mode picker',await ev("()=>__DH.mode")=='modes');await pg.click('#mdBack');await pg.wait_for_timeout(300)
         await pg.click('#tutBtn');await pg.wait_for_timeout(500)
         check('Tutorial button asks when a game exists',await ev("()=>__DH.mode")=='ask');await pg.click('#askNo');await pg.wait_for_timeout(300)
         check('quit buttons hidden in the browser',not await pg.is_visible('#mQuitBtn'))
@@ -75,9 +78,26 @@ async def main():
         await ev("()=>{__DH.S.ore.c=91}");await pg.wait_for_timeout(21500)
         check('timed autosave',(await sv() or {}).get('S',{}).get('ore',{}).get('c')==91)
         # ---- saves made before this version (no timer field) still load
-        await ev("()=>{const d=JSON.parse(localStorage.getItem('deephold_save'));delete d.S.t;__DH.setModeRaw('menu');localStorage.setItem('deephold_save',JSON.stringify(d))}")
+        await ev("()=>{const d=JSON.parse(localStorage.getItem('deephold_save_ch'));delete d.S.t;__DH.setModeRaw('menu');localStorage.setItem('deephold_save_ch',JSON.stringify(d))}")
         await pg.reload();await pg.wait_for_timeout(600);await pg.click('#contBtn');await pg.wait_for_timeout(500)
         st=await ev("()=>({t:__DH.S.t,c:__DH.S.ore.c,mode:__DH.mode})");check('old save loads with a full day',st['mode']=='play' and st['c']==91 and st['t']>70,st)
+        # ---- one save per mode: starting Cozy keeps the Challenge game, and the other way round
+        await pg.keyboard.press('Escape');await pg.wait_for_timeout(300);await pg.click('#pMenuBtn');await pg.wait_for_timeout(600)
+        await pg.click('#startBtn');await pg.wait_for_timeout(600);await pg.click('#mdCozy');await pg.wait_for_timeout(800)
+        st=await ev("()=>({cozy:__DH.S.cozy,day:__DH.S.day,c:__DH.S.ore.c,mode:__DH.mode})");check('Cozy starts fresh without asking',st['mode']=='play' and st['cozy'] and st['c']!=91,st)
+        await ev("()=>{__DH.S.ore.c=33}");await pg.keyboard.press('Escape');await pg.wait_for_timeout(300);await pg.click('#pMenuBtn');await pg.wait_for_timeout(600)
+        keys=await ev("()=>Object.keys(localStorage).filter(k=>k.startsWith('deephold_save')).sort()");check('two save slots',keys==['deephold_save','deephold_save_ch'],keys)
+        check('Continue names the last played mode',await ev("()=>document.getElementById('contBtn').textContent.includes(document.querySelector('#mdCozy b').textContent)"),await pg.inner_text('#contBtn'))
+        await pg.click('#startBtn');await pg.wait_for_timeout(600);await pg.click('#mdChal');await pg.wait_for_timeout(700)
+        st=await ev("()=>({cozy:__DH.S.cozy,c:__DH.S.ore.c})");check('Challenge card continues the Challenge game',st['cozy']==False and st['c']==91,st)
+        await pg.keyboard.press('Escape');await pg.wait_for_timeout(300);await pg.click('#pMenuBtn');await pg.wait_for_timeout(600)
+        await pg.click('#startBtn');await pg.wait_for_timeout(600);await pg.click('#mdCozy');await pg.wait_for_timeout(700)
+        st=await ev("()=>({cozy:__DH.S.cozy,c:__DH.S.ore.c})");check('Cozy card continues the Cozy game',st['cozy'] and st['c']==33,st)
+        # an old Challenge save under the original key moves to its own slot
+        await ev("()=>{__DH.setModeRaw('menu');const ch=localStorage.getItem('deephold_save_ch');localStorage.removeItem('deephold_save_ch');localStorage.setItem('deephold_save',ch)}")
+        await pg.reload();await pg.wait_for_timeout(600)
+        keys=await ev("()=>Object.keys(localStorage).filter(k=>k.startsWith('deephold_save')).sort()");check('old Challenge save moved to its slot',keys==['deephold_save_ch'],keys)
+        await pg.click('#contBtn');await pg.wait_for_timeout(600)
         # ---- error box
         await ev("()=>window.dispatchEvent(new ErrorEvent('error',{message:'boom-test',error:new Error('boom-test')}))");await pg.wait_for_timeout(300)
         check('error box shown',await pg.is_visible('#errBox'))
