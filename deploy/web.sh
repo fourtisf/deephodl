@@ -5,6 +5,7 @@
 #
 #   bash deploy/web.sh --port 8080         # no domain needed: http://<server-ip>:8080/
 #   bash deploy/web.sh play.example.com    # own domain: http(s)://play.example.com/ (HTTPS via certbot)
+#   add --demo to publish the demo (the game stops after 3 nights); run again without it for the full game
 #
 # Domain mode needs a DNS "A" record for the domain pointing at this server's IP first.
 set -euo pipefail
@@ -12,7 +13,9 @@ set -euo pipefail
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 GAME="$REPO/game/index.html"
 ROOT=/var/www/deephold
-usage() { sed -n '2,9p' "$0"; exit 1; }
+usage() { sed -n '2,10p' "$0"; exit 1; }
+# --demo may appear anywhere in the arguments
+DEMO=0; ARGS=(); for a in "$@"; do if [ "$a" = "--demo" ]; then DEMO=1; else ARGS+=("$a"); fi; done; set -- "${ARGS[@]+"${ARGS[@]}"}"
 [ -f "$GAME" ] || { echo "ERROR: $GAME not found"; exit 1; }
 [ "$(id -u)" -eq 0 ] || { echo "ERROR: run as root (sudo bash deploy/web.sh ...)"; exit 1; }
 command -v nginx >/dev/null || { echo "ERROR: nginx is not installed (apt install nginx), or serve $ROOT with your own web server."; exit 1; }
@@ -33,7 +36,13 @@ else CONF=/etc/nginx/conf.d/$NAME.conf; LINK=""; fi
 # 2) Copy the game into its own folder.
 mkdir -p "$ROOT"
 install -m 644 "$GAME" "$ROOT/index.html"
-echo "OK: game copied to $ROOT/index.html"
+if [ "$DEMO" = 1 ]; then
+  sed -i 's/const DEMO_BUILD=false;/const DEMO_BUILD=true;/' "$ROOT/index.html"
+  grep -q 'const DEMO_BUILD=true;' "$ROOT/index.html" || { echo "ERROR: could not switch the copy to demo mode"; exit 1; }
+  echo "OK: DEMO copied to $ROOT/index.html (stops after 3 nights)"
+else
+  echo "OK: full game copied to $ROOT/index.html"
+fi
 
 # Write the site only when it is new or changed, so certbot's HTTPS additions survive later runs.
 if [ ! -f "$CONF" ] || ! grep -q "server_name $SERVER_NAME;" "$CONF" || ! grep -q "listen $LISTEN;" "$CONF"; then

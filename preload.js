@@ -31,5 +31,6 @@ contextBridge.exposeInMainWorld('steamBridge', {
   // The game calls flush() right after it saves (pause, leaving, quitting), so the file never lags behind.
   flush: () => { try { return ipcRenderer.sendSync('store:saveSync', collect()); } catch (e) { return false; } },
   quit: () => ipcRenderer.send('app:quit'),
+  demo: process.argv.includes('--dh-demo'),
   logError: (text) => ipcRenderer.send('log:error', String(text).slice(0, 4000))
 });

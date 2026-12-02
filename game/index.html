@@ -379,6 +379,10 @@ body.touch .quest{width:min(480px,56%)}body.touch .keys{display:none}
 .mbox{display:flex;flex-direction:column;gap:8px;min-width:0}.mbox .mode{flex:1;width:100%}
 .msave{display:block;margin-top:12px;padding:6px 10px;border-radius:9px;background:rgba(62,240,195,.14);border:1px solid rgba(62,240,195,.5);font-size:12.5px;font-weight:800;color:var(--teal);letter-spacing:.04em}
 .mnew{align-self:flex-start;opacity:.85}
+.demotag{margin-left:8px;color:#ffd36a;border-color:rgba(255,211,106,.55);background:rgba(255,211,106,.1)}
+.links:empty{display:none}.btn.link{border-color:rgba(62,240,195,.45);color:#bdfcea}
+.mstory{font-size:13.5px;line-height:1.55;color:#aab2df;margin-bottom:10px;font-style:italic}
+.wstory{max-width:560px;margin:14px auto 0;font-size:15px;line-height:1.6;color:#c9cff3;font-style:italic}
 @media (max-width:1240px){.keys{display:none}}
 @media (max-width:520px){.hero h1{font-size:60px}.pgrid,.ctrl{grid-template-columns:1fr}}
 </style>
@@ -442,12 +446,13 @@ body.touch .quest{width:min(480px,56%)}body.touch .keys{display:none}
 <div id="menu" class="modal">
   <div class="lang" id="langSw"></div>
   <div class="hero">
-    <div class="tag" data-i18n="m_tag"></div>
+    <div class="tag" data-i18n="m_tag"></div><div class="tag demotag hidden" id="demoTag" data-i18n="dm_tag"></div>
     <h1>DEEPHOLD</h1>
     <div class="tagline" data-i18n="m_tagline"></div>
     <div class="btns"><button class="btn primary hidden" id="contBtn"></button><button class="btn primary" id="startBtn"></button><button class="btn" id="labBtn"></button></div>
     <div class="btns sub"><button class="btn sm" id="setBtn" data-i18n="m_set"></button><button class="btn sm" id="howBtn" data-i18n="m_how"></button><button class="btn sm" id="tutBtn" data-i18n="m_tut"></button><button class="btn sm hidden" id="mQuitBtn" data-i18n="x_quit"></button></div>
     <div class="runline" id="runLine"></div>
+    <div class="btns sub links"><button class="btn sm link hidden" id="lnkSteam" data-i18n="lk_steam"></button><button class="btn sm link hidden" id="lnkDiscord" data-i18n="lk_discord"></button></div>
     <div class="how hidden" id="how" style="display:none"><div data-i18n="m_how1"></div><div data-i18n="m_how2"></div><div data-i18n="m_how3"></div></div>
     <div class="best" id="bestTxt"></div>
     <div class="foot" data-i18n="m_foot"></div>
@@ -458,6 +463,7 @@ body.touch .quest{width:min(480px,56%)}body.touch .keys{display:none}
   <div class="mcard">
     <div class="tag" data-i18n="i_tag"></div>
     <h2 class="mtitle" data-i18n="i_title"></h2>
+    <p class="mstory" data-i18n="i_story"></p>
     <p class="mgoal" data-i18n="i_goal"></p>
     <div class="msteps">
       <div class="mstep"><div class="mic"><img class="pix" id="miA" alt=""></div><div><b data-i18n="i_c1h"></b><span data-i18n="i_c1t"></span></div></div>
@@ -574,11 +580,27 @@ body.touch .quest{width:min(480px,56%)}body.touch .keys{display:none}
   </div>
 </div>
 
+<div id="demo" class="modal hidden">
+  <div class="hero">
+    <div class="tag" data-i18n="dm_tag"></div>
+    <h1 style="font-size:54px" data-i18n="dm_title"></h1>
+    <div class="tagline" data-i18n="dm_sub"></div>
+    <div class="stats" style="grid-template-columns:repeat(3,1fr);max-width:620px;margin-left:auto;margin-right:auto">
+      <div><b id="dmN">0</b><span data-i18n="st_n"></span></div>
+      <div><b id="dmK">0</b><span data-i18n="st_k"></span></div>
+      <div><b id="dmM">0</b><span data-i18n="st_m"></span></div>
+    </div>
+    <div class="shardline" id="demoShards"></div>
+    <div class="btns"><button class="btn primary link hidden" id="dmSteam" data-i18n="lk_steam"></button><button class="btn" id="dmAgain" data-i18n="dm_again"></button><button class="btn" id="dmMenu" data-i18n="x_menu"></button></div>
+  </div>
+</div>
+
 <div id="win" class="modal hidden">
   <div class="hero">
     <div class="tag" data-i18n="w_tag"></div>
     <h1 style="font-size:60px" data-i18n="w_title"></h1>
     <div class="tagline" data-i18n="w_sub"></div>
+    <p class="wstory" data-i18n="w_story"></p>
     <div class="stats">
       <div><b id="wK">0</b><span data-i18n="st_k"></span></div>
       <div><b id="wM">0</b><span data-i18n="st_m"></span></div>
@@ -593,6 +615,12 @@ body.touch .quest{width:min(480px,56%)}body.touch .keys{display:none}
 <script>
 (()=>{'use strict';
 const VER='1.1';
+// Demo: the game stops after DEMO_NIGHTS nights and shows a thank-you screen. Turned on by `deploy/web.sh --demo` (which sets
+// DEMO_BUILD to true in the published copy), by ?demo in the URL, or by the desktop app's --demo launch option.
+const DEMO_BUILD=false;
+const DEMO=DEMO_BUILD||/[?&]demo\b/.test(location.search)||!!(window.steamBridge&&window.steamBridge.demo),DEMO_NIGHTS=3;
+// Links for the main menu and the demo end screen. A button is hidden while its link is empty.
+const LINKS={steam:'',discord:''};
 const $=id=>document.getElementById(id);
 const cvs=$('game'),ctx=cvs.getContext('2d');
 const lcv=document.createElement('canvas'),lctx=lcv.getContext('2d');
@@ -785,7 +813,8 @@ const L={en:{
  tp_10:'Last night! Defeat the <b class="vi">Rift Colossus</b> to win.',jd_surface:'Surface',jd_caves:'Caves',jd_frost:'Frost Caves',jd_magma:'Magma Depths',jd_chests:'Chests {n} / {m}',jd_vil:'Villagers {n} / 3',
  jd_comf:'Comfort {n}',b_boss_s:'A boss is here! Protect the Core',b_final_s:'The final boss is here',day_n:'DAY {n}',night_n:'NIGHT {n}',tt_lv:'LV {l}',
  ask_no:'Cancel',ask_new_t:'Start a new game?',ask_new_s:'Your current game (Day {n}) will be deleted.',ask_leave_t:'Leave during the night?',ask_leave_s:'This night will start over when you come back.',ask_leave_y:'Leave',x_menu:'Main menu',x_quit:'Quit game',saved:'Game saved',rot:'Turn your phone sideways to play',err_title:'Something went wrong. You can keep playing.',err_copy:'Copy report',err_hide:'Hide',err_copied:'Report copied. Paste it in a message to the developer.',g_support:'Support',g_report:'Copy error report',t_noerr:'No errors recorded',
- m_cont2:'Continue · {m} · Day {n}',md_new:'Start over'
+ m_cont2:'Continue · {m} · Day {n}',md_new:'Start over',
+ dm_tag:'DEMO',dm_note:'Demo: the first {n} nights',dm_title:'THANKS FOR PLAYING!',dm_sub:'You finished the demo. The full game has 10 nights, big bosses, deep caves and a village to grow.',dm_again:'Play again',lk_steam:'Wishlist on Steam',lk_discord:'Join our Discord',i_story:'A Rift opened deep under this valley. Every night monsters climb out of it. The Core is the only thing holding it shut.',w_story:'The Rift is sealed and the valley is quiet again. Everyone can sleep at night — thanks to you.'
 },id:{
  m_tag:'GALI · BANGUN · BERTAHAN',m_tagline:'Gali di siang hari. Bertahan di malam hari. Lewati 10 malam untuk menang.',m_how:'Cara bermain',m_tut:'Tutorial',m_start:'Mulai Main',m_new:'Main Baru',m_cont:'Lanjutkan · Hari {n}',
  m_how1:'<h4>SIANG HARI</h4>Gali <b style="color:var(--copper)">Tembaga</b>, <b style="color:var(--iron)">Besi</b> dan <b style="color:var(--crystal)">Kristal</b>. Makin dalam, makin banyak. Pakai jetpack untuk terbang naik lagi.',
@@ -879,7 +908,8 @@ const L={en:{
  n_a_chest:'Pemburu Harta',n_a_chest8:'Penimbun',n_a_relic:'Pembawa Relic',n_a_crystal:'Berkilau',n_a_deep:'Penyelam Magma',n_a_lava:'Kaki Panas',n_a_t10:'Benteng',n_a_rail:'Senjata Besar',n_a_chars:'Kru Lengkap',
  n_a_endless15:'Burung Hantu',
  ask_no:'Batal',ask_new_t:'Mulai permainan baru?',ask_new_s:'Permainanmu saat ini (Hari {n}) akan dihapus.',ask_leave_t:'Keluar di tengah malam?',ask_leave_s:'Malam ini akan diulang dari awal saat kamu kembali.',ask_leave_y:'Keluar',x_menu:'Menu utama',x_quit:'Keluar dari game',saved:'Permainan tersimpan',rot:'Putar HP-mu ke posisi mendatar untuk bermain',err_title:'Ada yang salah. Kamu tetap bisa bermain.',err_copy:'Salin laporan',err_hide:'Tutup',err_copied:'Laporan disalin. Tempel di pesan untuk developer.',g_support:'Bantuan teknis',g_report:'Salin laporan error',t_noerr:'Tidak ada error tercatat',
- m_cont2:'Lanjutkan · {m} · Hari {n}',md_new:'Mulai dari awal'
+ m_cont2:'Lanjutkan · {m} · Hari {n}',md_new:'Mulai dari awal',
+ dm_tag:'DEMO',dm_note:'Demo: {n} malam pertama',dm_title:'TERIMA KASIH SUDAH BERMAIN!',dm_sub:'Kamu menamatkan demo. Game penuhnya punya 10 malam, bos besar, gua yang dalam, dan desa yang bisa dikembangkan.',dm_again:'Main lagi',lk_steam:'Wishlist di Steam',lk_discord:'Gabung Discord kami',i_story:'Sebuah Rift terbuka jauh di bawah lembah ini. Setiap malam monster keluar dari sana. Hanya Core yang menahannya tetap tertutup.',w_story:'Rift sudah tertutup dan lembah kembali tenang. Semua orang bisa tidur nyenyak di malam hari — berkat kamu.'
 },es:{
  m_tag:'CAVA · CONSTRUYE · DEFIENDE',m_tagline:'Cava de día. Defiende de noche. Sobrevive 10 noches para ganar.',m_how:'Cómo jugar',m_tut:'Tutorial',m_start:'Jugar',m_new:'Nueva partida',m_cont:'Continuar · Día {n}',
  m_how1:'<h4>DE DÍA</h4>Cava para conseguir <b style="color:var(--copper)">Cobre</b>, <b style="color:var(--iron)">Hierro</b> y <b style="color:var(--crystal)">Cristal</b>. Cuanto más profundo, más encuentras. Usa tu jetpack para volver a subir.',
@@ -984,7 +1014,8 @@ const L={en:{
  n_a_k1000:'Exterminador',n_a_bur50:'Control de Plagas',n_a_chest:'Cazatesoros',n_a_chest8:'Acaparador',n_a_relic:'Portador de Reliquias',n_a_crystal:'Brillante',n_a_deep:'Buzo de Magma',n_a_lava:'Pies Calientes',
  n_a_t10:'Fortaleza',n_a_rail:'Arma Grande',n_a_chars:'Equipo Completo',n_a_endless15:'Búho Nocturno',
  ask_no:'Cancelar',ask_new_t:'¿Empezar una nueva partida?',ask_new_s:'Tu partida actual (Día {n}) se borrará.',ask_leave_t:'¿Salir durante la noche?',ask_leave_s:'Esta noche empezará de nuevo cuando vuelvas.',ask_leave_y:'Salir',x_menu:'Menú principal',x_quit:'Salir del juego',saved:'Partida guardada',rot:'Gira tu teléfono para jugar',err_title:'Algo salió mal. Puedes seguir jugando.',err_copy:'Copiar informe',err_hide:'Ocultar',err_copied:'Informe copiado. Pégalo en un mensaje para el desarrollador.',g_support:'Soporte',g_report:'Copiar informe de errores',t_noerr:'No hay errores registrados',
- m_cont2:'Continuar · {m} · Día {n}',md_new:'Empezar de cero'
+ m_cont2:'Continuar · {m} · Día {n}',md_new:'Empezar de cero',
+ dm_tag:'DEMO',dm_note:'Demo: las primeras {n} noches',dm_title:'¡GRACIAS POR JUGAR!',dm_sub:'Terminaste la demo. El juego completo tiene 10 noches, grandes jefes, cuevas profundas y una aldea que hacer crecer.',dm_again:'Jugar otra vez',lk_steam:'Añadir a deseados en Steam',lk_discord:'Únete a nuestro Discord',i_story:'Una Grieta se abrió bajo este valle. Cada noche salen monstruos de ella. El Núcleo es lo único que la mantiene cerrada.',w_story:'La Grieta está sellada y el valle vuelve a estar en calma. Todos pueden dormir por la noche, gracias a ti.'
 },zh:{
  m_tag:'挖掘 · 建造 · 防守',m_tagline:'白天挖矿，夜晚防守。撑过 10 个夜晚即可获胜。',m_how:'玩法说明',m_tut:'新手教程',m_start:'开始游戏',m_new:'新游戏',m_cont:'继续 · 第 {n} 天',
  m_how1:'<h4>白天</h4>挖掘<b style="color:var(--copper)">铜</b>、<b style="color:var(--iron)">铁</b>和<b style="color:var(--crystal)">水晶</b>。挖得越深，收获越多。用喷气背包飞回地面。',m_how2:'<h4>商店</h4>建造炮塔，购买武器和升级。每天早上可以从 3 个增益中选 1 个。',
@@ -1040,7 +1071,8 @@ const L={en:{
  n_a_night5:'半程',n_a_win:'裂隙封印',n_a_win3:'更深一层',n_a_win5:'深渊行者',n_a_titan:'泰坦杀手',n_a_queen:'弑君者',n_a_colossus:'巨像倒下',n_a_k100:'百夫长',n_a_k1000:'灭绝者',n_a_bur50:'害虫防治',n_a_chest:'寻宝者',n_a_chest8:'囤积者',n_a_relic:'圣物持有者',
  n_a_crystal:'闪闪发光',n_a_deep:'岩浆潜水员',n_a_lava:'烫脚',n_a_t10:'堡垒',n_a_rail:'大家伙',n_a_chars:'全员集结',n_a_endless15:'夜猫子',
  ask_no:'取消',ask_new_t:'开始新游戏？',ask_new_s:'当前的游戏（第 {n} 天）将被删除。',ask_leave_t:'要在夜晚中途离开吗？',ask_leave_s:'回来时这个夜晚会重新开始。',ask_leave_y:'离开',x_menu:'主菜单',x_quit:'退出游戏',saved:'游戏已保存',rot:'请将手机横过来游玩',err_title:'出了点问题。你可以继续游玩。',err_copy:'复制报告',err_hide:'隐藏',err_copied:'报告已复制。请粘贴到给开发者的消息中。',g_support:'技术支持',g_report:'复制错误报告',t_noerr:'没有记录到错误',
- m_cont2:'继续 · {m} · 第 {n} 天',md_new:'重新开始'
+ m_cont2:'继续 · {m} · 第 {n} 天',md_new:'重新开始',
+ dm_tag:'试玩版',dm_note:'试玩版：前 {n} 个夜晚',dm_title:'感谢游玩！',dm_sub:'你已通关试玩版。完整版有 10 个夜晚、强大的首领、深邃的洞穴，还有可以发展的村庄。',dm_again:'再玩一次',lk_steam:'加入 Steam 愿望单',lk_discord:'加入我们的 Discord',i_story:'这片山谷的地底裂开了一道裂隙。每到夜晚，怪物就会从里面爬出来。只有核心能把它封住。',w_story:'裂隙已被封印，山谷恢复了平静。大家终于可以在夜晚安心入睡——这都多亏了你。'
 }};
 // Languages: [code, own name, short label, html lang]. To add one: add a row here and a table with the same keys in L.
 const LANGS=[['en','English','EN','en'],['id','Bahasa Indonesia','ID','id'],['es','Español','ES','es'],['zh','简体中文','中文','zh-CN']];
@@ -1368,7 +1400,7 @@ function rekick(el,cls){el.classList.remove('gain','spend','flash');void el.offs
 function countUp(id,n){const el=$(id);n=+n;if(!isFinite(n)||n<=0){el.textContent=String(n||0);return}const t0=performance.now(),D=Math.min(1200,500+n*5);el.textContent='0';(function st(now){const p=Math.min(1,Math.max(0,(now-t0)/D)),e=1-Math.pow(1-p,3);el.textContent=String(Math.round(n*e));if(p<1)requestAnimationFrame(st)})(t0)}
 document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('.btn,.x,.tgl,.kb,.lang button,.mapchip,.qskip'))sfx('ui')},true);
 function setMode(m){const was=mode;mode=m;
- for(const [id,mm] of [['menu','menu'],['pause','paused'],['over','over'],['shop','shop'],['perk','perk'],['win','win'],['intro','intro'],['lab','lab'],['settings','settings'],['modes','modes'],['npc','npc'],['journal','journal'],['ask','ask']])$(id).classList.toggle('hidden',m!==mm);
+ for(const [id,mm] of [['menu','menu'],['pause','paused'],['over','over'],['shop','shop'],['perk','perk'],['win','win'],['intro','intro'],['lab','lab'],['settings','settings'],['modes','modes'],['npc','npc'],['journal','journal'],['ask','ask'],['demo','demo']])$(id).classList.toggle('hidden',m!==mm);
  $('hud').classList.toggle('hidden',!(m==='play'||m==='shop'||m==='paused'||m==='perk'||m==='intro'));
  if(m!=='play'){mouse.l=false;mouse.r=false;wTouch=null}
  touchVis();if(m==='paused'&&was==='play'&&!S.placing)autoSave(true)}
@@ -1396,9 +1428,13 @@ function refreshMenu(){const b=bestRun();let won=false;try{won=localStorage.getI
  $('bestTxt').textContent=b>0?F('m_best',{n:b})+(won?T('m_won'):''):'';
  $('labBtn').innerHTML=T('m_lab')+`<span class="shb"><img class="pix" src="${ICON.shard}" alt="">${META.shards}</span>`;
  {const c=CHARS.find(x=>x.id===META.sel.char)||CHARS[0],dd=DIFFS.find(x=>x.id===(META.sel.diff|0))||DIFFS[1];$('runLine').innerHTML=`<b>${T(META.sel.mode==='challenge'?'md_h':'md_c')}</b> · <b>${cName(c)}</b> · <b>${NM('n_f_'+fKey(dd),dd.n)}</b>`}
+ if(DEMO)$('bestTxt').textContent=F('dm_note',{n:DEMO_NIGHTS});
  const sl=lastSlot(),d=readSave(sl);$('contBtn').classList.toggle('hidden',!d);$('startBtn').textContent=T('m_start');$('startBtn').classList.toggle('primary',!d);if(d)$('contBtn').textContent=F('m_cont2',{m:modeName(sl),n:d.S.day})}
 function modeName(sl){return T(sl==='ch'?'md_h':sl==='dy'?'md_d':'md_c')}
 const MODE_UI=[['cz','mdCozy'],['ch','mdChal']];
+function openLink(u){if(!u)return;try{window.open(u,'_blank','noopener')}catch(e){}}
+for(const [id,k] of [['lnkSteam','steam'],['lnkDiscord','discord'],['dmSteam','steam']]){$(id).classList.toggle('hidden',!LINKS[k]);$(id).onclick=()=>openLink(LINKS[k])}
+$('demoTag').classList.toggle('hidden',!DEMO);$('dmAgain').onclick=openModes;$('dmMenu').onclick=()=>{refreshMenu();setMode('menu')};
 function openModes(){$('mdIcC').src=ICON.fire||ICON.vit;$('mdIcH').src=ICON.enemy;
  for(const [sl,id] of MODE_UI){const sv=readSave(sl);$(id+'S').classList.toggle('hidden',!sv);$(id+'New').classList.toggle('hidden',!sv);if(sv)$(id+'S').textContent='▶ '+F('m_cont',{n:sv.S.day});$(id+'New').textContent=T('md_new')}
  setMode('modes')}
@@ -1576,7 +1612,7 @@ $('repBtn').onclick=()=>{const b=$('repBtn'),n=errLog().length;if(n)copyText(err
 $('setClose').onclick=closeSettings;$('setBtn').onclick=openSettings;$('pSetBtn').onclick=openSettings;
 /* ----- gamepad ----- */
 const PAD={on:false,prev:[],ax:0,jump:false,id:'',rt:false,lt:false,held:false,sx:false,sy:false};
-const MODAL_OF={ask:'ask',menu:'menu',paused:'pause',over:'over',shop:'shop',perk:'perk',win:'win',intro:'intro',lab:'lab',settings:'settings',modes:'modes',npc:'npc',journal:'journal'};
+const MODAL_OF={ask:'ask',demo:'demo',menu:'menu',paused:'pause',over:'over',shop:'shop',perk:'perk',win:'win',intro:'intro',lab:'lab',settings:'settings',modes:'modes',npc:'npc',journal:'journal'};
 function padItems(){const el=$(MODAL_OF[mode]);if(!el)return[];return[...el.querySelectorAll('button:not([disabled]),input[type=range]')].filter(x=>x.offsetParent!==null&&!x.classList.contains('hidden'))}
 function padFocus(x){document.querySelectorAll('.pf').forEach(o=>o.classList.remove('pf'));if(x){x.classList.add('pf');try{x.focus()}catch(e){}x.scrollIntoView({block:'nearest'})}}
 function padNav(dir){const it=padItems();if(!it.length)return;const cur=document.activeElement;if(!it.includes(cur)){padFocus(it.find(x=>x.classList.contains('primary'))||it.find(x=>x.classList.contains('buy'))||it.find(x=>x.classList.contains('mode'))||it[0]);return}
@@ -1844,6 +1880,7 @@ function onPress(k){
  if(mode==='journal'){if(k==='escape'||k===KB.journal)setMode(jBack);return}
  if(mode==='menu'){if(k==='enter'){if(readSave())cont();else openModes()}return}
  if(mode==='over'){if(k==='enter')start();return}
+ if(mode==='demo'){if(k==='enter'||k==='escape'){refreshMenu();setMode('menu')}return}
  if(mode==='intro'){if(k==='enter'||k==='escape')introGo();return}
  if(mode==='perk'){if(k==='1'||k==='2'||k==='3')pickPerk(+k-1);return}
  if(mode==='paused'){if(k==='escape'||k==='p')setMode('play');return}
@@ -2175,6 +2212,7 @@ function endNight(){const lost=S.coreStart?(S.coreStart-core.hp)/core.maxHp:0;
  villageDawn();if(S.cozy&&!(cleared===FINAL_NIGHT&&!S.endless)){const a=calcShards(false);if(a>0){META.shards+=a;META.earned+=a;saveMeta();qtoast(F('o_shards',{n:a}))}}
  const best=bestRun();if(cleared>best){try{localStorage.setItem('deephold_best',String(cleared))}catch(e){}}
  achv('night1');if(cleared>=5)achv('night5');if(S.endless&&cleared>=15)achv('endless15');saveMeta();
+ if(DEMO&&cleared>=DEMO_NIGHTS){demoEnd();return}
  if(cleared===FINAL_NIGHT&&!S.endless){try{localStorage.setItem('deephold_won','1')}catch(e){}
   achv('win');if((S.diff|0)>=3)achv('win3');if((S.diff|0)>=5)achv('win5');awardShards(true,'winShards');
   countUp('wK',S.kills);countUp('wM',S.mined);countUp('wT',turrets.length);countUp('wP',Object.values(S.perks).reduce((a,b)=>a+b,0));setMode('win');sfx('perk');return}
@@ -2182,6 +2220,7 @@ function endNight(){const lost=S.coreStart?(S.coreStart-core.hp)/core.maxHp:0;
 function caveBats(dt){if(P.dead)return;const depth=Math.floor((P.y+P.h)/TS)-SURF;if(depth<20)return;S.caveT-=dt;
  if(S.caveT<=0){S.caveT=12+Math.random()*9;if(enemies.filter(e=>e.cave).length<3){const side=Math.random()<.5?-1:1;spawnAt('flyer',P.x+side*13*TS,P.y-3*TS,{cave:true,hpMul:.8})}}}
 function nightFactor(){if(mode==='menu')return .62;if(!S)return 0;if(S.phase==='night')return S.duskT>0?1-S.duskT/2.2:1;if(S.cozy)return S.dawnT>0?S.dawnT/6:0;const el=dayLen()-S.t;if(S.day>1&&el<6)return 1-el/6;if(S.t<15)return(15-S.t)/15*.85;return 0}
+function demoEnd(){clearSave();awardShards(false,'demoShards');countUp('dmN',S.day-1);countUp('dmK',S.kills);countUp('dmM',S.mined);refreshMenu();setMode('demo');sfx('perk')}
 function gameOver(){const nights=S.day-1;let best=bestRun();if(nights>best){best=nights;try{localStorage.setItem('deephold_best',String(nights))}catch(e){}}
  clearSave();awardShards(false,'overShards');countUp('stN',nights);countUp('stK',S.kills);countUp('stM',S.mined);countUp('stB',best);
  $('overSub').textContent=nights===0?T('o_sub0'):F('o_sub',{n:nights});

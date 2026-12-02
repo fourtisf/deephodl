@@ -1,7 +1,7 @@
 // DEEPHOLD — Electron shell for Steam.
 // Loads game/index.html, connects Steam achievements, and mirrors saves to a file
 // so Steam Auto-Cloud can sync them.
-const { app, BrowserWindow, ipcMain, Menu } = require('electron');
+const { app, BrowserWindow, ipcMain, Menu, shell } = require('electron');
 const path = require('path');
 const fs = require('fs');
 
@@ -11,6 +11,8 @@ if (process.env.DEEPHOLD_USER_DATA) app.setPath('userData', path.resolve(process
 // The test hook window.__DH is exposed in dev runs (`npm start`) and with the --dh-debug launch option.
 // Packaged builds hide it by default.
 const DEBUG = !app.isPackaged || process.argv.includes('--dh-debug');
+// Demo build: launch with --demo (set it as the launch option of the Steam demo app). The game then stops after 3 nights.
+const DEMO = process.argv.includes('--demo');
 
 let steam = null;
 try {
@@ -90,11 +92,14 @@ function createWindow() {
     backgroundColor: '#0a0d20', title: 'DEEPHOLD', autoHideMenuBar: true,
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
-      contextIsolation: true, nodeIntegration: false, backgroundThrottling: false
+      contextIsolation: true, nodeIntegration: false, backgroundThrottling: false,
+      additionalArguments: DEMO ? ['--dh-demo'] : []
     }
   });
   Menu.setApplicationMenu(null);
   win.loadFile(path.join(__dirname, 'game', 'index.html'), DEBUG ? { query: { debug: '1' } } : undefined);
+  // Links (Steam page, Discord) open in the player's browser, never in a game window.
+  win.webContents.setWindowOpenHandler(({ url }) => { if (/^https:\/\//.test(url)) shell.openExternal(url); return { action: 'deny' }; });
   // F11 or Alt+Enter toggles fullscreen
   win.webContents.on('before-input-event', (ev, input) => {
     if (input.type === 'keyDown' && (input.key === 'F11' || (input.alt && input.key === 'Enter'))) {
