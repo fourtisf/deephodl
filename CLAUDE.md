@@ -1,0 +1,103 @@
+# CLAUDE.md — DEEPHOLD
+
+Instructions for Claude Code working in this repo.
+
+## Who you are working with
+- The owner is **ALFA**. He is not a programmer. Reply to him in **Indonesian**, keep it short, and show results (what works now and how to try it) rather than long explanations.
+- He wants you to decide and proceed without asking for approval on routine engineering choices.
+- Ask him only about product decisions:
+  - the final game name
+  - prices
+  - balance changes
+  - anything that publishes to Steam
+- Report progress as: what was done, how to test it, what is next.
+
+## What this project is
+DEEPHOLD (working title) is a 2D pixel-art dig-and-defend game for **Steam**:
+- By day you mine and build. By night you defend the glowing Core from monsters.
+- **The hook:** Burrowers tunnel up from underground and race through the tunnels the player dug.
+- **Two modes:**
+  - **Cozy** (default): no timer, the Core goes dormant instead of game over, adaptive difficulty, a village with NPCs, quests and a journal.
+  - **Challenge**: the original 10-night roguelite.
+- **Meta-progression:** Rift Shards, 4 characters, permanent upgrades, 6 difficulty levels, 21 achievements.
+- **Languages:** English (default) and Indonesian. Every UI string lives in `L.en` / `L.id`.
+
+## Repo layout
+
+| Path | Contents |
+|---|---|
+| `game/index.html` | **The whole game.** A single self-contained HTML file with no dependencies and procedurally generated art and audio. Open it in Chrome to play. |
+| `main.js`, `preload.js`, `package.json` | Electron shell plus Steam via steamworks.js (achievements, overlay, saves mirrored to a file for Auto-Cloud). |
+| `steam_appid.txt` | `480` = Valve's Spacewar test app. Replace it with the real App ID. |
+| `tests/` | Playwright regression tests (Python). `python tests/run_all.py`, add `--soak` for the long run. |
+| `docs/ACHIEVEMENTS.md` | The 21 achievement API names to create in Steamworks. |
+| `docs/STEAM_LAUNCH_KIT.md` | Name check, store copy, assets, trailer plan, Next Fest dates. |
+| `art/` | Placeholder capsules (all Steam sizes) and 5 screenshots at 1920×1080. |
+| `README.md` | Feature list per version and a code map of `game/index.html`. **Read it first.** |
+
+## Commands
+
+```bash
+npm install                 # electron, electron-builder, steamworks.js
+npm start                   # run in Electron
+npm run dist:win            # Windows build -> dist/
+pip install playwright && python -m playwright install chromium
+python tests/run_all.py     # fast suite (smoke, tutorial, cozy, gamepad)
+python tests/run_all.py --soak   # + 13-night soak in both modes
+```
+
+## Rules
+1. **Keep tests green.** Run `python tests/run_all.py` after every change to `game/index.html`. If you change a flow the tests drive (start button, mode picker, tutorial), update the test in the same commit.
+2. **Do not change gameplay numbers** (costs, HP, damage, wave sizes, shard rewards) unless ALFA asks. They live in `TDEF`, `WDEF`, `EDEF`, `waveFor()`, `PERKS`, `UPS`, `PERM`, `QUESTS`, `NSV` and `DECO_DEF`.
+3. **Every new UI string goes in both `L.en` and `L.id`.** Use `T(key)` or `F(key,{vars})`.
+4. **Visual style:** premium dark UI with teal `#3ef0c3` and violet `#8f7bff` accents.
+   - No black-and-gold schemes.
+   - No white or light backgrounds.
+   - Sprites are pixel art drawn in code (`buildTiles`, `buildActors`, `buildExtraArt`, `buildVillageArt`). Keep `image-rendering: pixelated`.
+5. **Saves:** the game uses the localStorage keys `deephold_save`, `deephold_meta`, `deephold_set`, `deephold_best`, `deephold_won` and `deephold_tut`. `preload.js` mirrors them to `userData/saves/deephold.json`.
+   - Never break old saves.
+   - `load()` fills in defaults for missing fields. Follow that pattern when you add a field, and add it to `SAVE_KEYS`.
+6. **Test hook:** `window.__DH` exists for automated tests. Hide it in packaged builds, for example by exposing it only when `window.steamBridge` is undefined or with a `?debug` flag. Keep it available to the tests.
+7. **Robustness:** the frame loop wraps each subsystem in `safe()`, and `reportErr()` shows a red box bottom-left. Keep that pattern for new systems.
+8. Do not rename the game until ALFA confirms a name. "Deephold" is already taken on Steam; candidates are in `docs/STEAM_LAUNCH_KIT.md`. When he decides:
+   - Replace the visible strings: search `DEEPHOLD`, `Deephold`, `<title>`.
+   - Update `productName` in `package.json`.
+   - Regenerate the capsules.
+
+## Task list (in order)
+1. **Run it:** `npm install`, `npm start`. Confirm that the game loads in Electron and that saves survive a restart. Run the test suite.
+2. **Package hardening:**
+   - Hide `__DH` in production.
+   - Make fullscreen use Electron's `win.setFullScreen` through the bridge, so the in-game Settings toggle works in the packaged app.
+   - Pin the dependency versions.
+3. **Steam integration** (once ALFA has created the app in Steamworks):
+   - Set the App ID.
+   - Create the 21 achievements from `docs/ACHIEVEMENTS.md`.
+   - Configure Auto-Cloud (root `%APPDATA%/DEEPHOLD`, subdirectory `saves`, `*.json`).
+   - Add the Steamworks redistributable binaries to the build.
+   - Upload with SteamPipe to a private branch.
+4. **Steam Deck / controller:** test the Gamepad API with Steam Input on and off. Every menu must be navigable with D-pad + A/B.
+5. **Performance:**
+   - Profile on a low-end laptop.
+   - Hot spots: `buildFF()` (a flow-field rebuild of about 11 ms, throttled to 0.8 s), the lighting pass and particle counts.
+   - Target 60 fps at 1080p.
+6. **Optional, only if ALFA approves:** split `game/index.html` into modules (for example with Vite) while keeping one bundled HTML output and identical behaviour.
+
+## Code map (game/index.html)
+Sections are marked with `/* ===== NAME` or `/* ----- name ----- */` comments.
+
+| Area | What to search for |
+|---|---|
+| Data tables | `CONSTANTS` |
+| i18n, settings, keybinds, sfx, music sequencer | `L={en:`, `SET`, `KB`, `TRK` |
+| World generation | `gen()`, `genBiomes()`, `genChests()` |
+| Procedural art | `ART` |
+| Run setup | `newRun()`, `applyRunSetup()` (mode, character, difficulty, permanent upgrades) |
+| Cozy rules | `coreDormant()`, `endNight()` (adaptive `S.ease`), `nightFactor()` |
+| Village | `VIL`, `NSV` (NPC services), `DECO_DEF`, `villageDawn()`, `updateVillage()`, `drawVillage()` |
+| Quests and journal | `QUESTS`, `questTick()`, `openJournal()` |
+| Enemy AI | `groundAI`, `flyAI`, `burrowAI` + `buildFF` (Dijkstra flow field toward the Core) |
+| Turrets and projectiles | `updateTurrets` (7 defense types), bullets, shells, rockets |
+| Input | smart tool and auto-shoot in `updatePlayer()` / `autoShoot()` / `aimAssist()`, gamepad in `pollPad()` / `padNav()` |
+| Meta | `META` (localStorage `deephold_meta`), `renderLab()`, `achv()` (calls `window.steamBridge.achieve(id)`) |
+| Render | chunk-cached tiles, lighting, glow, overlay. `GZ` scales the world with resolution. |

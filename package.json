@@ -1,0 +1,29 @@
+{
+  "name": "deephold",
+  "productName": "DEEPHOLD",
+  "version": "1.0.0",
+  "description": "Dig by day, hold by night. A 2D dig-and-defend roguelite.",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist:win": "electron-builder --win",
+    "dist:linux": "electron-builder --linux",
+    "dist:mac": "electron-builder --mac"
+  },
+  "dependencies": {
+    "steamworks.js": "latest"
+  },
+  "devDependencies": {
+    "electron": "latest",
+    "electron-builder": "latest"
+  },
+  "build": {
+    "appId": "com.fourtis.deephold",
+    "productName": "DEEPHOLD",
+    "files": ["main.js", "preload.js", "game/**", "package.json"],
+    "asarUnpack": ["node_modules/steamworks.js/**"],
+    "win": { "target": "dir" },
+    "linux": { "target": "dir" },
+    "mac": { "target": "dir" }
+  }
+}

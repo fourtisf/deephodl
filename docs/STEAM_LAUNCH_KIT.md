@@ -1,0 +1,125 @@
+# DEEPHOLD — Steam launch kit
+
+## 1. Name check: rename before making the store page
+
+| Name | Status (web search, 2 Dec 2026) |
+|---|---|
+| **Deephold** | **Taken.** A dwarven tower-defense game named *Deephold* is already on Steam (app 4642610). |
+| Deepward | Taken. A horror FPS roguelite planned for 2027 (app 4709270). |
+| Corehold | Avoid. Too close to *Core Keeper* and *Hold the Core* (an existing roguelite TD). |
+| **Delvehold** | No exact match found. Keeps the current brand feel. |
+| **Burrowlight** | No exact match found. Ties directly to the hook: Burrowers, tunnels and the glowing Core. |
+| **Tunnelheart** | No exact match found. |
+
+A web search is not a trademark check. Before committing to a name:
+- Search the Steam store and itch.io.
+- Search the USPTO/EUIPO trademark databases.
+- Check that the domain and the X handle are free.
+
+Renaming is a one-string change in the game plus regenerating the capsules.
+
+## 2. Store page copy (English)
+
+**Short description (under 300 characters)**
+
+> Dig by day, hold by night. Mine deep for ore, grow a cozy village and defend the glowing Core — but every tunnel you dig is a road for the Burrowers. Relax in Cozy mode or test yourself in Challenge mode.
+
+**About this game**
+
+> The Rift has opened beneath your feet. Every day you dig — every night, they come.
+>
+> **Dig by day.** Carve through dirt, stone, Frost Caves and the Magma Depths for copper, iron and crystal. Find chests and relics, dodge lava, and race back before nightfall.
+>
+> **Hold by night.** Build Bolt Turrets, Frost Pylons, Flame Turrets, Tesla Coils and Rift Mortars around the Core. Stack walls. Fight alongside your defenses with five weapons.
+>
+> **Your tunnels are their roads.** Burrowers dig up from below and race through every tunnel you've carved toward the Core. Turn tunnel mouths into kill zones with Spike Traps, Proximity Mines and flame — or seal them off.
+>
+> **Every run is different.** Procedural worlds, 16 perks, relics, bosses (Titan, Burrow Queen, Rift Colossus) and an endless mode after night 10.
+>
+> **Grow stronger between runs.** Earn Rift Shards to unlock new characters (Miner, Engineer, Gunner, Scout), permanent upgrades and five Depth difficulty levels.
+
+**Features (short list)**
+- Two ways to play: Cozy mode (no timer, you never lose your world) and Challenge mode (classic roguelite).
+- A village that grows: villagers with daily services, decorations, a pet fox, quests and a journal.
+- Simple controls: smart tool and auto-shoot. Easy to pick up, great with a controller.
+- Dig-and-defend loop: mining by day, tower defense plus action by night.
+- Smart Burrower AI that uses your own tunnels against you.
+- 7 defenses, 5 weapons, 16 perks, 3 bosses, 3 underground biomes.
+- 4 characters, permanent upgrades, 6 difficulty levels, 21 achievements.
+- Full controller support, rebindable keys, English and Indonesian.
+
+**Suggested tags:** Cozy · Roguelite · Tower Defense · Mining · Base Building · Pixel Graphics · 2D · Action Roguelike · Survival · Procedural Generation · Singleplayer · Controller · Atmospheric
+
+**AI disclosure:** Steam's content survey asks how AI was used. Fill it in honestly. For example: game code was drafted with AI assistance and reviewed by the developer.
+
+## 3. Art assets
+
+Steam currently asks for:
+- Header 920×430
+- Small 462×174
+- Main 1232×706
+- Vertical 748×896
+- At least 5 screenshots at 1920×1080
+
+Library art is a separate set:
+- Library capsule 600×900
+- Library hero 3840×1240
+- Library logo
+
+Placeholders rendered from the game are in `art/`. Use them for internal review and "coming soon" drafts. For launch, commission hand-drawn key art plus a proper logo, because capsules are the biggest driver of clicks.
+
+| File | Status |
+|---|---|
+| `header_capsule_920x430.png` | Placeholder |
+| `small_capsule_462x174.png` | Placeholder (logo must stay readable when small) |
+| `main_capsule_1232x706.png` | Placeholder |
+| `vertical_capsule_748x896.png` | Placeholder |
+| `library_capsule_600x900.png` | Placeholder |
+| `library_hero_3840x1240.png` | Placeholder (art only, no logo) |
+| `screenshots/01–05` | 1920×1080. 05 shows the Cozy village. Steam's minimum of 5 is now met. |
+
+## 4. Trailer (60 seconds)
+
+| Time | Shot |
+|---|---|
+| 0–4s | Black, then the Core lights up. Logo. |
+| 4–14s | Day: fast digging, ore bursting out, jetpack back up. |
+| 14–22s | Building: placing turrets, walls and a Tesla Coil around the Core. |
+| 22–30s | Nightfall transition. Crawlers and Brutes charge from both sides and turrets open fire. |
+| 30–40s | **The hook:** a Burrower bursts into the player's tunnel and gets shredded by Spike Traps and the Flame Turret. Text: "Your tunnels are their roads." |
+| 40–48s | Biomes: Frost Caves, then lava in the Magma Depths, then a chest and a relic. |
+| 48–55s | Bosses: Burrow Queen and Rift Colossus. |
+| 55–60s | Logo, "Wishlist now", platform and date. |
+
+## 5. Demo and Steam Next Fest
+
+Each game can take part in **only one** Next Fest, so pick carefully.
+
+| Edition | Dates | Registration deadline |
+|---|---|---|
+| February 2027 | Feb 22 – Mar 1, 2027 | Jan 10, 2027 |
+| June 2027 | Jun 14 – 21, 2027 | Apr 25, 2027. All required items must be submitted for review by May 31. |
+
+**Recommendation: June 2027.** February is too tight. There are only about 5 weeks until the deadline, and the rename, store page, Electron build and final capsules all still need to be done.
+
+**Demo scope:** nights 1–3 plus the Rift Lab preview. Progress carries over to the full game, so make sure saves are compatible.
+
+## 6. Launch checklist
+
+1. Choose the final name, then check the trademark, domain and X handle.
+2. Create the app in Steamworks (Steam Direct fee). Put the App ID in `steam_appid.txt`.
+3. Create the 21 achievements from `ACHIEVEMENTS.md`.
+4. Set up Auto-Cloud (see README).
+5. Final capsules, 5+ screenshots and the trailer.
+6. Publish the store page as "Coming Soon" as early as possible to start collecting wishlists.
+7. Build a demo and run a playtest. Register for Next Fest June 2027.
+8. Tune balance from playtest data. Test on Steam Deck.
+9. Release. Plan a launch discount and announce it to the X (about 65K) and Telegram (about 15K) communities.
+
+Sources:
+- [Deephold on Steam](https://store.steampowered.com/app/4642610)
+- [DEEPWARD on Steam](https://store.steampowered.com/app/4709270/)
+- [Steamworks: Store graphical assets](https://partner.steamgames.com/doc/store/assets)
+- [Steam Next Fest February 2027](https://partner.steamgames.com/doc/marketing/upcoming_events/nextfest/feb_2027)
+- [Steam Next Fest June 2027](https://partner.steamgames.com/doc/marketing/upcoming_events/nextfest/june_2027)
+- [steamworks.js](https://github.com/ceifa/steamworks.js)
