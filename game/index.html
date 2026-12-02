@@ -1033,12 +1033,16 @@ function openSettings(){setBack=mode==='paused'?'paused':'menu';rebind=null;rend
 function closeSettings(){rebind=null;setMode(setBack)}
 function renderSettings(){for(const [id,k] of [['vMaster','vol'],['vMusic','mus'],['vSfx','sfxv']]){$(id).value=Math.round(SET[k]*100);$(id+'T').textContent=Math.round(SET[k]*100)+'%'}
  const tg=(id,lab,on,val)=>{const el=$(id);el.classList.toggle('on',!!on);el.innerHTML=`<small>${T(lab)}</small><b>${val!==undefined?val:(on?T('on'):T('off')).trim()}</b>`};
- tg('tSmart','g_smart',SET.smart!==false);tg('tAuto','g_auto',SET.auto!==false);tg('tFull','g_full',!!document.fullscreenElement);tg('tShake','g_shake',SET.shake);tg('tMap','g_map',SET.map);tg('tLang','g_lang',true,LANG==='id'?'Bahasa Indonesia':'English');
+ tg('tSmart','g_smart',SET.smart!==false);tg('tAuto','g_auto',SET.auto!==false);tg('tFull','g_full',isFull());tg('tShake','g_shake',SET.shake);tg('tMap','g_map',SET.map);tg('tLang','g_lang',true,LANG==='id'?'Bahasa Indonesia':'English');
  $('kgrid').innerHTML=ACTS.map(a=>`<div class="krow"><span>${T('act_'+a)}</span><button class="kb ${rebind===a?'wait':''}" data-kb="${a}">${rebind===a?T('g_press'):kn(KB[a])}</button></div>`).join('');
  const ps=$('padStat');ps.classList.toggle('on',PAD.on);ps.textContent=PAD.on?F('g_padon',{n:PAD.id.slice(0,48)}):T('g_padoff');
  $('padMap').innerHTML=[['LS','pad_move'],['A','act_jump'],['RS','pad_aim'],['RT','pad_use'],['LT','pad_mine'],['LB / RB','pad_tool'],['Y','act_shop'],['X','act_swap'],['B','act_recall'],['D-PAD ↑','act_night'],['D-PAD ↓','act_up'],['VIEW','act_map'],['MENU','pad_pause']].map(r=>`<div><kbd>${r[0]}</kbd>${T(r[1])}</div>`).join('')}
 for(const [id,k] of [['vMaster','vol'],['vMusic','mus'],['vSfx','sfxv']])$(id).addEventListener('input',e=>{SET[k]=(+e.target.value)/100;if(k!=='mus'&&k!=='vol')sfx('coin');saveSet();$(id+'T').textContent=e.target.value+'%'});
-$('tFull').onclick=()=>{try{const r=document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();if(r&&r.catch)r.catch(()=>toast(T('t_nofull')))}catch(e){toast(T('t_nofull'))}setTimeout(renderSettings,250)};
+// Fullscreen: in Electron go through the bridge (win.setFullScreen), so the toggle, F11 and Alt+Enter share one state.
+const winBridge=()=>window.steamBridge&&window.steamBridge.setFullscreen?window.steamBridge:null;
+function isFull(){const b=winBridge();if(b){try{return !!b.isFullscreen()}catch(e){}}return !!document.fullscreenElement}
+$('tFull').onclick=()=>{const b=winBridge();try{if(b){const r=b.setFullscreen(!isFull());if(r&&r.catch)r.catch(()=>toast(T('t_nofull')))}else{const r=document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();if(r&&r.catch)r.catch(()=>toast(T('t_nofull')))}}catch(e){toast(T('t_nofull'))}setTimeout(renderSettings,250)};
+if(winBridge()&&window.steamBridge.onFullscreen)window.steamBridge.onFullscreen(()=>{if(mode==='settings')renderSettings()});
 $('tSmart').onclick=()=>{SET.smart=SET.smart===false;saveSet();renderSettings()};$('tAuto').onclick=()=>{SET.auto=SET.auto===false;saveSet();renderSettings()};$('tShake').onclick=()=>{SET.shake=!SET.shake;saveSet();renderSettings()};$('tMap').onclick=()=>{SET.map=!SET.map;saveSet();renderSettings()};$('tLang').onclick=()=>{setLang(LANG==='en'?'id':'en');renderSettings()};
 $('kgrid').addEventListener('click',e=>{const b=e.target.closest('[data-kb]');if(!b)return;rebind=b.dataset.kb;renderSettings()});
 $('kReset').onclick=()=>{Object.assign(KB,DEF_KB);SET.kb={};saveSet();renderSettings();applyLang()};
@@ -1890,7 +1894,8 @@ function frame(now){requestAnimationFrame(frame);const dt=Math.min(.033,Math.max
  safe(()=>{if(mode==='play')update(dt);else if(mode==='menu'){menuT+=dt;cam.x=clamp(W*TS/2-VW/2+Math.sin(menuT*.07)*760,0,Math.max(0,W*TS-VW));cam.y=clamp(SURF*TS-VH*.6,0,H*TS-VH);if(S)S.time+=dt}},'update');
  safe(render,'render');safe(hud,'hud')}
 buildVillageArt();newRun();applyLang();setMode('menu');requestAnimationFrame(frame);
-window.__DH={get S(){return S},get P(){return P},get core(){return core},get enemies(){return enemies},get turrets(){return turrets},get mode(){return mode},get tiles(){return tiles},
+// Test hook for the automated tests. Hidden in the Electron/Steam build unless launched with --dh-debug (main.js adds ?debug).
+if(!window.steamBridge||/[?&]debug\b/.test(location.search))window.__DH={get S(){return S},get P(){return P},get core(){return core},get enemies(){return enemies},get turrets(){return turrets},get mode(){return mode},get tiles(){return tiles},
  start,cont,startNight,tutTarget,pickPerk,buildFF,markDirty,get chests(){return chests},get lava(){return lava},get FF(){return FF},tick:n=>{for(let i=0;i<n;i++){if(mode!=='play')break;update(1/30)}},setModeRaw:m=>{mode=m},spawnAt,villageDawn,comfort,openNpc,openShop,buy,tryPlace,spawnEdge,upgradeTurret,sellTurret,keys,mouse,cam,endNight,save,readSave};
 })();
 </script>

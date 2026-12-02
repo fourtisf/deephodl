@@ -2,16 +2,26 @@
    pip install playwright && python -m playwright install chromium
    python tests/run_all.py            # fast suite (~3 min)
    python tests/run_all.py --soak     # + 13-night soak in both modes (~15 min)
-Set CHROME=/path/to/chrome to use an installed Chrome instead of Playwright's Chromium."""
-import subprocess,sys,pathlib
+Set CHROME=/path/to/chrome to use an installed Chrome instead of Playwright's Chromium.
+After `npm install`, the Electron shell test (tests/electron_app.js) runs too."""
+import os,shutil,subprocess,sys,pathlib
 here=pathlib.Path(__file__).resolve().parent
 suite=['smoke.py','tutorial.py','cozy.py','gamepad.py']+(['soak_challenge.py','soak_cozy.py'] if '--soak' in sys.argv else [])
 failed=[]
-for t in suite:
-    print(f'\n=== {t}',flush=True)
-    r=subprocess.run([sys.executable,str(here/t)],capture_output=True,text=True,timeout=900)
+def run(name,cmd):
+    print(f'\n=== {name}',flush=True)
+    r=subprocess.run(cmd,capture_output=True,text=True,timeout=900,cwd=str(here.parent))
     out=(r.stdout+r.stderr).strip().splitlines()
     print('\n'.join(out[-8:]))
-    if r.returncode!=0 or not any('NO ERRORS' in l for l in out): failed.append(t)
+    if r.returncode!=0 or not any('NO ERRORS' in l for l in out): failed.append(name)
+for t in suite: run(t,[sys.executable,str(here/t)])
+node=shutil.which('node')
+if node and (here.parent/'node_modules'/'electron').is_dir():
+    cmd=[node,str(here/'electron_app.js')]
+    if sys.platform.startswith('linux') and not os.environ.get('DISPLAY') and shutil.which('xvfb-run'):
+        cmd=['xvfb-run','-a','-s','-screen 0 1920x1080x24']+cmd
+    run('electron_app.js',cmd)
+else:
+    print('\n=== electron_app.js\nskipped (run `npm install` first)')
 print('\nRESULT:', 'ALL PASSED' if not failed else 'FAILED: '+', '.join(failed))
 sys.exit(1 if failed else 0)

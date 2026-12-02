@@ -7,15 +7,15 @@ The playable game is `game/index.html`: a single HTML file with no dependencies.
 ## Quick start
 
 ```bash
-npm install            # electron, electron-builder, steamworks.js
+npm install            # electron, electron-builder, steamworks.js (exact versions, see package-lock.json)
 npm start              # runs the game in an Electron window
-npm run dist:win       # unpacked Windows build in dist/
+npm run dist:win       # unpacked Windows build in dist/win-unpacked (DEEPHOLD.exe)
 ```
 
 - `steam_appid.txt` contains `480` (Valve's Spacewar test app), so the overlay and achievement calls work before DEEPHOLD has its own App ID.
 - Replace `480` with the real App ID once the app exists in Steamworks.
-- For release builds, copy the Steamworks redistributable files from `sdk/redistributable_bin/<platform>` into the build root, as described in the steamworks.js README.
-- After the first `npm install`, pin the installed versions in `package.json`. The dependencies are set to `latest` for now.
+- The Steamworks redistributable (`steam_api64.dll` on Windows, `libsteam_api.so` on Linux) is copied from the steamworks.js package into the build root automatically (`extraFiles` in `package.json`).
+- Dependency versions are pinned exactly in `package.json` and `package-lock.json`. Upgrade them on purpose, then rerun the tests.
 
 ## How the Steam hooks work
 
@@ -23,8 +23,9 @@ npm run dist:win       # unpacked Windows build in dist/
 |---|---|---|
 | Achievements | `preload.js` → `window.steamBridge.achieve(id)` → `main.js` → `steam.achievement.activate(id)` | The game calls this whenever an achievement unlocks. The 21 API names are listed in `docs/ACHIEVEMENTS.md`. |
 | Overlay | end of `main.js` | `electronEnableSteamOverlay()` |
-| Saves | `preload.js` | Restores the `deephold_*` localStorage keys from `userData/saves/deephold.json` at startup and writes them back every 10 seconds and on quit. |
-| Fullscreen | `main.js` | F11 or Alt+Enter. The in-game Settings menu also has a toggle. |
+| Saves | `preload.js` | Restores the `deephold_*` localStorage keys from `userData/saves/deephold.json` at startup and writes them back every 10 seconds and on quit (synchronously, so nothing is lost). Writes go to a temp file first, then replace the save. |
+| Fullscreen | `main.js` + `preload.js` | F11, Alt+Enter and the in-game Settings toggle all use `win.setFullScreen` (the toggle goes through `window.steamBridge.setFullscreen`). The choice is remembered per machine in `userData/window.json`, outside the cloud-synced `saves` folder. |
+| Test hook | `main.js` | `window.__DH` is only exposed in dev runs (`npm start`) or when the packaged game is launched with `--dh-debug`. |
 
 **Steam Auto-Cloud:** set the root to the app's `userData` folder (on Windows: `%APPDATA%/DEEPHOLD`), subdirectory `saves`, pattern `*.json`.
 
@@ -103,11 +104,13 @@ npm run dist:win       # unpacked Windows build in dist/
 | `TURRETS & PROJECTILES` | `updateTurrets` (all 7 defenses), bullets, shells, rockets |
 | `RENDER` | Chunk-cached tiles, lighting, glow, overlay |
 
-`window.__DH` exposes state and actions for automated tests. Remove it, or keep it debug-only, for release.
+`window.__DH` exposes state and actions for automated tests. It exists when the page is opened directly in a browser or with `?debug`, and is hidden in the packaged Electron build unless it is launched with `--dh-debug`.
 
 ## Tests
 
 Run `python tests/run_all.py` (smoke, tutorial, cozy, gamepad). Add `--soak` for 13 nights in both modes.
+
+After `npm install`, `run_all.py` also runs `tests/electron_app.js` (or run `npm run test:electron`). It starts the real Electron app three times with a throwaway save folder and checks: the game loads, saves survive a restart and a "fresh machine" restore from `saves/deephold.json`, and the Settings fullscreen toggle. To check a packaged build, run `node tests/electron_app.js --exe dist/linux-unpacked/deephold` (`__DH` must be hidden) or add `--dh-debug`.
 
 ## Tested
 

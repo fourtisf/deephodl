@@ -1,29 +1,56 @@
 {
   "name": "deephold",
   "productName": "DEEPHOLD",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Dig by day, hold by night. A 2D dig-and-defend roguelite.",
   "main": "main.js",
   "scripts": {
     "start": "electron .",
+    "test:electron": "node tests/electron_app.js",
     "dist:win": "electron-builder --win",
     "dist:linux": "electron-builder --linux",
     "dist:mac": "electron-builder --mac"
   },
   "dependencies": {
-    "steamworks.js": "latest"
+    "steamworks.js": "0.4.0"
   },
   "devDependencies": {
-    "electron": "latest",
-    "electron-builder": "latest"
+    "electron": "45.6.0",
+    "electron-builder": "26.18.0",
+    "playwright-core": "1.63.0"
   },
   "build": {
     "appId": "com.fourtis.deephold",
     "productName": "DEEPHOLD",
-    "files": ["main.js", "preload.js", "game/**", "package.json"],
-    "asarUnpack": ["node_modules/steamworks.js/**"],
-    "win": { "target": "dir" },
-    "linux": { "target": "dir" },
-    "mac": { "target": "dir" }
+    "files": [
+      "main.js",
+      "preload.js",
+      "game/**",
+      "package.json"
+    ],
+    "asarUnpack": [
+      "node_modules/steamworks.js/**"
+    ],
+    "win": {
+      "target": "dir",
+      "extraFiles": [
+        {
+          "from": "node_modules/steamworks.js/dist/win64/steam_api64.dll",
+          "to": "steam_api64.dll"
+        }
+      ]
+    },
+    "linux": {
+      "target": "dir",
+      "extraFiles": [
+        {
+          "from": "node_modules/steamworks.js/dist/linux64/libsteam_api.so",
+          "to": "libsteam_api.so"
+        }
+      ]
+    },
+    "mac": {
+      "target": "dir"
+    }
   }
 }

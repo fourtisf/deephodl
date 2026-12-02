@@ -1,4 +1,4 @@
-// Bridges the game page to Steam and to on-disk saves.
+// Bridges the game page to Steam, to on-disk saves and to the window (fullscreen).
 const { contextBridge, ipcRenderer } = require('electron');
 
 // 1) Restore saved progress into localStorage before the game boots.
@@ -8,19 +8,24 @@ try {
 } catch (e) { /* first launch */ }
 
 // 2) Mirror all deephold_* keys to disk (Steam Auto-Cloud syncs that folder).
-function flush() {
+function collect() {
   const out = {};
   for (let i = 0; i < localStorage.length; i++) {
     const k = localStorage.key(i);
     if (k && k.startsWith('deephold_')) out[k] = localStorage.getItem(k);
   }
-  ipcRenderer.send('store:save', out);
+  return out;
 }
-setInterval(flush, 10000);
-window.addEventListener('beforeunload', flush);
+setInterval(() => ipcRenderer.send('store:save', collect()), 10000);
+// Synchronous on quit: an async message can be dropped while the app is shutting down.
+window.addEventListener('beforeunload', () => { try { ipcRenderer.sendSync('store:saveSync', collect()); } catch (e) {} });
 
 // 3) The game calls window.steamBridge.achieve(id) whenever an achievement unlocks.
+//    Fullscreen goes through Electron's win.setFullScreen so it works in the packaged app.
 contextBridge.exposeInMainWorld('steamBridge', {
   achieve: (id) => ipcRenderer.invoke('steam:achieve', id),
-  isSteam: () => ipcRenderer.sendSync('steam:ok')
+  isSteam: () => ipcRenderer.sendSync('steam:ok'),
+  isFullscreen: () => ipcRenderer.sendSync('win:isFullscreen'),
+  setFullscreen: (on) => ipcRenderer.invoke('win:setFullscreen', !!on),
+  onFullscreen: (cb) => { ipcRenderer.on('win:fullscreen', (_e, on) => { try { cb(!!on); } catch (e) {} }); }
 });

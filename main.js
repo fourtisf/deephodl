@@ -5,6 +5,13 @@ const { app, BrowserWindow, ipcMain, Menu } = require('electron');
 const path = require('path');
 const fs = require('fs');
 
+// Automated tests point userData at a throwaway folder so they never touch real saves.
+if (process.env.DEEPHOLD_USER_DATA) app.setPath('userData', path.resolve(process.env.DEEPHOLD_USER_DATA));
+
+// The test hook window.__DH is exposed in dev runs (`npm start`) and with the --dh-debug launch option.
+// Packaged builds hide it by default.
+const DEBUG = !app.isPackaged || process.argv.includes('--dh-debug');
+
 let steam = null;
 try {
   // Uses steam_appid.txt during development. When launched from the Steam client the App ID comes from Steam.
@@ -13,27 +20,57 @@ try {
   console.warn('[steam] not available, running without Steam:', err.message);
 }
 
+// ---------- Saves (userData/saves/deephold.json, synced by Steam Auto-Cloud) ----------
 const saveFile = () => path.join(app.getPath('userData'), 'saves', 'deephold.json');
-
+let lastWritten = null;
+function writeSaves(data) {
+  const json = JSON.stringify(data || {});
+  if (json === lastWritten) return true;
+  const file = saveFile(), tmp = file + '.tmp';
+  try {
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    // Write to a temp file, then rename, so a crash mid-write never leaves a half-written save.
+    fs.writeFileSync(tmp, json);
+    try { fs.renameSync(tmp, file); } catch { fs.writeFileSync(file, json); try { fs.unlinkSync(tmp); } catch {} }
+    lastWritten = json;
+    return true;
+  } catch (err) { console.error('[save] failed', err); return false; }
+}
 ipcMain.on('store:load', (e) => {
-  try { e.returnValue = JSON.parse(fs.readFileSync(saveFile(), 'utf8')); }
+  try { const json = fs.readFileSync(saveFile(), 'utf8'); e.returnValue = JSON.parse(json); lastWritten = json; }
   catch { e.returnValue = {}; }
 });
-ipcMain.on('store:save', (_e, data) => {
-  try {
-    fs.mkdirSync(path.dirname(saveFile()), { recursive: true });
-    fs.writeFileSync(saveFile(), JSON.stringify(data));
-  } catch (err) { console.error('[save] failed', err); }
-});
+ipcMain.on('store:save', (_e, data) => { writeSaves(data); });
+// Synchronous variant for the final flush on quit, so the last seconds of progress are not lost.
+ipcMain.on('store:saveSync', (e, data) => { e.returnValue = writeSaves(data); });
+
+// ---------- Steam ----------
 ipcMain.on('steam:ok', (e) => { e.returnValue = !!steam; });
 ipcMain.handle('steam:achieve', (_e, id) => {
   if (!steam) return false;
   try { return steam.achievement.activate(id); } catch { return false; }
 });
 
+// ---------- Fullscreen (shared by F11, Alt+Enter and the in-game Settings toggle) ----------
+// Remembered per machine in userData/window.json (outside saves/, so Steam Cloud does not
+// carry a desktop's fullscreen choice over to a Steam Deck or the other way round).
+const winStateFile = () => path.join(app.getPath('userData'), 'window.json');
+function readWinState() { try { return JSON.parse(fs.readFileSync(winStateFile(), 'utf8')) || {}; } catch { return {}; } }
+function writeWinState(st) { try { fs.writeFileSync(winStateFile(), JSON.stringify(st)); } catch {} }
+const winOf = (e) => BrowserWindow.fromWebContents(e.sender);
+ipcMain.on('win:isFullscreen', (e) => { const w = winOf(e); e.returnValue = !!(w && w.isFullScreen()); });
+ipcMain.handle('win:setFullscreen', (e, on) => {
+  const w = winOf(e);
+  if (!w) return false;
+  w.setFullScreen(!!on);
+  return !!on;
+});
+
 function createWindow() {
+  const st = readWinState();
   const win = new BrowserWindow({
     width: 1600, height: 900, minWidth: 960, minHeight: 600,
+    fullscreen: !!st.fullscreen,
     backgroundColor: '#0a0d20', title: 'DEEPHOLD', autoHideMenuBar: true,
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
@@ -41,7 +78,7 @@ function createWindow() {
     }
   });
   Menu.setApplicationMenu(null);
-  win.loadFile(path.join(__dirname, 'game', 'index.html'));
+  win.loadFile(path.join(__dirname, 'game', 'index.html'), DEBUG ? { query: { debug: '1' } } : undefined);
   // F11 or Alt+Enter toggles fullscreen
   win.webContents.on('before-input-event', (ev, input) => {
     if (input.type === 'keyDown' && (input.key === 'F11' || (input.alt && input.key === 'Enter'))) {
@@ -49,6 +86,12 @@ function createWindow() {
       ev.preventDefault();
     }
   });
+  const onFull = (on) => {
+    writeWinState({ ...readWinState(), fullscreen: on });
+    if (!win.isDestroyed()) win.webContents.send('win:fullscreen', on);
+  };
+  win.on('enter-full-screen', () => onFull(true));
+  win.on('leave-full-screen', () => onFull(false));
 }
 
 app.whenReady().then(createWindow);

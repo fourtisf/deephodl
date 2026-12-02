@@ -42,7 +42,8 @@ npm install                 # electron, electron-builder, steamworks.js
 npm start                   # run in Electron
 npm run dist:win            # Windows build -> dist/
 pip install playwright && python -m playwright install chromium
-python tests/run_all.py     # fast suite (smoke, tutorial, cozy, gamepad)
+python tests/run_all.py     # fast suite (smoke, tutorial, cozy, gamepad) + Electron shell test
+npm run test:electron       # Electron shell test only (saves, fullscreen, __DH hidden when packaged)
 python tests/run_all.py --soak   # + 13-night soak in both modes
 ```
 
@@ -57,7 +58,7 @@ python tests/run_all.py --soak   # + 13-night soak in both modes
 5. **Saves:** the game uses the localStorage keys `deephold_save`, `deephold_meta`, `deephold_set`, `deephold_best`, `deephold_won` and `deephold_tut`. `preload.js` mirrors them to `userData/saves/deephold.json`.
    - Never break old saves.
    - `load()` fills in defaults for missing fields. Follow that pattern when you add a field, and add it to `SAVE_KEYS`.
-6. **Test hook:** `window.__DH` exists for automated tests. Hide it in packaged builds, for example by exposing it only when `window.steamBridge` is undefined or with a `?debug` flag. Keep it available to the tests.
+6. **Test hook:** `window.__DH` exists for automated tests. It is exposed only when `window.steamBridge` is undefined (plain browser, as the Python tests use) or the URL has `?debug`. `main.js` adds `?debug` in dev runs (`npm start`) and when the packaged app is launched with `--dh-debug` (not `--debug`, which Electron reserves).
 7. **Robustness:** the frame loop wraps each subsystem in `safe()`, and `reportErr()` shows a red box bottom-left. Keep that pattern for new systems.
 8. Do not rename the game until ALFA confirms a name. "Deephold" is already taken on Steam; candidates are in `docs/STEAM_LAUNCH_KIT.md`. When he decides:
    - Replace the visible strings: search `DEEPHOLD`, `Deephold`, `<title>`.
@@ -65,11 +66,12 @@ python tests/run_all.py --soak   # + 13-night soak in both modes
    - Regenerate the capsules.
 
 ## Task list (in order)
-1. **Run it:** `npm install`, `npm start`. Confirm that the game loads in Electron and that saves survive a restart. Run the test suite.
-2. **Package hardening:**
-   - Hide `__DH` in production.
-   - Make fullscreen use Electron's `win.setFullScreen` through the bridge, so the in-game Settings toggle works in the packaged app.
-   - Pin the dependency versions.
+1. **Run it:** done. `tests/electron_app.js` covers loading in Electron and saves surviving a restart.
+2. **Package hardening:** done.
+   - `__DH` is hidden in production (see rule 6).
+   - Fullscreen uses Electron's `win.setFullScreen` through the bridge (`steamBridge.setFullscreen` / `isFullscreen` / `onFullscreen`) and is remembered in `userData/window.json`.
+   - Dependency versions are pinned exactly (electron 45.6.0, electron-builder 26.18.0, steamworks.js 0.4.0).
+   - The Steamworks redistributable is copied next to the exe (`extraFiles`).
 3. **Steam integration** (once ALFA has created the app in Steamworks):
    - Set the App ID.
    - Create the 21 achievements from `docs/ACHIEVEMENTS.md`.
