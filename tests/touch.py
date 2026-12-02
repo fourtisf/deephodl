@@ -47,7 +47,10 @@ async def main():
         await touch('touchStart',[(t['x'],t['y'],3),(mx,my,4)]);await pg.wait_for_timeout(200)
         both=await ev("()=>({l:__DH.mouse.l,keys:Object.keys(__DH.keys).filter(k=>__DH.keys[k]).length})")
         check('two fingers at once (dig + move)',both['l'] and both['keys']>=1,both)
-        await touch('touchEnd',[(t['x'],t['y'],3)]);await pg.wait_for_timeout(1300)
+        await touch('touchEnd',[(t['x'],t['y'],3)])
+        for _ in range(40):   # keep holding until a tile breaks (allow for a slow machine)
+            if await ev("()=>__DH.S.mined")>m0: break
+            await pg.wait_for_timeout(200)
         check('touch and hold digs',await ev("()=>__DH.S.mined")>m0,await ev("()=>__DH.S.mined")-m0)
         await touch('touchEnd',[]);await pg.wait_for_timeout(200)
         check('digging stops when the finger lifts',await ev("()=>__DH.mouse.l")==False)

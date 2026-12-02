@@ -56,6 +56,21 @@ cd /opt/deephold && bash deploy/web.sh --port 8080
 | `deephold_won` | Whether the game has been beaten |
 | `deephold_tut` | Tutorial completed |
 
+## Content and modes added after v1.1
+
+- **One save per mode.** Cozy, Challenge and the Daily Challenge each keep their own game (`deephold_save`, `deephold_save_ch`, `deephold_save_dy`). A mode card continues its game; "Start over" under it asks first.
+- **Daily Challenge.** Challenge rules on normal difficulty in a world seeded from the UTC date, so every player gets the same world that day. Best score of the day is kept in `META.daily`. There is no online leaderboard yet (steamworks.js 0.4.0 has no leaderboard API and the Steam app does not exist yet).
+- **Demo.** `bash deploy/web.sh --port 8080 --demo` publishes a demo that stops after 3 nights with a thank-you screen; the desktop app does the same when launched with `--demo`. Run the deploy again without `--demo` for the full game.
+- **Links.** Put the Steam page and Discord addresses in `LINKS` near the top of the script in `game/index.html`; the menu and demo-end buttons appear once they are set.
+- **8 new perks** (Long Barrels, Thick Suit, Ore Magnet, Mason, Core Shield, Bargain, Field Medic, Big Bang). They are locked at first and cost 15 to 25 Rift Shards each in the Rift Lab; once unlocked they join the morning perk choice in every game.
+- **Elite monsters.** From night 4, some regular monsters arrive as an elite: two of the same kind merged into one with double health, a gold glow and a crown. The total health of a wave stays the same; an elite also drops 3 Copper and 1 Iron.
+- **Cozy long game.** 14 more quests (35 in all) that run up to night 30, two more villagers (Tova the scout, Rook the tinkerer) with their own services, and three more decorations (Stone Well, Windmill, Hero Statue). Rain now makes digging 10% faster.
+- **Story.** "How to play" explains the Rift in one paragraph and the win screen has a short ending.
+- **Options.** Interface size (Small / Normal / Large). Resource icons now differ by shape as well as colour.
+- Not done on purpose: co-op (needs its own project and a decision between shared-screen and online), free placement of decorations, and branching turret upgrades.
+
+New numbers introduced here, for review: perk values and shard prices (`PERKS` entries with `lock`), elite chance `min(18%, 3% × (night − 3))` and bonus drop, quest rewards for quests 22 to 35, villager service prices (`NSV.tova`, `NSV.rook`), decoration prices and effects (`DECO_DEF.well/mill/statue`, `villageDawn()`), and the rain bonus. No existing number was changed.
+
 ## Saving, leaving and errors
 
 - **Autosave.** The game can be saved by day only; a night is always replayed from its start. It saves when the night starts, every 20 seconds by day, when the game is paused, and before leaving to the menu, quitting or closing the window or tab. The day timer is part of the save, so reloading does not reset the day. A turret that was bought but not yet placed is refunded first. Saves from before this change still load.
@@ -161,7 +176,7 @@ No gameplay numbers changed.
 
 ## Tests
 
-Run `python tests/run_all.py` (smoke, tutorial, cozy, gamepad, flowfield, i18n, save, touch). Add `--soak` for 13 nights in both modes.
+Run `python tests/run_all.py` (smoke, tutorial, cozy, gamepad, flowfield, i18n, save, touch, demo, content). Add `--soak` for 13 nights in both modes.
 
 After `npm install`, `run_all.py` also runs `tests/electron_app.js` (or run `npm run test:electron`). It starts the real Electron app three times with a throwaway save folder and checks: the game loads, saves survive a restart and a "fresh machine" restore from `saves/deephold.json`, and the Settings fullscreen toggle. To check a packaged build, run `node tests/electron_app.js --exe dist/linux-unpacked/deephold` (`__DH` must be hidden) or add `--dh-debug`.
 

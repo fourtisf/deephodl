@@ -16,9 +16,11 @@ Instructions for Claude Code working in this repo.
 DEEPHOLD (working title) is a 2D pixel-art dig-and-defend game for **Steam**:
 - By day you mine and build. By night you defend the glowing Core from monsters.
 - **The hook:** Burrowers tunnel up from underground and race through the tunnels the player dug.
-- **Two modes:**
+- **Modes:**
   - **Cozy** (default): no timer, the Core goes dormant instead of game over, adaptive difficulty, a village with NPCs, quests and a journal.
   - **Challenge**: the original 10-night roguelite.
+  - **Daily Challenge**: Challenge rules on normal difficulty in a world seeded from the UTC date (`dayKey()`, `daySeed()`), best score per day in `META.daily`.
+  - **Demo build** (`DEMO`): any mode, but it stops after `DEMO_NIGHTS` (3) nights. See `deploy/web.sh --demo` and the app's `--demo` option.
 - **Meta-progression:** Rift Shards, 4 characters, permanent upgrades, 6 difficulty levels, 21 achievements.
 - **Languages:** English is the main language (default and fallback). Indonesian, Spanish and Simplified Chinese are selectable. Every string lives in `L.<lang>` (`L.en`, `L.id`, `L.es`, `L.zh`).
 
@@ -42,7 +44,7 @@ npm install                 # electron, electron-builder, steamworks.js
 npm start                   # run in Electron
 npm run dist:win            # Windows build -> dist/
 pip install playwright && python -m playwright install chromium
-python tests/run_all.py     # fast suite (smoke, tutorial, cozy, gamepad, flowfield, i18n, save, touch) + Electron shell test
+python tests/run_all.py     # fast suite (smoke, tutorial, cozy, gamepad, flowfield, i18n, save, touch, demo, content) + Electron shell test
 npm run test:electron       # Electron shell test only (saves, fullscreen, __DH hidden when packaged)
 python tests/run_all.py --soak   # + 13-night soak in both modes
 ```
@@ -50,6 +52,7 @@ python tests/run_all.py --soak   # + 13-night soak in both modes
 ## Rules
 1. **Keep tests green.** Run `python tests/run_all.py` after every change to `game/index.html`. If you change a flow the tests drive (start button, mode picker, tutorial), update the test in the same commit.
 2. **Do not change gameplay numbers** (costs, HP, damage, wave sizes, shard rewards) unless ALFA asks. They live in `TDEF`, `WDEF`, `EDEF`, `waveFor()`, `PERKS`, `UPS`, `PERM`, `QUESTS`, `NSV` and `DECO_DEF`.
+   - New content is added by appending entries, never by editing existing ones. Perks with a `lock` price stay out of the pool until unlocked (`perkPool()`, `META.unl`). Elites (`ELITE_OK`, `ELITE_OPT`) merge two monsters into one so a wave's total health does not change.
 3. **Every new string goes in every language table** (`L.en`, `L.id`, `L.es`, `L.zh`). Use `T(key)` or `F(key,{vars})`. Never hard-code visible text in markup or code, and never branch on `LANG` (`tests/i18n.py` checks key parity, placeholders and left-over English).
    - English is the main language: it is the default for new players (no browser-language detection) and the fallback for a missing key. Do not change that without ALFA.
    - Languages are listed in `LANGS`. To add one, add a row there and a full table in `L`.
@@ -114,6 +117,7 @@ Sections are marked with `/* ===== NAME` or `/* ----- name ----- */` comments.
 | Cozy rules | `coreDormant()`, `endNight()` (adaptive `S.ease`), `nightFactor()` |
 | Village | `VIL`, `NSV` (NPC services), `DECO_DEF`, `villageDawn()`, `updateVillage()`, `drawVillage()` |
 | Quests and journal | `QUESTS`, `questTick()`, `openJournal()` |
+| Modes, demo, links | `MODE_UI`, `pickMode()`, `newGame()`, `DEMO`, `demoEnd()`, `LINKS`, `dayKey()`, `dailyScore()` |
 | Enemy AI | `groundAI`, `flyAI`, `burrowAI` + `buildFF` (Dijkstra flow field toward the Core) |
 | Turrets and projectiles | `updateTurrets` (7 defense types), bullets, shells, rockets |
 | Input | smart tool and auto-shoot in `updatePlayer()` / `autoShoot()` / `aimAssist()`, gamepad in `pollPad()` / `padNav()`, touch in `pressL()` / `tkey()` / `touchVis()` |
