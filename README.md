@@ -55,10 +55,20 @@ cd /opt/deephold && bash deploy/web.sh --port 8080
 | `deephold_won` | Whether the game has been beaten |
 | `deephold_tut` | Tutorial completed |
 
+## Languages
+
+The game ships in **English (main language)**, **Bahasa Indonesia**, **Español** and **简体中文**.
+
+- English is the default on a fresh install, whatever the browser or system language is, and it is the fallback for any missing text. The player switches language with the buttons at the top right of the main menu, in Settings, or with the Language button on the pause screen. The choice is saved in `deephold_set`.
+- **All text lives in one table per language**: `L.en`, `L.id`, `L.es`, `L.zh` in `game/index.html` (448 keys each). That covers the UI and also every item, perk, upgrade, quest, villager, tutorial and tip text. The data tables (`TDEF`, `PERKS`, `QUESTS`, ...) hold numbers and the English names only.
+- Keys starting with `n_` are optional translated names (`n_t_bolt`, `n_p_rapid`, `n_e_crawler`, `n_a_win`, ...). When a language has no such key, the English name from the data table is shown. Indonesian keeps the English item names; Spanish and Chinese translate them.
+- **To add a language:** add a row to `LANGS` (`[code, own name, short label, html lang]`) and a table with the same keys to `L`. `tests/i18n.py` checks every table against `L.en` (same keys, same `{placeholders}`, nothing empty), walks the main screens in each language and fails on left-over English or raw keys.
+- The Spanish and Chinese texts were written without a native-speaker review. Have them proofread before a Steam release in those languages.
+
 ## Plain-language and motion pass (after v1.1)
 
 1. **Simpler words, one glossary.** The in-game shop is called the **Shop / Toko** (it was "The Forge"), "boons" are **perks / bonus**, "hostiles" are **monsters**, a "run" is a **game / permainan**. Indonesian uses Tembaga, Besi, Kristal and Balok for the resources. Item, perk and achievement *names* are unchanged.
-2. **Nothing hard-coded in English.** Every button, toast, banner, tooltip and hotbar label now comes from `L.en` / `L.id` (293 keys each). `tests/i18n.py` fails if the two tables drift apart or English words show up in the Indonesian UI.
+2. **Nothing hard-coded in English.** Every button, toast, banner, tooltip and hotbar label comes from the language tables (see Languages above).
 3. **Clearer shop cards.** One short sentence per item, quick tags (for example "Ground + Air", "Trap", "One use"), level pips on upgrades, and a red "Need 3 Iron more" line when you cannot afford something.
 4. **Motion.** Screens fade and rise in, cards and perk cards enter one after another, buttons lift and press, a bought card flashes, resource numbers pop when they change, the day/night panel and banners animate, and end-screen stats count up. `prefers-reduced-motion` turns it all off. The CSS lives under `MOTION & POLISH` in `game/index.html`.
 5. Perk cards show an icon instead of a letter, and the dark scrollbar matches the UI.

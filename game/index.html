@@ -8,7 +8,7 @@
 <style>
 :root{--bg:#060918;--panel:rgba(12,16,38,.74);--line:rgba(143,123,255,.22);--teal:#3ef0c3;--violet:#8f7bff;--coral:#ff5d73;--copper:#ec8f4e;--iron:#cfdcf0;--crystal:#7cf5ff;--brick:#7d83c0;--text:#eef1ff;--muted:#8d95c7}
 *{box-sizing:border-box;margin:0;padding:0}
-html,body{width:100%;height:100%;overflow:hidden;background:var(--bg);color:var(--text);font-family:"Segoe UI",system-ui,-apple-system,"Helvetica Neue",Roboto,sans-serif;-webkit-user-select:none;user-select:none}
+html,body{width:100%;height:100%;overflow:hidden;background:var(--bg);color:var(--text);font-family:"Segoe UI",system-ui,-apple-system,"Helvetica Neue",Roboto,"Microsoft YaHei","PingFang SC","Noto Sans SC",sans-serif;-webkit-user-select:none;user-select:none}
 canvas{display:block}
 #game{cursor:crosshair}
 .hidden{display:none!important}
@@ -20,7 +20,7 @@ canvas{display:block}
 .tl{top:14px;left:14px;padding:10px 12px 8px;width:236px}
 .tl.alert{border-color:rgba(255,93,115,.75);box-shadow:0 0 0 1px rgba(255,93,115,.3),0 0 30px rgba(255,93,115,.35)}
 .row{display:flex;align-items:center;gap:10px;margin:2px 0 7px}
-.lbl{font-size:10px;letter-spacing:.2em;color:var(--muted);width:40px;font-weight:700}
+.lbl{font-size:10px;letter-spacing:.2em;color:var(--muted);width:40px;font-weight:700;white-space:nowrap;flex:none}
 .bar{flex:1;height:9px;border-radius:99px;background:rgba(255,255,255,.07);overflow:hidden}
 .bar i{display:block;height:100%;width:100%;border-radius:99px;background:linear-gradient(90deg,#1fbf98,var(--teal));box-shadow:0 0 14px rgba(62,240,195,.55);transition:width .12s linear}
 .bar.hp i{background:linear-gradient(90deg,#ff3d6e,#ff8f9c);box-shadow:0 0 14px rgba(255,93,115,.5)}
@@ -70,7 +70,7 @@ canvas{display:block}
 .slot:hover{transform:translateY(-2px)}
 .slot svg{width:30px;height:30px}
 .slot img.pix{width:32px;height:32px;image-rendering:pixelated;image-rendering:crisp-edges;filter:drop-shadow(0 2px 4px rgba(0,0,0,.4))}
-.slot span{font-size:9px;letter-spacing:.1em;color:var(--muted);text-transform:uppercase;white-space:nowrap}
+.slot span{font-size:9px;letter-spacing:.1em;color:var(--muted);text-transform:uppercase;white-space:nowrap;max-width:66px;overflow:hidden;text-overflow:ellipsis}
 .slot kbd{position:absolute;top:5px;left:7px;font-family:inherit;font-weight:700;font-size:9px;color:var(--muted)}
 .slot .cnt{position:absolute;top:5px;right:7px;font-size:10px;font-weight:700;font-style:normal;color:#cfd5ff}
 .slot.on{border-color:var(--teal);box-shadow:0 0 0 1px rgba(62,240,195,.4),0 0 22px rgba(62,240,195,.3)}
@@ -114,7 +114,7 @@ canvas{display:block}
 .icard b.cu{color:var(--copper)}
 .ikeys{display:flex;flex-wrap:wrap;justify-content:center;gap:8px 18px;margin-top:18px;font-size:12.5px;color:#c9cff3}
 .lang{position:absolute;top:18px;right:18px;display:flex;gap:4px;padding:4px;border-radius:10px;background:var(--panel);border:1px solid var(--line);z-index:2}
-.lang button{font:inherit;font-size:11px;font-weight:800;letter-spacing:.12em;padding:6px 11px;border-radius:7px;border:none;background:none;color:var(--muted);cursor:pointer}
+.lang button{font:inherit;font-size:11px;font-weight:800;letter-spacing:.08em;padding:6px 10px;border-radius:7px;border:none;background:none;color:var(--muted);cursor:pointer}
 .lang button.on{background:linear-gradient(135deg,#3ef0c3,#8f7bff);color:#07101f}
 
 .quest kbd{font-family:inherit;font-size:11px;font-weight:800;padding:2px 7px;border-radius:6px;background:rgba(62,240,195,.14);border:1px solid rgba(62,240,195,.45);color:#bdfcea;margin:0 1px;white-space:nowrap}
@@ -197,7 +197,8 @@ canvas{display:block}
 .card .ic{width:50px;height:50px;border-radius:12px;flex:none;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 35%,rgba(143,123,255,.28),rgba(255,255,255,.03))}
 .card .ic svg{width:32px;height:32px}
 .cb{flex:1;min-width:0}
-.ct{font-weight:800;font-size:14px;display:flex;justify-content:space-between;gap:8px;align-items:baseline;white-space:nowrap}
+.ct{font-weight:800;font-size:14px;display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 8px;align-items:baseline;white-space:nowrap}
+.ct em img{width:12px;height:12px;vertical-align:-2px;image-rendering:pixelated}
 .ct em{font-style:normal;font-size:10.5px;color:var(--teal);letter-spacing:.08em}
 .cf{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:9px}
 .cd{font-size:11.5px;color:var(--muted);margin-top:4px;line-height:1.45;min-height:33px}
@@ -339,6 +340,10 @@ canvas{display:block}
 #achT.show img{animation:achSpin .7s cubic-bezier(.2,.9,.3,1.3) .2s backwards}
 @keyframes actGlow{0%,100%{box-shadow:0 0 0 rgba(255,211,106,0)}50%{box-shadow:0 0 14px rgba(255,211,106,.28)}}
 .qi.act{animation:actGlow 2.2s ease-in-out infinite}
+:lang(zh) :is(.lbl,.pp,.wave,.hint,.bt,.mapchip,.chip span,.mh,.slot span,.qk,.qskip,.mstep b,.tag,.x,.sheet h3,.ct em,.tags span,.need,.ps,.stats span,.mbadge,.comf,.mh2,.tgl small,.shardchip span,.lang button){font-size:12px;letter-spacing:.06em}
+:lang(zh) :is(.cd,.sub,.foot,.bc span,.ach span,.runline,.sv span,.pd,.num,.kb,.padmap div){font-size:13px}
+:lang(zh) .slot span{max-width:70px}:lang(zh) .h3n{letter-spacing:.04em}
+.x{white-space:nowrap;flex:none}.labr{flex:none}.sheet header>div:first-child{min-width:0}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-delay:0s!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
 @media (max-width:1240px){.keys{display:none}}
 @media (max-width:520px){.hero h1{font-size:60px}.pgrid,.ctrl{grid-template-columns:1fr}}
@@ -384,7 +389,7 @@ canvas{display:block}
 
 <div id="achT"><img class="pix" id="achIc" alt=""><div><b data-i18n="a_unl"></b><span id="achName"></span></div></div>
 <div id="menu" class="modal">
-  <div class="lang" id="langSw"><button data-lang="en">EN</button><button data-lang="id">ID</button></div>
+  <div class="lang" id="langSw"></div>
   <div class="hero">
     <div class="tag" data-i18n="m_tag"></div>
     <h1>DEEPHOLD</h1>
@@ -572,20 +577,20 @@ const SV={
 };
 
 const TDEF={
- bolt:{name:'Bolt Turret',ic:'bolt',base:{c:10},up:[{c:14,i:4},{c:20,i:8,x:2}],hp:70,range:9.5,rate:2.6,dmg:9,desc:'Fast, cheap and reliable. A great first turret.',col:'62,240,195'},
- frost:{name:'Frost Pylon',ic:'frost',base:{c:6,i:6},up:[{c:10,i:8},{c:14,i:12,x:3}],hp:80,range:5.5,rate:1/1.6,dmg:5,desc:'Slows every monster near it by 55%.',col:'124,245,255'},
- mortar:{name:'Rift Mortar',ic:'mortar',base:{i:8,x:4},up:[{i:12,x:4},{i:16,x:8}],hp:90,range:17,rate:1/2.4,dmg:50,desc:'Big explosions from far away. Great against groups.',col:'143,123,255'},
- flame:{name:'Flame Turret',ic:'flame',base:{c:12,i:6},up:[{c:14,i:8},{c:18,i:10,x:3}],hp:110,range:4.2,rate:8,dmg:4,desc:'Burns monsters at close range. Great inside tunnels.',col:'255,140,60'},
- tesla:{name:'Tesla Coil',ic:'tesla',base:{i:10,x:2},up:[{i:12,x:3},{i:16,x:6}],hp:90,range:6.5,rate:1/1.3,dmg:22,desc:'Lightning that jumps to up to 4 monsters.',col:'201,184,255'},
- spike:{name:'Spike Trap',ic:'spike',base:{c:8,i:2},up:[{c:10,i:4},{c:14,i:8}],hp:140,range:0,rate:2,dmg:11,trap:true,desc:'Hurts every monster that walks over it. Monsters do not attack it.',col:'200,210,240'},
- mine:{name:'Proximity Mine',ic:'mine',base:{c:6,i:3},up:[{c:8,i:4},{c:10,i:6,x:2}],hp:40,range:1.2,rate:1,dmg:120,trap:true,oneshot:true,desc:'Explodes when a monster comes close. Works once.',col:'255,93,115'}
+ bolt:{name:'Bolt Turret',ic:'bolt',base:{c:10},up:[{c:14,i:4},{c:20,i:8,x:2}],hp:70,range:9.5,rate:2.6,dmg:9,col:'62,240,195'},
+ frost:{name:'Frost Pylon',ic:'frost',base:{c:6,i:6},up:[{c:10,i:8},{c:14,i:12,x:3}],hp:80,range:5.5,rate:1/1.6,dmg:5,col:'124,245,255'},
+ mortar:{name:'Rift Mortar',ic:'mortar',base:{i:8,x:4},up:[{i:12,x:4},{i:16,x:8}],hp:90,range:17,rate:1/2.4,dmg:50,col:'143,123,255'},
+ flame:{name:'Flame Turret',ic:'flame',base:{c:12,i:6},up:[{c:14,i:8},{c:18,i:10,x:3}],hp:110,range:4.2,rate:8,dmg:4,col:'255,140,60'},
+ tesla:{name:'Tesla Coil',ic:'tesla',base:{i:10,x:2},up:[{i:12,x:3},{i:16,x:6}],hp:90,range:6.5,rate:1/1.3,dmg:22,col:'201,184,255'},
+ spike:{name:'Spike Trap',ic:'spike',base:{c:8,i:2},up:[{c:10,i:4},{c:14,i:8}],hp:140,range:0,rate:2,dmg:11,trap:true,col:'200,210,240'},
+ mine:{name:'Proximity Mine',ic:'mine',base:{c:6,i:3},up:[{c:8,i:4},{c:10,i:6,x:2}],hp:40,range:1.2,rate:1,dmg:120,trap:true,oneshot:true,col:'255,93,115'}
 };
 const WDEF={
- blaster:{name:'Blaster',ic:'blaster',cost:null,desc:'Your starter gun. Gets stronger with the Weapon Power upgrade.'},
- scatter:{name:'Scattergun',ic:'scatter',cost:{c:22,i:8},desc:'Fires 6 pellets at once and pushes monsters back. Strong up close.'},
- arc:{name:'Arc Rifle',ic:'arc',cost:{i:14,x:6},desc:'Lightning that jumps to 3 nearby monsters.'},
- rail:{name:'Railgun',ic:'rail',cost:{i:20,x:8},desc:'Slow but very strong. Shoots through 6 monsters in a line.'},
- rocket:{name:'Rift Launcher',ic:'rocket',cost:{c:30,i:14,x:4},desc:'Rockets that explode. Hits ground and flying monsters.'}
+ blaster:{name:'Blaster',ic:'blaster',cost:null},
+ scatter:{name:'Scattergun',ic:'scatter',cost:{c:22,i:8}},
+ arc:{name:'Arc Rifle',ic:'arc',cost:{i:14,x:6}},
+ rail:{name:'Railgun',ic:'rail',cost:{i:20,x:8}},
+ rocket:{name:'Rift Launcher',ic:'rocket',cost:{c:30,i:14,x:4}}
 };
 const EDEF={
  crawler:{name:'Crawler',w:17,h:15,hp:28,spd:58,dmg:5,cd:.8,tdmg:12,col:'#ff5d73',dark:'#a8304a'},
@@ -599,25 +604,25 @@ const EDEF={
  queen:{name:'Burrow Queen',w:34,h:34,hp:2600,spd:52,dmg:30,cd:1.1,tdmg:60,under:true,boss:true,col:'#ffb347',dark:'#8a4a12'}
 };
 const PERKS=[
- {id:'rapid',n:'Overclock',d:'Weapons fire 20% faster.',c:'62,240,195',max:3,a:()=>{S.mods.fire*=1.2}},
- {id:'power',n:'Hot Plasma',d:'Weapons deal 25% more damage.',c:'255,93,115',max:3,a:()=>{S.mods.dmg*=1.25}},
- {id:'crit',n:'Lucky Shot',d:'+15% chance to deal double damage.',c:'255,200,120',max:3,a:()=>{S.mods.crit+=.15}},
- {id:'chill',n:'Frostbite',d:'Your shots slow monsters for 1 second.',c:'124,245,255',max:1,a:()=>{S.mods.chill=1}},
- {id:'leech',n:'Leech Rounds',d:'Heal 3 HP every time you defeat a monster.',c:'255,93,115',max:3,a:()=>{S.mods.leech+=3}},
- {id:'tdmg',n:'Turret Tuning',d:'All turrets deal 25% more damage.',c:'143,123,255',max:3,a:()=>{S.mods.tdmg*=1.25}},
- {id:'trate',n:'Servo Motors',d:'All turrets fire 20% faster.',c:'143,123,255',max:3,a:()=>{S.mods.trate*=1.2}},
- {id:'thorns',n:'Core Thorns',d:'Monsters that hit the Core take 12 damage.',c:'62,240,195',max:3,a:()=>{S.mods.thorns+=12}},
- {id:'regen',n:'Core Nanites',d:'The Core heals 2 HP every second.',c:'62,240,195',max:3,a:()=>{S.mods.coreRegen+=2}},
- {id:'walls',n:'Hardened Bricks',d:'Your walls get +50% HP.',c:'163,169,232',max:3,a:()=>{S.wallMul+=.5;allDirty()}},
- {id:'miner',n:'Prospector',d:'35% chance to get double when you dig ore.',c:'236,143,78',max:2,a:()=>{S.mods.dbl+=.35}},
- {id:'drill',n:'Diamond Bit',d:'Dig 40% faster.',c:'207,220,240',max:3,a:()=>{S.mods.mine*=1.4}},
- {id:'jet',n:'Afterburner',d:'+50% jetpack fuel.',c:'143,123,255',max:2,a:()=>{S.fuelMax*=1.5}},
- {id:'volatile',n:'Volatile Gloom',d:'Monsters explode when they die and deal 20 damage nearby.',c:'255,122,61',max:2,a:()=>{S.mods.volatile+=20}},
- {id:'salvage',n:'Salvager',d:'Every monster you defeat gives +1 Copper.',c:'236,143,78',max:1,a:()=>{S.mods.salvage+=1}},
- {id:'supply',n:'Supply Drop',d:'Get 15 Copper, 6 Iron and 2 Crystal right now.',c:'124,245,255',max:99,a:()=>{S.ore.c+=15;S.ore.i+=6;S.ore.x+=2}}
+ {id:'rapid',n:'Overclock',c:'62,240,195',max:3,a:()=>{S.mods.fire*=1.2}},
+ {id:'power',n:'Hot Plasma',c:'255,93,115',max:3,a:()=>{S.mods.dmg*=1.25}},
+ {id:'crit',n:'Lucky Shot',c:'255,200,120',max:3,a:()=>{S.mods.crit+=.15}},
+ {id:'chill',n:'Frostbite',c:'124,245,255',max:1,a:()=>{S.mods.chill=1}},
+ {id:'leech',n:'Leech Rounds',c:'255,93,115',max:3,a:()=>{S.mods.leech+=3}},
+ {id:'tdmg',n:'Turret Tuning',c:'143,123,255',max:3,a:()=>{S.mods.tdmg*=1.25}},
+ {id:'trate',n:'Servo Motors',c:'143,123,255',max:3,a:()=>{S.mods.trate*=1.2}},
+ {id:'thorns',n:'Core Thorns',c:'62,240,195',max:3,a:()=>{S.mods.thorns+=12}},
+ {id:'regen',n:'Core Nanites',c:'62,240,195',max:3,a:()=>{S.mods.coreRegen+=2}},
+ {id:'walls',n:'Hardened Bricks',c:'163,169,232',max:3,a:()=>{S.wallMul+=.5;allDirty()}},
+ {id:'miner',n:'Prospector',c:'236,143,78',max:2,a:()=>{S.mods.dbl+=.35}},
+ {id:'drill',n:'Diamond Bit',c:'207,220,240',max:3,a:()=>{S.mods.mine*=1.4}},
+ {id:'jet',n:'Afterburner',c:'143,123,255',max:2,a:()=>{S.fuelMax*=1.5}},
+ {id:'volatile',n:'Volatile Gloom',c:'255,122,61',max:2,a:()=>{S.mods.volatile+=20}},
+ {id:'salvage',n:'Salvager',c:'236,143,78',max:1,a:()=>{S.mods.salvage+=1}},
+ {id:'supply',n:'Supply Drop',c:'124,245,255',max:99,a:()=>{S.ore.c+=15;S.ore.i+=6;S.ore.x+=2}}
 ];
-TDEF.bolt.di='Cepat, murah, bisa diandalkan. Cocok jadi turret pertama.';TDEF.frost.di='Memperlambat semua monster di dekatnya 55%.';TDEF.mortar.di='Ledakan besar dari jauh. Ampuh melawan gerombolan.';TDEF.flame.di='Membakar monster dari jarak dekat. Ampuh di dalam terowongan.';TDEF.tesla.di='Petir yang menyambar sampai 4 monster.';TDEF.spike.di='Melukai semua monster yang lewat di atasnya. Monster tidak menyerangnya.';TDEF.mine.di='Meledak saat monster mendekat. Hanya sekali pakai.';TDEF.bolt.tg=['fast', 'ga'];TDEF.frost.tg=['slow', 'ga'];TDEF.mortar.tg=['area', 'g'];TDEF.flame.tg=['burn', 'close'];TDEF.tesla.tg=['chain', 'ga'];TDEF.spike.tg=['trap', 'g'];TDEF.mine.tg=['trap', 'once'];
-WDEF.blaster.di='Senjata awalmu. Makin kuat lewat upgrade Kekuatan Senjata.';WDEF.scatter.di='Menembak 6 peluru sekaligus dan mendorong monster mundur. Kuat dari dekat.';WDEF.arc.di='Petir yang menyambar ke 3 monster di dekatnya.';WDEF.rail.di='Lambat tapi sangat kuat. Menembus 6 monster dalam satu garis.';WDEF.rocket.di='Roket yang meledak. Kena monster darat dan terbang.';WDEF.blaster.tg=['start'];WDEF.scatter.tg=['close', 'push'];WDEF.arc.tg=['chain'];WDEF.rail.tg=['pierce'];WDEF.rocket.tg=['area', 'ga'];
+TDEF.bolt.tg=['fast', 'ga'];TDEF.frost.tg=['slow', 'ga'];TDEF.mortar.tg=['area', 'g'];TDEF.flame.tg=['burn', 'close'];TDEF.tesla.tg=['chain', 'ga'];TDEF.spike.tg=['trap', 'g'];TDEF.mine.tg=['trap', 'once'];
+WDEF.blaster.tg=['start'];WDEF.scatter.tg=['close', 'push'];WDEF.arc.tg=['chain'];WDEF.rail.tg=['pierce'];WDEF.rocket.tg=['area', 'ga'];
 
 /* ================= HELPERS ================= */
 const clamp=(v,a,b)=>v<a?a:v>b?b:v,lerp=(a,b,t)=>a+(b-a)*t;
@@ -639,14 +644,16 @@ const SET={snd:true,shake:true,map:false,vol:.8,mus:.55,sfxv:.85,kb:{}};
 try{Object.assign(SET,JSON.parse(localStorage.getItem('deephold_set')||'{}'))}catch(e){}
 const DEF_KB={left:'a',right:'d',jump:'w',shop:'b',night:'n',swap:'q',recall:'r',map:'m',help:'h',up:'e',sell:'x',talk:'f',journal:'j'};const KB=Object.assign({},DEF_KB,SET.kb||{});
 function kn(k){return k===' '?'SPACE':k==='arrowleft'?'←':k==='arrowright'?'→':k==='arrowup'?'↑':k==='arrowdown'?'↓':String(k).toUpperCase()}
+// Text for every language. English (L.en) is the main language: it is the default and the fallback for missing keys.
+// Keys starting with n_ are optional localized names; the English name in the data tables is used when they are missing.
 const L={en:{
  m_tag:'DIG · BUILD · DEFEND',m_tagline:'Dig by day. Defend by night. Survive 10 nights to win.',m_how:'How to play',m_tut:'Tutorial',m_start:'Play',m_new:'New Game',m_cont:'Continue · Day {n}',
  m_how1:'<h4>BY DAY</h4>Dig for <b style="color:var(--copper)">Copper</b>, <b style="color:var(--iron)">Iron</b> and <b style="color:var(--crystal)">Crystal</b>. The deeper you go, the more you find. Use your jetpack to fly back up.',
  m_how2:'<h4>AT THE SHOP</h4>Build turrets, buy weapons and upgrades. Every morning you pick 1 of 3 perks.',
  m_how3:'<h4>BY NIGHT</h4>Monsters attack the Core from both sides. Fight together with your turrets. Bosses come on nights 5 and 10.',m_foot:'v1.1 · Keyboard &amp; mouse or gamepad · Press Enter to play',
- m_best:'BEST · {n} NIGHTS SURVIVED',m_won:' · GAME COMPLETED',h_core:'CORE',h_you:'YOU',h_map:'MAP',h_down:'BACK IN {s}s',h_boost:'FLYING',h_rech:'refilling',h_hold:'hold jump',h_surface:'SURFACE',h_depth:'DEPTH {n}m',day:'DAY',
- night:'NIGHT',ph_paused:'Timer paused during the tutorial',ph_until:'Night starts in {s}s',ph_tonight:'TONIGHT · ',ph_n:'Press N to start the night now (+{n} Copper)',ph_endless:' · ENDLESS',ph_final:' · FINAL',
- ph_left:'{n} monsters left',ph_hold:'Protect the Core!',b_day1a:'Follow the steps at the bottom of the screen',b_day1b:'Dig. Build turrets. Get ready for the night.',b_night:'{n} monsters are coming from both sides',
+ m_best:'BEST · {n} NIGHTS SURVIVED',m_won:' · GAME COMPLETED',h_core:'CORE',h_you:'YOU',h_map:'MAP',h_down:'BACK IN {s}s',h_boost:'FLYING',h_rech:'refilling',h_hold:'hold jump',h_surface:'SURFACE',h_depth:'DEPTH {n}m',
+ ph_paused:'Timer paused during the tutorial',ph_until:'Night starts in {s}s',ph_tonight:'TONIGHT · ',ph_n:'Press N to start the night now (+{n} Copper)',ph_endless:' · ENDLESS',ph_final:' · FINAL',ph_left:'{n} monsters left',
+ ph_hold:'Protect the Core!',b_day1a:'Follow the steps at the bottom of the screen',b_day1b:'Dig. Build turrets. Get ready for the night.',b_night:'{n} monsters are coming from both sides',
  b_dawn:'Got {p} · +{r} Copper · turrets repaired',b_cont:'Game loaded · get ready for the night',t_night_r:'Night starts in 10s · press R to return to the Core',t_night:'Night starts in 10s · get ready',
  t_noblocks:'Out of blocks · dig dirt or stone to get more',t_down:'You were knocked out · back at the Core in 5s',t_core:'The Core is under attack! Press R to return',t_cell:'Place it on an empty spot on solid ground',
  t_skip:'Tutorial skipped',t_buried:'Too far, or blocked — dig the dirt next to you first.',q_step:'STEP {n} / {t}',q_skip:'SKIP TUTORIAL',q_tip:'TIP',q_hide:'HIDE',nice:'NICE!',
@@ -681,22 +688,63 @@ const L={en:{
  t_maxlv:'Already at max level',t_needc:'Not enough — you need {t}',t_upg:'{n} is now level {l}',t_sold:'Sold · +{t}',t_wequip:'{n} ready',t_wmore:'Buy more weapons in the Shop (B)',t_torch:'Torch limit reached (80)',
  t_tdead:'Your {n} was destroyed',b_titan:'TITAN DEFEATED',b_col:'COLOSSUS DEFEATED',b_col_s:'Almost there · finish the monsters that are left',f_crit:'CRIT {n}',f_early:'+{n} Copper · early start bonus',
  tt_stats:'HP {h}   DMG {d}   RANGE {r}',tt_up:'[{k}] Upgrade · {t}',tt_max:'MAX LEVEL',tt_sell:'[{k}] Sell · +{t}',tg_ga:'Ground + Air',tg_g:'Ground only',tg_fast:'Fast',tg_slow:'Slows',tg_area:'Area damage',tg_far:'Long range',
- tg_close:'Short range',tg_burn:'Burns',tg_chain:'Chain hit',tg_trap:'Trap',tg_once:'One use',tg_pierce:'Pierces',tg_push:'Pushes back',tg_start:'Starter'
+ tg_close:'Short range',tg_burn:'Burns',tg_chain:'Chain hit',tg_trap:'Trap',tg_once:'One use',tg_pierce:'Pierces',tg_push:'Pushes back',tg_start:'Starter',d_t_bolt:'Fast, cheap and reliable. A great first turret.',
+ d_t_frost:'Slows every monster near it by 55%.',d_t_mortar:'Big explosions from far away. Great against groups.',d_t_flame:'Burns monsters at close range. Great inside tunnels.',
+ d_t_tesla:'Lightning that jumps to up to 4 monsters.',d_t_spike:'Hurts every monster that walks over it. Monsters do not attack it.',d_t_mine:'Explodes when a monster comes close. Works once.',
+ d_w_blaster:'Your starter gun. Gets stronger with the Weapon Power upgrade.',d_w_scatter:'Fires 6 pellets at once and pushes monsters back. Strong up close.',d_w_arc:'Lightning that jumps to 3 nearby monsters.',
+ d_w_rail:'Slow but very strong. Shoots through 6 monsters in a line.',d_w_rocket:'Rockets that explode. Hits ground and flying monsters.',d_p_rapid:'Weapons fire 20% faster.',d_p_power:'Weapons deal 25% more damage.',
+ d_p_crit:'+15% chance to deal double damage.',d_p_chill:'Your shots slow monsters for 1 second.',d_p_leech:'Heal 3 HP every time you defeat a monster.',d_p_tdmg:'All turrets deal 25% more damage.',
+ d_p_trate:'All turrets fire 20% faster.',d_p_thorns:'Monsters that hit the Core take 12 damage.',d_p_regen:'The Core heals 2 HP every second.',d_p_walls:'Your walls get +50% HP.',
+ d_p_miner:'35% chance to get double when you dig ore.',d_p_drill:'Dig 40% faster.',d_p_jet:'+50% jetpack fuel.',d_p_volatile:'Monsters explode when they die and deal 20 damage nearby.',
+ d_p_salvage:'Every monster you defeat gives +1 Copper.',d_p_supply:'Get 15 Copper, 6 Iron and 2 Crystal right now.',d_u_blaster:'+30% damage and faster shooting for all weapons',d_u_b3:'Blaster shots go through monsters',
+ d_u_b4:'Blaster fires 3 shots at once',d_u_b6:'OVERCHARGE',d_u_max:'Max level.',d_u_pick:'Dig 38% faster.',d_u_jet:'+35% jetpack fuel. Fly longer.',d_u_vit:'+25 max HP and a full heal.',d_u_walls:'Your walls get +50% HP.',
+ d_u_plate:'+80 max HP for the Core.',d_u_repair:'Heal 35% of the Core HP right now.',d_c_miner:'Good at everything. No weak points.',
+ d_c_engineer:'Turrets cost 20% less. Starts with a free Bolt Turret. Weapons deal 15% less damage.',d_c_gunner:'Weapons deal 25% more damage. Starts with the Scattergun. Digs 15% slower.',
+ d_c_scout:'Moves and digs 20% faster. +60% jetpack fuel. 20 less max HP.',d_f_m1:'Monsters have 30% less HP. The Core has 50% more HP. You earn half the Shards.',d_f_0:'The standard game.',d_f_1:'Monsters have 20% more HP.',
+ d_f_2:'+ 25% more monsters every night.',d_f_3:'+ Days are 20% shorter.',d_f_4:'+ Burrowers from night 1, and 50% more of them.',d_f_5:'+ The Core starts with 25% less HP. Bosses have 30% more HP.',
+ d_m_kit:'Start with +4 Copper per level.',d_m_bricks:'Start with +8 blocks per level.',d_m_core:'+40 Core max HP per level.',d_m_luck:'+8% chance per level to get double when you dig ore.',
+ d_m_reroll:'+1 chance per game to get new perk choices in the morning.',d_a_night1:'Survive your first night.',d_a_night5:'Survive 5 nights in one game.',d_a_win:'Win a game.',d_a_win3:'Win at Depth 3 or higher.',
+ d_a_win5:'Win at Depth 5.',d_a_titan:'Defeat a Titan.',d_a_queen:'Defeat the Burrow Queen.',d_a_colossus:'Defeat the Rift Colossus.',d_a_k100:'Defeat 100 monsters in one game.',d_a_k1000:'Defeat 1,000 monsters in total.',
+ d_a_bur50:'Defeat 50 Burrowers in total.',d_a_chest:'Open a chest.',d_a_chest8:'Open 8 chests in one game.',d_a_relic:'Find a perk in a chest.',d_a_crystal:'Mine your first Crystal.',d_a_deep:'Reach the Magma Depths.',
+ d_a_lava:'Step in lava.',d_a_t10:'Have 10 defenses built at once.',d_a_rail:'Buy the Railgun.',d_a_chars:'Unlock every character.',d_a_endless15:'Reach night 15 in endless mode.',
+ d_d_fire:'Heals you while you stand near the Core.',d_d_lamp:'Warm lights around the village at night.',d_d_garden:'Flowers and butterflies beside the Core.',d_d_farm:'+5 Copper every morning.',
+ d_d_pet:'A glowing fox follows you. It lights up caves and picks up ore from farther away.',qs_0:'Mine 15 Copper',qs_1:'Build 2 defenses',qs_2:'Survive your first night',qs_3:'Place 10 blocks',qs_4:'Dig 20m deep',
+ qs_5:'Mine 5 Iron',qs_6:'Open a chest',qs_7:'Welcome a villager',qs_8:'Build a Campfire (Shop → Village)',qs_9:'Defeat 10 Burrowers',qs_10:'Survive 3 nights',qs_11:'Place 6 torches',qs_12:'Mine 3 Crystal',
+ qs_13:'Reach the Frost Caves (50m)',qs_14:'Have 6 defenses',qs_15:'Welcome all 3 villagers',qs_16:'Reach Comfort 5',qs_17:'Defeat the Titan',qs_18:'Reach the Magma Depths (74m)',qs_19:'Defeat the Burrow Queen',
+ qs_20:'Survive 10 nights',nt_mira_ci:'Trade Copper → Iron',nd_mira_ci:'12 Copper for 3 Iron',nt_mira_ix:'Trade Iron → Crystal',nd_mira_ix:'8 Iron for 2 Crystal',nt_mira_relic:'Daily special: mystery perk',
+ nd_mira_relic:'A random perk. Once per day.',nt_brann_fix:'Repair all defenses',nd_brann_fix:'Free, once per day',nt_brann_core:'Reinforce the Core',nd_brann_core:'+60 Core max HP',nt_brann_brick:'Buy blocks',
+ nd_brann_brick:'+20 blocks',nt_pip_basket:'Daily basket',nd_pip_basket:'+6 Copper, +2 Iron. Free once per day',nt_pip_snack:'Glow-mushroom snack',nd_pip_snack:'Heal to full. Free once per day',vr_mira:'Merchant',
+ vl_mira_0:'Fresh ore, fair prices. Mostly fair.',vl_mira_1:'I heard Burrowers hate spikes. Or was it lanterns?',vl_mira_2:'Trade with me before nightfall, dear!',vr_brann:'Smith',vl_brann_0:'A strong wall is a happy wall.',
+ vl_brann_1:'Bring me Iron and I will make that Core stronger.',vl_brann_2:'Hammer is warm. What needs fixing?',vr_pip:'Gardener',vl_pip_0:'The mushrooms glow brighter when you are safe.',
+ vl_pip_1:'I planted something by the Core. Do not step on it!',vl_pip_2:'Hungry? I always carry snacks.',
+ tu_0:'Point at the glowing <b class="cu">orange rock</b>, then <b class="tq">click and HOLD</b> to dig. Too far? Walk closer with <kbd>A</kbd> / <kbd>D</kbd>. Collect 4 Copper.',
+ tu_1:'Press <kbd>B</kbd> to open the Shop, then click <b class="tq">BUILD</b> on the Bolt Turret.',tu_2:'Click the <b class="tq">glowing spot</b> next to the Core to place your turret.',
+ tu_3:'Build a <b class="tq">wall</b> so monsters cannot walk straight to the Core. Press <kbd>3</kbd> to pick Blocks, then <kbd>LEFT-CLICK</kbd> the 3 glowing squares.',
+ tu_4:'All set! Press <kbd>N</kbd> to start the night — or wait for the timer.',tu_5:'Monsters are attacking the <b class="tq">Core</b>! Press <kbd>1</kbd> and <kbd>LEFT-CLICK</kbd> to shoot them.',
+ tp_1:'Dig by day, buy things at the Shop <kbd>B</kbd>, protect the Core at night. Press <kbd>N</kbd> to start the night early.',
+ tp_2:'Tonight <b class="cu">Burrowers</b> dig up from below and run through <b class="tq">your tunnels</b>. Guard the tunnel openings with turrets, <b class="tq">Spike Traps</b> and walls.',
+ tp_3:'Dig deeper to find <b class="ir">Iron</b> and glowing <b class="cu">chests</b>. While in the air, hold <kbd>SPACE</kbd> to fly back up with your jetpack.',
+ tp_4:'New monsters tonight: <b class="co">Spitters</b> shoot your turrets, <b class="co">Bombers</b> blow up walls. Shoot Bombers before they get close!',
+ tp_5:'A boss comes tonight: the <b class="co">Titan</b>. Upgrade your turrets and repair the Core at the Shop.',
+ tp_6:'<b class="ir">Crystal</b> glows in the <b class="ir">Frost Caves</b>, 50m down. Even deeper are the <b class="co">Magma Depths</b> — watch out for lava.',
+ tp_7:'The <b class="cu">Burrow Queen</b> comes tonight. Defeat her fast — she keeps calling more Burrowers.',tp_8:'Point at any turret: <kbd>E</kbd> to upgrade, <kbd>X</kbd> to sell. Press <kbd>M</kbd> to open the map.',
+ tp_10:'Last night! Defeat the <b class="vi">Rift Colossus</b> to win.',jd_surface:'Surface',jd_caves:'Caves',jd_frost:'Frost Caves',jd_magma:'Magma Depths',jd_chests:'Chests {n} / {m}',jd_vil:'Villagers {n} / 3',
+ jd_comf:'Comfort {n}',b_boss_s:'A boss is here! Protect the Core',b_final_s:'The final boss is here',day_n:'DAY {n}',night_n:'NIGHT {n}',tt_lv:'LV {l}'
 },id:{
  m_tag:'GALI · BANGUN · BERTAHAN',m_tagline:'Gali di siang hari. Bertahan di malam hari. Lewati 10 malam untuk menang.',m_how:'Cara bermain',m_tut:'Tutorial',m_start:'Mulai Main',m_new:'Main Baru',m_cont:'Lanjutkan · Hari {n}',
  m_how1:'<h4>SIANG HARI</h4>Gali <b style="color:var(--copper)">Tembaga</b>, <b style="color:var(--iron)">Besi</b> dan <b style="color:var(--crystal)">Kristal</b>. Makin dalam, makin banyak. Pakai jetpack untuk terbang naik lagi.',
  m_how2:'<h4>DI TOKO</h4>Bangun turret, beli senjata dan upgrade. Setiap pagi, pilih 1 dari 3 bonus.',
  m_how3:'<h4>MALAM HARI</h4>Monster menyerang Core dari kiri dan kanan. Bertarunglah bersama turretmu. Bos muncul di malam 5 dan malam 10.',m_foot:'v1.1 · Keyboard &amp; mouse atau gamepad · Tekan Enter untuk main',
  m_best:'REKOR · BERTAHAN {n} MALAM',m_won:' · TAMAT',h_core:'CORE',h_you:'KAMU',h_map:'PETA',h_down:'BANGKIT {s}d',h_boost:'TERBANG',h_rech:'mengisi',h_hold:'tahan lompat',h_surface:'PERMUKAAN',h_depth:'KEDALAMAN {n}m',
- day:'HARI',night:'MALAM',ph_paused:'Waktu berhenti selama tutorial',ph_until:'Malam tiba {s} detik lagi',ph_tonight:'MALAM INI · ',ph_n:'Tekan N untuk mulai malam sekarang (+{n} Tembaga)',ph_endless:' · TANPA AKHIR',
- ph_final:' · TERAKHIR',ph_left:'{n} monster tersisa',ph_hold:'Lindungi Core!',b_day1a:'Ikuti langkah-langkah di bagian bawah layar',b_day1b:'Gali. Bangun turret. Bersiap untuk malam.',
- b_night:'{n} monster datang dari kiri dan kanan',b_dawn:'Dapat {p} · +{r} Tembaga · turret diperbaiki',b_cont:'Permainan dilanjutkan · bersiap untuk malam',t_night_r:'Malam tiba 10 detik lagi · tekan R untuk pulang ke Core',
- t_night:'Malam tiba 10 detik lagi · bersiaplah',t_noblocks:'Balok habis · gali tanah atau batu untuk dapat balok',t_down:'Kamu pingsan · bangkit lagi di Core dalam 5 detik',t_core:'Core diserang! Tekan R untuk pulang',
- t_cell:'Taruh di tempat kosong di atas tanah',t_skip:'Tutorial dilewati',t_buried:'Terlalu jauh atau terhalang — gali tanah di dekatmu dulu.',q_step:'LANGKAH {n} / {t}',q_skip:'LEWATI TUTORIAL',q_tip:'TIPS',q_hide:'TUTUP',
- nice:'MANTAP!',t_nofull:'Layar penuh tidak tersedia di sini. Tekan F11.',t_burrow:'Burrower menggali menuju Core! Mereka berlari cepat lewat terowonganmu.',b_queen:'RATU PENGGALI',
- b_queen_s:'Monster raksasa sedang menggali menuju Core',b_queen_k:'RATU KALAH',relic:'DAPAT BONUS',t_chest:'Peti terbuka!',t_lava:'Lava! Jangan masuk ke kolam yang menyala.',m_lab:'Rift Lab',m_set:'Pengaturan',q_h:'MISI',
- q_done:'Misi selesai: {t} · {r}',q_all:'Semua misi selesai!',j_title:'JURNAL',j_sub:'Misimu, monster yang pernah kamu temui, dan tempat yang sudah kamu temukan.',j_q:'Misi',j_b:'Monster',j_d:'Penemuan',j_def:'Dikalahkan: {n}',
- j_unk:'Belum ditemui',j_found:'Ditemukan',j_nf:'Belum ditemukan',c_f:'Bicara dengan warga',c_j:'Jurnal',s_vil:'Desa',comf:'KENYAMANAN {n} · GALI {p}% LEBIH CEPAT',v_need:'Butuh {n}',v_built:'SUDAH ADA',
+ ph_paused:'Waktu berhenti selama tutorial',ph_until:'Malam tiba {s} detik lagi',ph_tonight:'MALAM INI · ',ph_n:'Tekan N untuk mulai malam sekarang (+{n} Tembaga)',ph_endless:' · TANPA AKHIR',ph_final:' · TERAKHIR',
+ ph_left:'{n} monster tersisa',ph_hold:'Lindungi Core!',b_day1a:'Ikuti langkah-langkah di bagian bawah layar',b_day1b:'Gali. Bangun turret. Bersiap untuk malam.',b_night:'{n} monster datang dari kiri dan kanan',
+ b_dawn:'Dapat {p} · +{r} Tembaga · turret diperbaiki',b_cont:'Permainan dilanjutkan · bersiap untuk malam',t_night_r:'Malam tiba 10 detik lagi · tekan R untuk pulang ke Core',t_night:'Malam tiba 10 detik lagi · bersiaplah',
+ t_noblocks:'Balok habis · gali tanah atau batu untuk dapat balok',t_down:'Kamu pingsan · bangkit lagi di Core dalam 5 detik',t_core:'Core diserang! Tekan R untuk pulang',t_cell:'Taruh di tempat kosong di atas tanah',
+ t_skip:'Tutorial dilewati',t_buried:'Terlalu jauh atau terhalang — gali tanah di dekatmu dulu.',q_step:'LANGKAH {n} / {t}',q_skip:'LEWATI TUTORIAL',q_tip:'TIPS',q_hide:'TUTUP',nice:'MANTAP!',
+ t_nofull:'Layar penuh tidak tersedia di sini. Tekan F11.',t_burrow:'Burrower menggali menuju Core! Mereka berlari cepat lewat terowonganmu.',b_queen:'RATU PENGGALI',b_queen_s:'Monster raksasa sedang menggali menuju Core',
+ b_queen_k:'RATU KALAH',relic:'DAPAT BONUS',t_chest:'Peti terbuka!',t_lava:'Lava! Jangan masuk ke kolam yang menyala.',m_lab:'Rift Lab',m_set:'Pengaturan',q_h:'MISI',q_done:'Misi selesai: {t} · {r}',q_all:'Semua misi selesai!',
+ j_title:'JURNAL',j_sub:'Misimu, monster yang pernah kamu temui, dan tempat yang sudah kamu temukan.',j_q:'Misi',j_b:'Monster',j_d:'Penemuan',j_def:'Dikalahkan: {n}',j_unk:'Belum ditemui',j_found:'Ditemukan',
+ j_nf:'Belum ditemukan',c_f:'Bicara dengan warga',c_j:'Jurnal',s_vil:'Desa',comf:'KENYAMANAN {n} · GALI {p}% LEBIH CEPAT',v_need:'Butuh {n}',v_built:'SUDAH ADA',
  t_arrive:'{n} si {r} pindah ke desamu! Tekan F di dekatnya untuk bicara.',t_farm:'Kebun Jamur: +{n} Tembaga',talk:'F · BICARA',sv_done:'BESOK LAGI',sv_go:'AMBIL',sv_buy:'BELI',md_tag:'PERMAINAN BARU',md_title:'PILIH MODE',
  md_rec:'DISARANKAN',md_c:'Santai',md_c1:'Tanpa timer — malam mulai saat kamu siap',md_c2:'Duniamu tidak akan hilang. Core hanya istirahat lalu pulih',md_c3:'Ada desa, misi, dan malam yang lebih ringan',md_h:'Tantangan',
  md_h1:'Ada timer tiap hari, malam makin berat',md_h2:'Kalau Core hancur, permainan selesai',md_h3:'Untuk yang mau tantangan berat',ph_ready:'Santai saja — mulai malam kalau sudah siap',nb:'MULAI MALAM · N',b_dorm:'CORE PINGSAN',
@@ -725,16 +773,224 @@ const L={en:{
  t_cancel:'Dibatalkan · bahanmu dikembalikan',t_maxlv:'Sudah level maksimal',t_needc:'Belum cukup — butuh {t}',t_upg:'{n} naik ke level {l}',t_sold:'Terjual · +{t}',t_wequip:'{n} dipakai',t_wmore:'Beli senjata lain di Toko (B)',
  t_torch:'Batas obor tercapai (80)',t_tdead:'{n} milikmu hancur',b_titan:'TITAN KALAH',b_col:'COLOSSUS KALAH',b_col_s:'Sedikit lagi · habisi monster yang tersisa',f_crit:'CRIT {n}',f_early:'+{n} Tembaga · bonus mulai cepat',
  tt_stats:'HP {h}   DMG {d}   JARAK {r}',tt_up:'[{k}] Upgrade · {t}',tt_max:'LEVEL MAKS',tt_sell:'[{k}] Jual · +{t}',tg_ga:'Darat + Udara',tg_g:'Hanya darat',tg_fast:'Cepat',tg_slow:'Memperlambat',tg_area:'Ledakan area',
- tg_far:'Jarak jauh',tg_close:'Jarak dekat',tg_burn:'Membakar',tg_chain:'Sambar berantai',tg_trap:'Jebakan',tg_once:'Sekali pakai',tg_pierce:'Tembus',tg_push:'Dorong mundur',tg_start:'Senjata awal'
+ tg_far:'Jarak jauh',tg_close:'Jarak dekat',tg_burn:'Membakar',tg_chain:'Sambar berantai',tg_trap:'Jebakan',tg_once:'Sekali pakai',tg_pierce:'Tembus',tg_push:'Dorong mundur',tg_start:'Senjata awal',
+ d_t_bolt:'Cepat, murah, bisa diandalkan. Cocok jadi turret pertama.',d_t_frost:'Memperlambat semua monster di dekatnya 55%.',d_t_mortar:'Ledakan besar dari jauh. Ampuh melawan gerombolan.',
+ d_t_flame:'Membakar monster dari jarak dekat. Ampuh di dalam terowongan.',d_t_tesla:'Petir yang menyambar sampai 4 monster.',d_t_spike:'Melukai semua monster yang lewat di atasnya. Monster tidak menyerangnya.',
+ d_t_mine:'Meledak saat monster mendekat. Hanya sekali pakai.',d_w_blaster:'Senjata awalmu. Makin kuat lewat upgrade Kekuatan Senjata.',d_w_scatter:'Menembak 6 peluru sekaligus dan mendorong monster mundur. Kuat dari dekat.',
+ d_w_arc:'Petir yang menyambar ke 3 monster di dekatnya.',d_w_rail:'Lambat tapi sangat kuat. Menembus 6 monster dalam satu garis.',d_w_rocket:'Roket yang meledak. Kena monster darat dan terbang.',
+ d_p_rapid:'Senjata menembak 20% lebih cepat.',d_p_power:'Damage senjata +25%.',d_p_crit:'+15% peluang damage 2x lipat.',d_p_chill:'Tembakanmu memperlambat monster selama 1 detik.',
+ d_p_leech:'Pulih 3 HP setiap mengalahkan monster.',d_p_tdmg:'Damage semua turret +25%.',d_p_trate:'Semua turret menembak 20% lebih cepat.',d_p_thorns:'Monster yang memukul Core kena 12 damage.',
+ d_p_regen:'Core pulih 2 HP setiap detik.',d_p_walls:'Tembokmu +50% lebih kuat.',d_p_miner:'35% peluang dapat 2x lipat saat menggali.',d_p_drill:'Menggali 40% lebih cepat.',d_p_jet:'+50% bahan bakar jetpack.',
+ d_p_volatile:'Monster meledak saat mati, 20 damage ke sekitarnya.',d_p_salvage:'Setiap monster yang kalah memberi +1 Tembaga.',d_p_supply:'Langsung dapat 15 Tembaga, 6 Besi dan 2 Kristal.',
+ d_u_blaster:'+30% damage dan tembakan lebih cepat untuk semua senjata',d_u_b3:'Tembakan Blaster menembus monster',d_u_b4:'Blaster menembak 3 peluru sekaligus',d_u_b6:'OVERCHARGE',d_u_max:'Level maksimal.',
+ d_u_pick:'Menggali 38% lebih cepat.',d_u_jet:'+35% bahan bakar jetpack. Terbang lebih lama.',d_u_vit:'+25 HP maksimal dan HP langsung penuh.',d_u_walls:'Tembokmu +50% lebih kuat.',d_u_plate:'+80 HP maksimal untuk Core.',
+ d_u_repair:'Pulihkan 35% HP Core sekarang juga.',d_c_miner:'Bagus di semua hal. Tanpa kelemahan.',d_c_engineer:'Turret 20% lebih murah. Mulai dengan 1 Bolt Turret gratis. Damage senjata -15%.',
+ d_c_gunner:'Damage senjata +25%. Mulai dengan Scattergun. Menggali 15% lebih lambat.',d_c_scout:'Gerak dan gali 20% lebih cepat. Jetpack +60%. HP maksimal -20.',
+ d_f_m1:'HP monster -30%, HP Core +50%. Shard yang didapat setengahnya.',d_f_0:'Permainan standar.',d_f_1:'HP monster +20%.',d_f_2:'+ Monster 25% lebih banyak tiap malam.',d_f_3:'+ Siang 20% lebih singkat.',
+ d_f_4:'+ Burrower sejak malam 1, dan 50% lebih banyak.',d_f_5:'+ HP awal Core -25%. HP boss +30%.',d_m_kit:'Mulai dengan +4 Tembaga per level.',d_m_bricks:'Mulai dengan +8 balok per level.',
+ d_m_core:'+40 HP maksimal Core per level.',d_m_luck:'+8% peluang per level untuk dapat 2x lipat saat menggali.',d_m_reroll:'+1 kesempatan per permainan untuk mengganti pilihan bonus di pagi hari.',
+ d_a_night1:'Bertahan di malam pertama.',d_a_night5:'Bertahan 5 malam dalam satu permainan.',d_a_win:'Menangkan satu permainan.',d_a_win3:'Menang di Kedalaman 3 atau lebih.',d_a_win5:'Menang di Kedalaman 5.',
+ d_a_titan:'Kalahkan Titan.',d_a_queen:'Kalahkan Ratu Penggali.',d_a_colossus:'Kalahkan Rift Colossus.',d_a_k100:'Kalahkan 100 monster dalam satu permainan.',d_a_k1000:'Kalahkan total 1.000 monster.',
+ d_a_bur50:'Kalahkan total 50 Burrower.',d_a_chest:'Buka sebuah peti.',d_a_chest8:'Buka 8 peti dalam satu permainan.',d_a_relic:'Temukan bonus di dalam peti.',d_a_crystal:'Gali Kristal pertamamu.',
+ d_a_deep:'Capai Kedalaman Magma.',d_a_lava:'Menginjak lava.',d_a_t10:'Punya 10 pertahanan sekaligus.',d_a_rail:'Beli Railgun.',d_a_chars:'Buka semua karakter.',d_a_endless15:'Capai malam 15 di mode Tanpa Akhir.',
+ d_d_fire:'Memulihkan HP saat kamu berdiri dekat Core.',d_d_lamp:'Lampu hangat di sekitar desa saat malam.',d_d_garden:'Bunga dan kupu-kupu di samping Core.',d_d_farm:'+5 Tembaga setiap pagi.',
+ d_d_pet:'Rubah bercahaya yang mengikutimu. Menerangi gua dan mengambil hasil galian dari jauh.',qs_0:'Gali 15 Tembaga',qs_1:'Bangun 2 pertahanan',qs_2:'Bertahan di malam pertama',qs_3:'Taruh 10 balok',qs_4:'Gali sedalam 20m',
+ qs_5:'Gali 5 Besi',qs_6:'Buka sebuah peti',qs_7:'Sambut seorang warga',qs_8:'Bangun Api Unggun (Toko → Desa)',qs_9:'Kalahkan 10 Burrower',qs_10:'Bertahan 3 malam',qs_11:'Pasang 6 obor',qs_12:'Gali 3 Kristal',
+ qs_13:'Capai Gua Es (50m)',qs_14:'Punya 6 pertahanan',qs_15:'Sambut ketiga warga',qs_16:'Capai Kenyamanan 5',qs_17:'Kalahkan Titan',qs_18:'Capai Kedalaman Magma (74m)',qs_19:'Kalahkan Ratu Penggali',qs_20:'Bertahan 10 malam',
+ nt_mira_ci:'Tukar Tembaga → Besi',nd_mira_ci:'12 Tembaga jadi 3 Besi',nt_mira_ix:'Tukar Besi → Kristal',nd_mira_ix:'8 Besi jadi 2 Kristal',nt_mira_relic:'Spesial harian: bonus misteri',nd_mira_relic:'Bonus acak. Sekali sehari.',
+ nt_brann_fix:'Perbaiki semua pertahanan',nd_brann_fix:'Gratis, sekali sehari',nt_brann_core:'Perkuat Core',nd_brann_core:'+60 HP maksimal Core',nt_brann_brick:'Beli balok',nd_brann_brick:'+20 balok',
+ nt_pip_basket:'Keranjang harian',nd_pip_basket:'+6 Tembaga, +2 Besi. Gratis sekali sehari',nt_pip_snack:'Camilan jamur menyala',nd_pip_snack:'Pulihkan HP penuh. Gratis sekali sehari',vr_mira:'Pedagang',
+ vl_mira_0:'Barang bagus, harga pas. Biasanya pas.',vl_mira_1:'Katanya Burrower benci duri. Atau lentera, ya?',vl_mira_2:'Berdagang denganku sebelum malam, ya!',vr_brann:'Pandai Besi',vl_brann_0:'Tembok kuat, hati tenang.',
+ vl_brann_1:'Bawakan Besi, akan kubuat Core itu makin kuat.',vl_brann_2:'Palu sudah panas. Apa yang perlu diperbaiki?',vr_pip:'Tukang Kebun',vl_pip_0:'Jamur menyala lebih terang saat kamu aman.',
+ vl_pip_1:'Aku menanam sesuatu dekat Core. Jangan diinjak!',vl_pip_2:'Lapar? Aku selalu bawa camilan.',
+ tu_0:'Arahkan mouse ke <b class="cu">batu oranye</b> yang menyala, lalu <b class="tq">klik dan TAHAN</b> untuk menggali. Terlalu jauh? Jalan mendekat dengan <kbd>A</kbd> / <kbd>D</kbd>. Kumpulkan 4 Tembaga.',
+ tu_1:'Tekan <kbd>B</kbd> untuk membuka Toko, lalu klik <b class="tq">BANGUN</b> pada Bolt Turret.',tu_2:'Klik <b class="tq">kotak yang menyala</b> di samping Core untuk menaruh turret.',
+ tu_3:'Bangun <b class="tq">tembok</b> supaya monster tidak bisa langsung jalan ke Core. Tekan <kbd>3</kbd> untuk pegang Balok, lalu <kbd>KLIK KIRI</kbd> 3 kotak yang menyala.',
+ tu_4:'Siap! Tekan <kbd>N</kbd> untuk memulai malam — atau tunggu waktunya habis.',tu_5:'Monster menyerang <b class="tq">Core</b>! Tekan <kbd>1</kbd> lalu <kbd>KLIK KIRI</kbd> untuk menembak mereka.',
+ tp_1:'Gali di siang hari, belanja di Toko <kbd>B</kbd>, lindungi Core di malam hari. Tekan <kbd>N</kbd> untuk mulai malam lebih cepat.',
+ tp_2:'Malam ini <b class="cu">Burrower</b> menggali dari bawah dan berlari lewat <b class="tq">terowonganmu</b>. Jaga mulut terowongan dengan turret, <b class="tq">Spike Trap</b> dan tembok.',
+ tp_3:'Gali lebih dalam untuk menemukan <b class="ir">Besi</b> dan <b class="cu">peti</b> yang berkilau. Saat di udara, tahan <kbd>SPASI</kbd> untuk terbang naik dengan jetpack.',
+ tp_4:'Monster baru malam ini: <b class="co">Spitter</b> menembak turret, <b class="co">Bomber</b> meledakkan tembok. Tembak Bomber sebelum mendekat!',
+ tp_5:'Bos datang malam ini: <b class="co">Titan</b>. Upgrade turretmu dan perbaiki Core di Toko.',
+ tp_6:'<b class="ir">Kristal</b> menyala di <b class="ir">Gua Es</b>, 50m ke bawah. Lebih dalam lagi ada <b class="co">Kedalaman Magma</b> — awas lava.',
+ tp_7:'<b class="cu">Ratu Penggali</b> datang malam ini. Kalahkan dia secepatnya — dia terus memanggil Burrower.',
+ tp_8:'Arahkan mouse ke turret: <kbd>E</kbd> untuk upgrade, <kbd>X</kbd> untuk jual. Tekan <kbd>M</kbd> untuk membuka peta.',tp_10:'Malam terakhir! Kalahkan <b class="vi">Rift Colossus</b> untuk menang.',jd_surface:'Permukaan',
+ jd_caves:'Gua',jd_frost:'Gua Es',jd_magma:'Kedalaman Magma',jd_chests:'Peti {n} / {m}',jd_vil:'Warga {n} / 3',jd_comf:'Kenyamanan {n}',b_boss_s:'Bos datang! Lindungi Core',b_final_s:'Bos terakhir sudah datang',day_n:'HARI {n}',
+ night_n:'MALAM {n}',tt_lv:'LV {l}',n_u_blaster:'Kekuatan Senjata',n_u_pick:'Pickaxe Cepat',n_u_jet:'Bahan Bakar Jetpack',n_u_vit:'Tambah HP',n_u_walls:'Tembok Kuat',n_u_plate:'Pelindung Core',n_u_repair:'Perbaiki Core',
+ n_d_fire:'Api Unggun',n_d_lamp:'Jalan Lentera',n_d_garden:'Taman Bunga',n_d_farm:'Kebun Jamur',n_d_pet:'Rubah Cahaya',n_m_kit:'Bekal Awal',n_m_bricks:'Balok Tambahan',n_m_core:'Core Lebih Kuat',n_m_luck:'Pickaxe Hoki',
+ n_m_reroll:'Ganti Pilihan',n_f_m1:'Mudah',n_f_1:'Kedalaman 1',n_f_2:'Kedalaman 2',n_f_3:'Kedalaman 3',n_f_4:'Kedalaman 4',n_f_5:'Kedalaman 5',n_a_night1:'Cahaya Pertama',n_a_night5:'Setengah Jalan',n_a_win:'Rift Tertutup',
+ n_a_win3:'Makin Dalam',n_a_win5:'Penjelajah Jurang',n_a_titan:'Pembunuh Titan',n_a_queen:'Jatuhnya Sang Ratu',n_a_colossus:'Colossus Tumbang',n_a_k100:'Centurion',n_a_k1000:'Pembasmi',n_a_bur50:'Basmi Hama',
+ n_a_chest:'Pemburu Harta',n_a_chest8:'Penimbun',n_a_relic:'Pembawa Relic',n_a_crystal:'Berkilau',n_a_deep:'Penyelam Magma',n_a_lava:'Kaki Panas',n_a_t10:'Benteng',n_a_rail:'Senjata Besar',n_a_chars:'Kru Lengkap',
+ n_a_endless15:'Burung Hantu'
+},es:{
+ m_tag:'CAVA · CONSTRUYE · DEFIENDE',m_tagline:'Cava de día. Defiende de noche. Sobrevive 10 noches para ganar.',m_how:'Cómo jugar',m_tut:'Tutorial',m_start:'Jugar',m_new:'Nueva partida',m_cont:'Continuar · Día {n}',
+ m_how1:'<h4>DE DÍA</h4>Cava para conseguir <b style="color:var(--copper)">Cobre</b>, <b style="color:var(--iron)">Hierro</b> y <b style="color:var(--crystal)">Cristal</b>. Cuanto más profundo, más encuentras. Usa tu jetpack para volver a subir.',
+ m_how2:'<h4>EN LA TIENDA</h4>Construye torretas, compra armas y mejoras. Cada mañana eliges 1 de 3 ventajas.',
+ m_how3:'<h4>DE NOCHE</h4>Los monstruos atacan el Núcleo por ambos lados. Lucha junto a tus torretas. Los jefes llegan en las noches 5 y 10.',m_foot:'v1.1 · Teclado y ratón o mando · Pulsa Enter para jugar',
+ m_best:'RÉCORD · {n} NOCHES SOBREVIVIDAS',m_won:' · JUEGO COMPLETADO',h_core:'NÚCLEO',h_you:'TÚ',h_map:'MAPA',h_down:'VUELVES EN {s}s',h_boost:'VOLANDO',h_rech:'recargando',h_hold:'mantén salto',h_surface:'SUPERFICIE',
+ h_depth:'PROFUNDIDAD {n}m',ph_paused:'Tiempo en pausa durante el tutorial',ph_until:'La noche empieza en {s}s',ph_tonight:'ESTA NOCHE · ',ph_n:'Pulsa N para empezar la noche ya (+{n} Cobre)',ph_endless:' · SIN FIN',
+ ph_final:' · FINAL',ph_left:'Quedan {n} monstruos',ph_hold:'¡Protege el Núcleo!',b_day1a:'Sigue los pasos en la parte inferior de la pantalla',b_day1b:'Cava. Construye torretas. Prepárate para la noche.',
+ b_night:'{n} monstruos vienen por ambos lados',b_dawn:'Obtuviste {p} · +{r} Cobre · torretas reparadas',b_cont:'Partida cargada · prepárate para la noche',t_night_r:'La noche empieza en 10s · pulsa R para volver al Núcleo',
+ t_night:'La noche empieza en 10s · prepárate',t_noblocks:'Sin bloques · cava tierra o piedra para conseguir más',t_down:'Te noquearon · vuelves al Núcleo en 5s',t_core:'¡Atacan el Núcleo! Pulsa R para volver',
+ t_cell:'Colócalo en un lugar vacío sobre suelo firme',t_skip:'Tutorial omitido',t_buried:'Muy lejos o bloqueado: cava primero la tierra a tu lado.',q_step:'PASO {n} / {t}',q_skip:'OMITIR TUTORIAL',q_tip:'CONSEJO',
+ q_hide:'OCULTAR',nice:'¡BIEN!',t_nofull:'Pantalla completa no disponible aquí. Pulsa F11.',t_burrow:'¡Los Excavadores cavan hacia el Núcleo! Corren rápido por tus túneles.',b_queen:'REINA EXCAVADORA',
+ b_queen_s:'Un monstruo gigante cava hacia el Núcleo',b_queen_k:'REINA DERROTADA',relic:'VENTAJA ENCONTRADA',t_chest:'¡Cofre abierto!',t_lava:'¡Lava! Aléjate de los charcos brillantes.',m_lab:'Lab de la Grieta',m_set:'Ajustes',
+ q_h:'MISIÓN',q_done:'Misión completada: {t} · {r}',q_all:'¡Todas las misiones completadas!',j_title:'DIARIO',j_sub:'Tus misiones, los monstruos que has visto y los lugares que has encontrado.',j_q:'Misiones',j_b:'Monstruos',
+ j_d:'Descubrimientos',j_def:'Derrotados: {n}',j_unk:'Aún no visto',j_found:'Encontrado',j_nf:'Aún no encontrado',c_f:'Hablar con aldeano',c_j:'Diario',s_vil:'Aldea',comf:'COMODIDAD {n} · CAVAS {p}% MÁS RÁPIDO',
+ v_need:'Necesita a {n}',v_built:'CONSTRUIDO',t_arrive:'¡{n} ({r}) se mudó a tu aldea! Pulsa F cerca para hablar.',t_farm:'Granja de Hongos: +{n} Cobre',talk:'F · HABLAR',sv_done:'HECHO HOY',sv_go:'TOMAR',sv_buy:'COMPRAR',
+ md_tag:'NUEVA PARTIDA',md_title:'ELIGE TU MODO',md_rec:'RECOMENDADO',md_c:'Relajado',md_c1:'Sin temporizador: la noche empieza cuando estés listo',md_c2:'Nunca pierdes tu mundo. El Núcleo solo descansa y luego vuelve',
+ md_c3:'Aldea, misiones y noches más fáciles',md_h:'Desafío',md_h1:'Temporizador cada día y noches más duras',md_h2:'Si destruyen el Núcleo, se acaba la partida',md_h3:'Para quienes buscan un reto de verdad',
+ ph_ready:'Sin prisa: empieza la noche cuando estés listo',nb:'EMPEZAR NOCHE · N',b_dorm:'EL NÚCLEO SE APAGÓ',b_dorm_s:'Los monstruos huyeron con {c} de Cobre y {i} de Hierro',
+ t_dorm:'Tu Núcleo volvió con la mitad de vida. Perdiste {c} de Cobre y {i} de Hierro.',g_smart:'Herramienta inteligente',g_auto:'Disparo automático',g_title:'AJUSTES',g_sub:'Sonido, pantalla, controles y mando.',g_audio:'Sonido',
+ g_master:'Volumen general',g_music:'Música',g_sfx:'Efectos de sonido',g_disp:'Opciones',g_full:'Pantalla completa',g_shake:'Temblor de pantalla',g_map:'Minimapa',g_lang:'Idioma',g_ctrl:'Controles de teclado',
+ g_reset:'Restablecer',g_pad:'Mando',g_padon:'Conectado: {n}',g_padoff:'No se encontró ningún mando. Conecta uno y pulsa cualquier botón.',g_press:'Pulsa una tecla…',t_pad:'Mando conectado',act_left:'Mover a la izquierda',
+ act_right:'Mover a la derecha',act_jump:'Saltar / jetpack',act_shop:'Abrir Tienda',act_night:'Empezar noche',act_swap:'Cambiar arma',act_recall:'Volver al Núcleo',act_map:'Mapa',act_help:'Ayuda',act_up:'Mejorar torreta',
+ act_sell:'Vender torreta',act_talk:'Hablar con aldeano',act_journal:'Diario',pad_move:'Mover',pad_aim:'Apuntar',pad_use:'Usar herramienta / disparar',pad_mine:'Cavar',pad_tool:'Cambiar herramienta',pad_pause:'Pausa',
+ l_title:'LAB DE LA GRIETA',l_sub:'Usa Fragmentos de Grieta para desbloquear cosas para siempre. Ganas Fragmentos después de cada partida.',l_shards:'Fragmentos',l_char:'Personajes',l_diff:'Dificultad',
+ l_perm:'Mejoras permanentes',l_ach:'Logros',l_sel:'ELEGIDO',l_own:'DESBLOQUEADO',l_pick:'ELEGIR',l_unlock:'DESBLOQUEAR',l_buy:'MEJORAR',l_locked:'BLOQUEADO',l_lockd:'Gana una partida en la dificultad anterior para desbloquear.',
+ o_shards:'+{n} Fragmentos de Grieta',p_reroll:'Nuevas opciones (quedan {n})',a_unl:'LOGRO DESBLOQUEADO',mk_rmb:'CLIC Y MANTÉN AQUÍ',mk_b:'PULSA B',mk_click:'CLIC AQUÍ',mk_blocks:'CONSTRUYE UN MURO AQUÍ',
+ mk_p3:'PULSA 3 PARA BLOQUES',mk_aside:'APÁRTATE',mk_walk:'ACÉRCATE',mk_n:'PULSA N CUANDO ESTÉS LISTO',mk_core:'PROTEGE EL NÚCLEO',s_sub:'Compra torretas, armas y mejoras con lo que excavas.',
+ s_def:'DEFENSAS <span class="h3n">· apunta a una torreta colocada: E para mejorar, X para vender</span>',s_arm:'ARMAS <span class="h3n">· pulsa Q para cambiar de arma</span>',s_up:'MEJORAS',p_tag:'MAÑANA · NOCHE {n} SUPERADA',
+ p_title:'ELIGE UNA VENTAJA',p_sub:'Elige 1 recompensa. Dura toda esta partida.',p_foot:'Haz clic en una carta, o pulsa 1, 2 o 3',p_new:'NUEVA',p_owned:'TIENES {n} · SE HACE MÁS FUERTE',x_paused:'PAUSA',x_resume:'Continuar',
+ x_new:'Nueva partida',x_sound:'Sonido: ',x_shake:'Temblor: ',on:'Activado',off:'Desactivado',x_lang:'Idioma: Español',o_tag:'FIN DEL JUEGO',o_title:'EL NÚCLEO FUE DESTRUIDO',
+ o_sub0:'El Núcleo cayó la primera noche. La próxima vez, construye una torreta antes de que oscurezca.',o_sub:'Sobreviviste {n} noche(s). ¡Inténtalo de nuevo!',st_n:'NOCHES SOBREVIVIDAS',st_k:'MONSTRUOS DERROTADOS',
+ st_m:'BLOQUES CAVADOS',st_b:'TU RÉCORD',st_t:'TORRETAS EN PIE',st_p:'VENTAJAS',w_tag:'GANASTE',w_title:'EL NÚCLEO ESTÁ A SALVO',w_sub:'Sobreviviste 10 noches y venciste al Coloso.',w_endless:'Seguir jugando · Sin fin',
+ i_tag:'GUÍA',i_title:'CÓMO JUGAR',i_goal:'Protege el <b>Núcleo</b> brillante de los monstruos durante <b>10 noches</b>.',i_c1h:'1 · DÍA — CAVA',
+ i_c1t:'Haz clic y mantén sobre la roca para cavar. La roca naranja es <b class="cu">Cobre</b>: lo usas para comprar cosas.',i_c2h:'2 · CONSTRUYE',
+ i_c2t:'Pulsa <kbd>B</kbd> para abrir la Tienda. Compra una torreta y ponla junto al Núcleo.',i_c3h:'3 · NOCHE — DEFIENDE',i_c3t:'Los monstruos atacan por ambos lados. Tu arma <b>dispara sola</b>: solo quédate cerca del Núcleo.',
+ i_go:'Empezar tutorial',i_skip:'Omitir tutorial',i_back:'Volver al juego',i_menu:'Volver',k_move:'Mover',k_jump:'Saltar · mantén para volar',k_dig:'Cavar',k_shoot:'Disparar',k_shop:'Tienda',k_night:'Empezar noche',k_help:'Ayuda',
+ key_rmb:'CLIC DERECHO',key_lmb:'CLIC IZQUIERDO',key_space:'ESPACIO',c_move:'Mover',c_jump:'Saltar · mantén para volar (jetpack)',c_lmb:'Cavar roca · disparar',c_rmb:'Colocar bloque',c_tools:'Arma · Pico · Bloque · Antorcha',
+ c_q:'Cambiar arma',c_b:'Abrir la Tienda',c_r:'Volver al Núcleo',c_n:'Empezar la noche antes',c_ex:'Mejorar / vender torreta',c_m:'Mostrar / ocultar mapa',c_h:'Cómo jugar',c_esc:'Pausa / cancelar',h_jet:'JET',
+ h_recalling:'VOLVIENDO AL NÚCLEO',s_title:'TIENDA',x_close:'ESC · CERRAR',r_c:'Cobre',r_i:'Hierro',r_x:'Cristal',r_b:'Bloques',tl_w:'Arma',tl_p:'Pico',tl_b:'Bloque',tl_t:'Antorcha',tl_s:'Tienda',sh_built:'TIENES {n}',
+ sh_build:'CONSTRUIR',sh_buy:'COMPRAR',sh_use:'USAR',sh_inuse:'EN USO',sh_have:'LA TIENES',sh_up:'MEJORAR',sh_max:'MÁX',sh_full:'LLENO',sh_lv:'NV {l} / {m}',sh_comf:'+1 COMODIDAD',sh_need:'Te faltan {t}',sh_free:'GRATIS',
+ t_place:'Haz clic en un lugar vacío del suelo para colocarla · Clic derecho o Esc para cancelar',t_wgot:'¡Conseguiste: {n}! Pulsa Q para cambiar de arma',t_cancel:'Cancelado · recuperaste tus materiales',
+ t_maxlv:'Ya está al nivel máximo',t_needc:'No alcanza: necesitas {t}',t_upg:'{n} sube a nivel {l}',t_sold:'Vendido · +{t}',t_wequip:'Arma: {n}',t_wmore:'Compra más armas en la Tienda (B)',
+ t_torch:'Límite de antorchas alcanzado (80)',t_tdead:'Destruyeron tu {n}',b_titan:'TITÁN DERROTADO',b_col:'COLOSO DERROTADO',b_col_s:'Ya casi · acaba con los monstruos que quedan',f_crit:'CRÍTICO {n}',
+ f_early:'+{n} Cobre · bono por empezar antes',tt_stats:'VIDA {h}   DAÑO {d}   ALCANCE {r}',tt_up:'[{k}] Mejorar · {t}',tt_max:'NIVEL MÁXIMO',tt_sell:'[{k}] Vender · +{t}',tg_ga:'Tierra + Aire',tg_g:'Solo tierra',tg_fast:'Rápida',
+ tg_slow:'Ralentiza',tg_area:'Daño en área',tg_far:'Largo alcance',tg_close:'Corto alcance',tg_burn:'Quema',tg_chain:'En cadena',tg_trap:'Trampa',tg_once:'Un solo uso',tg_pierce:'Atraviesa',tg_push:'Empuja',tg_start:'Inicial',
+ d_t_bolt:'Rápida, barata y fiable. Una gran primera torreta.',d_t_frost:'Ralentiza un 55% a todos los monstruos cercanos.',d_t_mortar:'Grandes explosiones desde lejos. Ideal contra grupos.',
+ d_t_flame:'Quema a los monstruos de cerca. Ideal dentro de túneles.',d_t_tesla:'Un rayo que salta hasta a 4 monstruos.',d_t_spike:'Daña a todo monstruo que la pisa. Los monstruos no la atacan.',
+ d_t_mine:'Explota cuando un monstruo se acerca. Se usa una vez.',d_w_blaster:'Tu arma inicial. Se hace más fuerte con la mejora Poder de Armas.',
+ d_w_scatter:'Dispara 6 perdigones a la vez y empuja a los monstruos. Fuerte de cerca.',d_w_arc:'Un rayo que salta a 3 monstruos cercanos.',d_w_rail:'Lento pero muy fuerte. Atraviesa a 6 monstruos en línea.',
+ d_w_rocket:'Cohetes que explotan. Golpea monstruos de tierra y voladores.',d_p_rapid:'Las armas disparan un 20% más rápido.',d_p_power:'Las armas hacen un 25% más de daño.',
+ d_p_crit:'+15% de probabilidad de hacer el doble de daño.',d_p_chill:'Tus disparos ralentizan a los monstruos durante 1 segundo.',d_p_leech:'Recuperas 3 de vida cada vez que derrotas a un monstruo.',
+ d_p_tdmg:'Todas las torretas hacen un 25% más de daño.',d_p_trate:'Todas las torretas disparan un 20% más rápido.',d_p_thorns:'Los monstruos que golpean el Núcleo reciben 12 de daño.',
+ d_p_regen:'El Núcleo recupera 2 de vida cada segundo.',d_p_walls:'Tus muros tienen +50% de vida.',d_p_miner:'35% de probabilidad de obtener el doble al cavar mineral.',d_p_drill:'Cavas un 40% más rápido.',
+ d_p_jet:'+50% de combustible de jetpack.',d_p_volatile:'Los monstruos explotan al morir y hacen 20 de daño alrededor.',d_p_salvage:'Cada monstruo que derrotas da +1 Cobre.',
+ d_p_supply:'Recibe 15 de Cobre, 6 de Hierro y 2 de Cristal ahora mismo.',d_u_blaster:'+30% de daño y disparo más rápido para todas las armas',d_u_b3:'Los disparos del Bláster atraviesan monstruos',
+ d_u_b4:'El Bláster dispara 3 tiros a la vez',d_u_b6:'SOBRECARGA',d_u_max:'Nivel máximo.',d_u_pick:'Cavas un 38% más rápido.',d_u_jet:'+35% de combustible de jetpack. Vuela más tiempo.',
+ d_u_vit:'+25 de vida máxima y curación completa.',d_u_walls:'Tus muros tienen +50% de vida.',d_u_plate:'+80 de vida máxima para el Núcleo.',d_u_repair:'Cura el 35% de la vida del Núcleo ahora mismo.',
+ d_c_miner:'Bueno en todo. Sin puntos débiles.',d_c_engineer:'Las torretas cuestan un 20% menos. Empieza con una Torreta de Energía gratis. Las armas hacen un 15% menos de daño.',
+ d_c_gunner:'Las armas hacen un 25% más de daño. Empieza con la Escopeta. Cava un 15% más lento.',d_c_scout:'Se mueve y cava un 20% más rápido. +60% de combustible de jetpack. 20 menos de vida máxima.',
+ d_f_m1:'Los monstruos tienen un 30% menos de vida. El Núcleo tiene un 50% más. Ganas la mitad de Fragmentos.',d_f_0:'El juego estándar.',d_f_1:'Los monstruos tienen un 20% más de vida.',d_f_2:'+ 25% más de monstruos cada noche.',
+ d_f_3:'+ Los días son un 20% más cortos.',d_f_4:'+ Excavadores desde la noche 1, y un 50% más.',d_f_5:'+ El Núcleo empieza con un 25% menos de vida. Los jefes tienen un 30% más.',d_m_kit:'Empiezas con +4 de Cobre por nivel.',
+ d_m_bricks:'Empiezas con +8 bloques por nivel.',d_m_core:'+40 de vida máxima del Núcleo por nivel.',d_m_luck:'+8% de probabilidad por nivel de obtener el doble al cavar mineral.',
+ d_m_reroll:'+1 oportunidad por partida de recibir nuevas ventajas para elegir por la mañana.',d_a_night1:'Sobrevive tu primera noche.',d_a_night5:'Sobrevive 5 noches en una partida.',d_a_win:'Gana una partida.',
+ d_a_win3:'Gana en Profundidad 3 o superior.',d_a_win5:'Gana en Profundidad 5.',d_a_titan:'Derrota a un Titán.',d_a_queen:'Derrota a la Reina Excavadora.',d_a_colossus:'Derrota al Coloso de la Grieta.',
+ d_a_k100:'Derrota a 100 monstruos en una partida.',d_a_k1000:'Derrota a 1.000 monstruos en total.',d_a_bur50:'Derrota a 50 Excavadores en total.',d_a_chest:'Abre un cofre.',d_a_chest8:'Abre 8 cofres en una partida.',
+ d_a_relic:'Encuentra una ventaja en un cofre.',d_a_crystal:'Extrae tu primer Cristal.',d_a_deep:'Llega a las Profundidades de Magma.',d_a_lava:'Pisa la lava.',d_a_t10:'Ten 10 defensas construidas a la vez.',
+ d_a_rail:'Compra el Cañón de Riel.',d_a_chars:'Desbloquea todos los personajes.',d_a_endless15:'Llega a la noche 15 en el modo sin fin.',d_d_fire:'Te cura mientras estás cerca del Núcleo.',
+ d_d_lamp:'Luces cálidas alrededor de la aldea por la noche.',d_d_garden:'Flores y mariposas junto al Núcleo.',d_d_farm:'+5 de Cobre cada mañana.',
+ d_d_pet:'Un zorro brillante te sigue. Ilumina las cuevas y recoge mineral desde más lejos.',qs_0:'Extrae 15 de Cobre',qs_1:'Construye 2 defensas',qs_2:'Sobrevive tu primera noche',qs_3:'Coloca 10 bloques',
+ qs_4:'Cava hasta 20m de profundidad',qs_5:'Extrae 5 de Hierro',qs_6:'Abre un cofre',qs_7:'Recibe a un aldeano',qs_8:'Construye una Fogata (Tienda → Aldea)',qs_9:'Derrota a 10 Excavadores',qs_10:'Sobrevive 3 noches',
+ qs_11:'Coloca 6 antorchas',qs_12:'Extrae 3 de Cristal',qs_13:'Llega a las Cuevas de Hielo (50m)',qs_14:'Ten 6 defensas',qs_15:'Recibe a los 3 aldeanos',qs_16:'Alcanza Comodidad 5',qs_17:'Derrota al Titán',
+ qs_18:'Llega a las Profundidades de Magma (74m)',qs_19:'Derrota a la Reina Excavadora',qs_20:'Sobrevive 10 noches',nt_mira_ci:'Cambiar Cobre → Hierro',nd_mira_ci:'12 de Cobre por 3 de Hierro',
+ nt_mira_ix:'Cambiar Hierro → Cristal',nd_mira_ix:'8 de Hierro por 2 de Cristal',nt_mira_relic:'Especial del día: ventaja misteriosa',nd_mira_relic:'Una ventaja al azar. Una vez al día.',nt_brann_fix:'Reparar todas las defensas',
+ nd_brann_fix:'Gratis, una vez al día',nt_brann_core:'Reforzar el Núcleo',nd_brann_core:'+60 de vida máxima del Núcleo',nt_brann_brick:'Comprar bloques',nd_brann_brick:'+20 bloques',nt_pip_basket:'Cesta diaria',
+ nd_pip_basket:'+6 de Cobre, +2 de Hierro. Gratis una vez al día',nt_pip_snack:'Bocadillo de hongo brillante',nd_pip_snack:'Cura toda tu vida. Gratis una vez al día',vr_mira:'Comerciante',
+ vl_mira_0:'Mineral fresco, precios justos. Casi siempre justos.',vl_mira_1:'Dicen que los Excavadores odian las púas. ¿O eran los faroles?',vl_mira_2:'¡Comercia conmigo antes de que anochezca!',vr_brann:'Herrero',
+ vl_brann_0:'Un muro fuerte es un muro feliz.',vl_brann_1:'Tráeme Hierro y haré ese Núcleo más fuerte.',vl_brann_2:'El martillo está caliente. ¿Qué hay que arreglar?',vr_pip:'Jardinero',
+ vl_pip_0:'Los hongos brillan más cuando estás a salvo.',vl_pip_1:'Planté algo junto al Núcleo. ¡No lo pises!',vl_pip_2:'¿Tienes hambre? Siempre llevo bocadillos.',
+ tu_0:'Apunta a la <b class="cu">roca naranja</b> brillante, luego <b class="tq">haz clic y MANTÉN</b> para cavar. ¿Muy lejos? Acércate con <kbd>A</kbd> / <kbd>D</kbd>. Reúne 4 de Cobre.',
+ tu_1:'Pulsa <kbd>B</kbd> para abrir la Tienda, luego haz clic en <b class="tq">CONSTRUIR</b> en la Torreta de Energía.',tu_2:'Haz clic en el <b class="tq">punto brillante</b> junto al Núcleo para colocar tu torreta.',
+ tu_3:'Construye un <b class="tq">muro</b> para que los monstruos no caminen directo al Núcleo. Pulsa <kbd>3</kbd> para tomar Bloques, luego haz <kbd>CLIC IZQUIERDO</kbd> en los 3 cuadros brillantes.',
+ tu_4:'¡Todo listo! Pulsa <kbd>N</kbd> para empezar la noche, o espera al temporizador.',tu_5:'¡Los monstruos atacan el <b class="tq">Núcleo</b>! Pulsa <kbd>1</kbd> y haz <kbd>CLIC IZQUIERDO</kbd> para dispararles.',
+ tp_1:'Cava de día, compra cosas en la Tienda <kbd>B</kbd> y protege el Núcleo de noche. Pulsa <kbd>N</kbd> para empezar la noche antes.',
+ tp_2:'Esta noche los <b class="cu">Excavadores</b> suben desde abajo y corren por <b class="tq">tus túneles</b>. Protege las entradas de los túneles con torretas, <b class="tq">Trampas de Púas</b> y muros.',
+ tp_3:'Cava más profundo para encontrar <b class="ir">Hierro</b> y <b class="cu">cofres</b> brillantes. En el aire, mantén <kbd>ESPACIO</kbd> para volver a subir con tu jetpack.',
+ tp_4:'Monstruos nuevos esta noche: los <b class="co">Escupidores</b> disparan a tus torretas y los <b class="co">Bombarderos</b> revientan muros. ¡Dispara a los Bombarderos antes de que se acerquen!',
+ tp_5:'Esta noche viene un jefe: el <b class="co">Titán</b>. Mejora tus torretas y repara el Núcleo en la Tienda.',
+ tp_6:'El <b class="ir">Cristal</b> brilla en las <b class="ir">Cuevas de Hielo</b>, a 50m de profundidad. Más abajo están las <b class="co">Profundidades de Magma</b>: cuidado con la lava.',
+ tp_7:'La <b class="cu">Reina Excavadora</b> viene esta noche. Derrótala rápido: no deja de llamar a más Excavadores.',
+ tp_8:'Apunta a cualquier torreta: <kbd>E</kbd> para mejorar, <kbd>X</kbd> para vender. Pulsa <kbd>M</kbd> para abrir el mapa.',tp_10:'¡Última noche! Derrota al <b class="vi">Coloso de la Grieta</b> para ganar.',
+ jd_surface:'Superficie',jd_caves:'Cuevas',jd_frost:'Cuevas de Hielo',jd_magma:'Profundidades de Magma',jd_chests:'Cofres {n} / {m}',jd_vil:'Aldeanos {n} / 3',jd_comf:'Comodidad {n}',b_boss_s:'¡Llegó un jefe! Protege el Núcleo',
+ b_final_s:'Llegó el jefe final',day_n:'DÍA {n}',night_n:'NOCHE {n}',tt_lv:'NV {l}',n_t_bolt:'Torreta de Energía',n_t_frost:'Torre de Hielo',n_t_mortar:'Mortero',n_t_flame:'Torreta de Fuego',n_t_tesla:'Bobina Tesla',
+ n_t_spike:'Trampa de Púas',n_t_mine:'Mina de Proximidad',n_w_blaster:'Bláster',n_w_scatter:'Escopeta',n_w_arc:'Rifle de Arco',n_w_rail:'Cañón de Riel',n_w_rocket:'Lanzacohetes',n_p_rapid:'Sobremarcha',n_p_power:'Plasma Ardiente',
+ n_p_crit:'Tiro de Suerte',n_p_chill:'Congelación',n_p_leech:'Balas Vampiro',n_p_tdmg:'Ajuste de Torretas',n_p_trate:'Servomotores',n_p_thorns:'Espinas del Núcleo',n_p_regen:'Nanobots del Núcleo',n_p_walls:'Ladrillos Reforzados',
+ n_p_miner:'Buscador',n_p_drill:'Punta de Diamante',n_p_jet:'Postquemador',n_p_volatile:'Penumbra Volátil',n_p_salvage:'Chatarrero',n_p_supply:'Suministros',n_e_crawler:'Reptador',n_e_brute:'Bruto',n_e_flyer:'Sombra',
+ n_e_spitter:'Escupidor',n_e_bomber:'Bombardero',n_e_titan:'Titán',n_e_colossus:'Coloso de la Grieta',n_e_burrower:'Excavador',n_e_queen:'Reina Excavadora',n_c_miner:'Minero',n_c_engineer:'Ingeniero',n_c_gunner:'Artillero',
+ n_c_scout:'Explorador',n_u_blaster:'Poder de Armas',n_u_pick:'Pico Rápido',n_u_jet:'Combustible de Jetpack',n_u_vit:'Más Vida',n_u_walls:'Muros Fuertes',n_u_plate:'Armadura del Núcleo',n_u_repair:'Reparar Núcleo',
+ n_d_fire:'Fogata',n_d_lamp:'Camino de Faroles',n_d_garden:'Jardín de Flores',n_d_farm:'Granja de Hongos',n_d_pet:'Zorro Luminoso',n_m_kit:'Kit Inicial',n_m_bricks:'Bloques Extra',n_m_core:'Núcleo Más Fuerte',
+ n_m_luck:'Pico de la Suerte',n_m_reroll:'Opciones Extra',n_f_m1:'Fácil',n_f_0:'Normal',n_f_1:'Profundidad 1',n_f_2:'Profundidad 2',n_f_3:'Profundidad 3',n_f_4:'Profundidad 4',n_f_5:'Profundidad 5',n_a_night1:'Primera Luz',
+ n_a_night5:'A Medio Camino',n_a_win:'Grieta Sellada',n_a_win3:'Aún Más Profundo',n_a_win5:'Caminante del Abismo',n_a_titan:'Matatitanes',n_a_queen:'Regicidio',n_a_colossus:'Coloso Derribado',n_a_k100:'Centurión',
+ n_a_k1000:'Exterminador',n_a_bur50:'Control de Plagas',n_a_chest:'Cazatesoros',n_a_chest8:'Acaparador',n_a_relic:'Portador de Reliquias',n_a_crystal:'Brillante',n_a_deep:'Buzo de Magma',n_a_lava:'Pies Calientes',
+ n_a_t10:'Fortaleza',n_a_rail:'Arma Grande',n_a_chars:'Equipo Completo',n_a_endless15:'Búho Nocturno'
+},zh:{
+ m_tag:'挖掘 · 建造 · 防守',m_tagline:'白天挖矿，夜晚防守。撑过 10 个夜晚即可获胜。',m_how:'玩法说明',m_tut:'新手教程',m_start:'开始游戏',m_new:'新游戏',m_cont:'继续 · 第 {n} 天',
+ m_how1:'<h4>白天</h4>挖掘<b style="color:var(--copper)">铜</b>、<b style="color:var(--iron)">铁</b>和<b style="color:var(--crystal)">水晶</b>。挖得越深，收获越多。用喷气背包飞回地面。',m_how2:'<h4>商店</h4>建造炮塔，购买武器和升级。每天早上可以从 3 个增益中选 1 个。',
+ m_how3:'<h4>夜晚</h4>怪物会从两边进攻核心。和你的炮塔一起战斗。第 5 夜和第 10 夜会出现首领。',m_foot:'v1.1 · 键盘鼠标或手柄 · 按回车键开始',m_best:'最佳纪录 · 撑过 {n} 个夜晚',m_won:' · 已通关',h_core:'核心',h_you:'玩家',h_map:'地图',h_down:'{s}秒后复活',h_boost:'飞行中',h_rech:'充能中',h_hold:'按住跳跃',
+ h_surface:'地面',h_depth:'深度 {n}米',ph_paused:'教程期间计时暂停',ph_until:'{s}秒后入夜',ph_tonight:'今晚 · ',ph_n:'按 N 立即开始夜晚（+{n} 铜）',ph_endless:' · 无尽',ph_final:' · 最终夜',ph_left:'还剩 {n} 只怪物',ph_hold:'保护核心！',b_day1a:'按照屏幕下方的步骤操作',
+ b_day1b:'挖矿，建造炮塔，为夜晚做好准备。',b_night:'{n} 只怪物正从两边袭来',b_dawn:'获得 {p} · +{r} 铜 · 炮塔已修复',b_cont:'游戏已读取 · 为夜晚做好准备',t_night_r:'10秒后入夜 · 按 R 返回核心',t_night:'10秒后入夜 · 做好准备',t_noblocks:'方块用完了 · 挖泥土或石头可以获得更多',t_down:'你被击倒了 · 5秒后在核心复活',
+ t_core:'核心正遭受攻击！按 R 返回',t_cell:'请放在坚实地面上的空位',t_skip:'已跳过教程',t_buried:'太远或被挡住了——先挖掉你身边的泥土。',q_step:'步骤 {n} / {t}',q_skip:'跳过教程',q_tip:'提示',q_hide:'隐藏',nice:'不错！',t_nofull:'这里无法全屏。请按 F11。',t_burrow:'掘地虫正在挖向核心！它们会沿着你的隧道快速奔跑。',
+ b_queen:'掘地女王',b_queen_s:'一只巨型怪物正在挖向核心',b_queen_k:'女王已被击败',relic:'获得增益',t_chest:'宝箱已打开！',t_lava:'岩浆！远离发光的池子。',m_lab:'裂隙实验室',m_set:'设置',q_h:'任务',q_done:'任务完成：{t} · {r}',q_all:'所有任务已完成！',j_title:'日志',j_sub:'你的任务、遇到过的怪物和发现的地点。',
+ j_q:'任务',j_b:'怪物',j_d:'发现',j_def:'已击败：{n}',j_unk:'尚未遇到',j_found:'已发现',j_nf:'尚未发现',c_f:'与村民交谈',c_j:'日志',s_vil:'村庄',comf:'舒适度 {n} · 挖掘速度 +{p}%',v_need:'需要 {n}',v_built:'已建造',t_arrive:'{r} {n} 搬进了你的村庄！靠近后按 F 交谈。',
+ t_farm:'蘑菇农场：+{n} 铜',talk:'F · 交谈',sv_done:'今日已用',sv_go:'领取',sv_buy:'购买',md_tag:'新游戏',md_title:'选择模式',md_rec:'推荐',md_c:'休闲',md_c1:'没有计时——准备好了再开始夜晚',md_c2:'世界永远不会丢失。核心只是休息一下再恢复',md_c3:'有村庄、任务和更轻松的夜晚',md_h:'挑战',
+ md_h1:'每天都有计时，夜晚越来越难',md_h2:'核心被摧毁，游戏就结束',md_h3:'适合想要真正挑战的玩家',ph_ready:'不用着急——准备好了再开始夜晚',nb:'开始夜晚 · N',b_dorm:'核心已关闭',b_dorm_s:'怪物抢走了 {c} 铜和 {i} 铁',t_dorm:'核心以一半生命恢复。你失去了 {c} 铜和 {i} 铁。',g_smart:'智能工具',g_auto:'自动射击',g_title:'设置',
+ g_sub:'声音、画面、操作和手柄。',g_audio:'声音',g_master:'主音量',g_music:'音乐',g_sfx:'音效',g_disp:'选项',g_full:'全屏',g_shake:'屏幕震动',g_map:'小地图',g_lang:'语言',g_ctrl:'键盘操作',g_reset:'恢复默认',g_pad:'手柄',g_padon:'已连接：{n}',g_padoff:'未检测到手柄。请连接后按任意键。',
+ g_press:'请按一个键…',t_pad:'手柄已连接',act_left:'向左移动',act_right:'向右移动',act_jump:'跳跃 / 喷气背包',act_shop:'打开商店',act_night:'开始夜晚',act_swap:'切换武器',act_recall:'返回核心',act_map:'地图',act_help:'帮助',act_up:'升级炮塔',act_sell:'出售炮塔',act_talk:'与村民交谈',
+ act_journal:'日志',pad_move:'移动',pad_aim:'瞄准',pad_use:'使用工具 / 射击',pad_mine:'挖掘',pad_tool:'切换工具',pad_pause:'暂停',l_title:'裂隙实验室',l_sub:'用裂隙碎片永久解锁新内容。每局游戏结束后都会获得碎片。',l_shards:'碎片',l_char:'角色',l_diff:'难度',l_perm:'永久升级',l_ach:'成就',
+ l_sel:'已选择',l_own:'已解锁',l_pick:'选择',l_unlock:'解锁',l_buy:'升级',l_locked:'未解锁',l_lockd:'在上一个难度获胜后解锁。',o_shards:'+{n} 裂隙碎片',p_reroll:'换一批（剩余 {n} 次）',a_unl:'成就解锁',mk_rmb:'在这里点击并按住',mk_b:'按 B',mk_click:'点击这里',mk_blocks:'在这里建一堵墙',
+ mk_p3:'按 3 选择方块',mk_aside:'请让开',mk_walk:'走近一点',mk_n:'准备好后按 N',mk_core:'保护核心',s_sub:'用挖到的资源购买炮塔、武器和升级。',s_def:'防御 <span class="h3n">· 将鼠标指向已放置的炮塔：E 升级，X 出售</span>',s_arm:'武器 <span class="h3n">· 按 Q 切换武器</span>',s_up:'升级',
+ p_tag:'早晨 · 第 {n} 夜已通过',p_title:'选择一个增益',p_sub:'选择 1 个奖励，本局游戏内一直有效。',p_foot:'点击卡片，或按 1、2、3',p_new:'新增益',p_owned:'已有 {n} 个 · 效果叠加',x_paused:'已暂停',x_resume:'继续',x_new:'新游戏',x_sound:'声音：',x_shake:'屏幕震动：',on:'开',off:'关',
+ x_lang:'语言：简体中文',o_tag:'游戏结束',o_title:'核心被摧毁了',o_sub0:'核心在第一夜就被摧毁了。下次记得在天黑前建一座炮塔。',o_sub:'你撑过了 {n} 个夜晚。再试一次！',st_n:'撑过的夜晚',st_k:'击败的怪物',st_m:'挖掉的方块',st_b:'最佳纪录',st_t:'剩余炮塔',st_p:'增益',w_tag:'胜利',w_title:'核心安全了',
+ w_sub:'你撑过了 10 个夜晚，并击败了巨像。',w_endless:'继续游玩 · 无尽模式',i_tag:'指南',i_title:'玩法说明',i_goal:'保护发光的<b>核心</b>，在怪物的进攻下撑过 <b>10 个夜晚</b>。',i_c1h:'1 · 白天 — 挖掘',i_c1t:'点击并按住岩石进行挖掘。橙色的岩石是<b class="cu">铜</b>——用来买东西。',i_c2h:'2 · 建造',
+ i_c2t:'按 <kbd>B</kbd> 打开商店。购买一座炮塔，放在核心旁边。',i_c3h:'3 · 夜晚 — 防守',i_c3t:'怪物会从两边进攻。你的武器会<b>自动射击</b>——只要待在核心附近就行。',i_go:'开始教程',i_skip:'跳过教程',i_back:'返回游戏',i_menu:'返回',k_move:'移动',k_jump:'跳跃 · 按住飞行',k_dig:'挖掘',k_shoot:'射击',k_shop:'商店',
+ k_night:'开始夜晚',k_help:'帮助',key_rmb:'鼠标右键',key_lmb:'鼠标左键',key_space:'空格',c_move:'移动',c_jump:'跳跃 · 按住飞行（喷气背包）',c_lmb:'挖掘岩石 · 射击',c_rmb:'放置方块',c_tools:'武器 · 镐 · 方块 · 火把',c_q:'切换武器',c_b:'打开商店',c_r:'返回核心',c_n:'提前开始夜晚',
+ c_ex:'升级 / 出售炮塔',c_m:'显示 / 隐藏地图',c_h:'玩法说明',c_esc:'暂停 / 取消',h_jet:'喷气',h_recalling:'正在返回核心',s_title:'商店',x_close:'ESC · 关闭',r_c:'铜',r_i:'铁',r_x:'水晶',r_b:'方块',tl_w:'武器',tl_p:'镐',tl_b:'方块',tl_t:'火把',tl_s:'商店',sh_built:'已建 ×{n}',
+ sh_build:'建造',sh_buy:'购买',sh_use:'使用',sh_inuse:'使用中',sh_have:'已拥有',sh_up:'升级',sh_max:'满级',sh_full:'已满',sh_lv:'等级 {l} / {m}',sh_comf:'+1 舒适度',sh_need:'还差 {t}',sh_free:'免费',t_place:'点击地面上的空位来放置 · 右键或 Esc 取消',
+ t_wgot:'获得了 {n}！按 Q 切换武器',t_cancel:'已取消 · 材料已退还',t_maxlv:'已经是最高等级',t_needc:'材料不足——需要 {t}',t_upg:'{n} 升到了 {l} 级',t_sold:'已出售 · +{t}',t_wequip:'已切换：{n}',t_wmore:'在商店（B）购买更多武器',t_torch:'火把数量已达上限（80）',t_tdead:'你的 {n} 被摧毁了',
+ b_titan:'泰坦已被击败',b_col:'巨像已被击败',b_col_s:'就差一点 · 消灭剩下的怪物',f_crit:'暴击 {n}',f_early:'+{n} 铜 · 提前开始奖励',tt_stats:'生命 {h}   伤害 {d}   射程 {r}',tt_up:'[{k}] 升级 · {t}',tt_max:'最高等级',tt_sell:'[{k}] 出售 · +{t}',tg_ga:'地面 + 空中',tg_g:'仅地面',
+ tg_fast:'射速快',tg_slow:'减速',tg_area:'范围伤害',tg_far:'远程',tg_close:'近程',tg_burn:'燃烧',tg_chain:'连锁攻击',tg_trap:'陷阱',tg_once:'一次性',tg_pierce:'穿透',tg_push:'击退',tg_start:'初始武器',d_t_bolt:'射速快、便宜又可靠。非常适合作为第一座炮塔。',d_t_frost:'让附近所有怪物减速 55%。',
+ d_t_mortar:'远距离的大爆炸。对付成群的怪物很有效。',d_t_flame:'近距离灼烧怪物。在隧道里特别好用。',d_t_tesla:'闪电最多可以连续击中 4 只怪物。',d_t_spike:'伤害所有从上面走过的怪物。怪物不会攻击它。',d_t_mine:'怪物靠近时爆炸。只能用一次。',d_w_blaster:'你的初始武器。通过「武器强化」升级变得更强。',d_w_scatter:'一次射出 6 发弹丸并击退怪物。近距离威力强。',
+ d_w_arc:'闪电会跳向附近的 3 只怪物。',d_w_rail:'射速慢但威力极大。可以穿透一条线上的 6 只怪物。',d_w_rocket:'会爆炸的火箭。可以攻击地面和飞行怪物。',d_p_rapid:'武器射速提高 20%。',d_p_power:'武器伤害提高 25%。',d_p_crit:'+15% 几率造成双倍伤害。',d_p_chill:'你的射击会让怪物减速 1 秒。',d_p_leech:'每击败一只怪物恢复 3 点生命。',
+ d_p_tdmg:'所有炮塔伤害提高 25%。',d_p_trate:'所有炮塔射速提高 20%。',d_p_thorns:'攻击核心的怪物会受到 12 点伤害。',d_p_regen:'核心每秒恢复 2 点生命。',d_p_walls:'你的墙壁生命 +50%。',d_p_miner:'挖矿时有 35% 几率获得双倍矿石。',d_p_drill:'挖掘速度提高 40%。',d_p_jet:'喷气背包燃料 +50%。',
+ d_p_volatile:'怪物死亡时爆炸，对周围造成 20 点伤害。',d_p_salvage:'每击败一只怪物获得 +1 铜。',d_p_supply:'立即获得 15 铜、6 铁和 2 水晶。',d_u_blaster:'所有武器伤害 +30%，射速更快',d_u_b3:'爆能枪的子弹可以穿透怪物',d_u_b4:'爆能枪一次射出 3 发',d_u_b6:'超载',d_u_max:'已达最高等级。',d_u_pick:'挖掘速度提高 38%。',
+ d_u_jet:'喷气背包燃料 +35%。飞得更久。',d_u_vit:'最大生命 +25，并恢复全部生命。',d_u_walls:'你的墙壁生命 +50%。',d_u_plate:'核心最大生命 +80。',d_u_repair:'立即恢复核心 35% 的生命。',d_c_miner:'各方面都不错。没有弱点。',d_c_engineer:'炮塔价格降低 20%。开局免费获得一座能量炮塔。武器伤害降低 15%。',
+ d_c_gunner:'武器伤害提高 25%。开局自带霰弹枪。挖掘速度降低 15%。',d_c_scout:'移动和挖掘速度提高 20%。喷气背包燃料 +60%。最大生命减少 20。',d_f_m1:'怪物生命减少 30%。核心生命增加 50%。获得的碎片减半。',d_f_0:'标准游戏体验。',d_f_1:'怪物生命增加 20%。',d_f_2:'+ 每晚怪物数量增加 25%。',d_f_3:'+ 白天缩短 20%。',
+ d_f_4:'+ 掘地虫从第 1 夜就出现，数量增加 50%。',d_f_5:'+ 核心初始生命减少 25%。首领生命增加 30%。',d_m_kit:'每级让你开局多 4 个铜。',d_m_bricks:'每级让你开局多 8 个方块。',d_m_core:'每级让核心最大生命 +40。',d_m_luck:'每级让挖矿获得双倍矿石的几率 +8%。',d_m_reroll:'每局游戏多 1 次在早上更换增益选项的机会。',
+ d_a_night1:'撑过你的第一个夜晚。',d_a_night5:'在一局游戏中撑过 5 个夜晚。',d_a_win:'赢得一局游戏。',d_a_win3:'在深度 3 或更高难度获胜。',d_a_win5:'在深度 5 获胜。',d_a_titan:'击败一只泰坦。',d_a_queen:'击败掘地女王。',d_a_colossus:'击败裂隙巨像。',d_a_k100:'在一局游戏中击败 100 只怪物。',
+ d_a_k1000:'累计击败 1,000 只怪物。',d_a_bur50:'累计击败 50 只掘地虫。',d_a_chest:'打开一个宝箱。',d_a_chest8:'在一局游戏中打开 8 个宝箱。',d_a_relic:'在宝箱中找到一个增益。',d_a_crystal:'挖到你的第一块水晶。',d_a_deep:'到达岩浆深渊。',d_a_lava:'踩进岩浆。',d_a_t10:'同时拥有 10 个防御设施。',
+ d_a_rail:'购买轨道炮。',d_a_chars:'解锁所有角色。',d_a_endless15:'在无尽模式中到达第 15 夜。',d_d_fire:'站在核心附近时为你恢复生命。',d_d_lamp:'夜晚村庄周围亮起温暖的灯光。',d_d_garden:'核心旁边开满鲜花，还有蝴蝶。',d_d_farm:'每天早上 +5 铜。',d_d_pet:'一只发光的狐狸会跟着你。它能照亮洞穴，并从更远的地方捡起矿石。',qs_0:'挖 15 个铜',
+ qs_1:'建造 2 个防御设施',qs_2:'撑过第一个夜晚',qs_3:'放置 10 个方块',qs_4:'挖到 20 米深',qs_5:'挖 5 个铁',qs_6:'打开一个宝箱',qs_7:'迎接一位村民',qs_8:'建造篝火（商店 → 村庄）',qs_9:'击败 10 只掘地虫',qs_10:'撑过 3 个夜晚',qs_11:'放置 6 支火把',qs_12:'挖 3 个水晶',qs_13:'到达冰霜洞穴（50米）',
+ qs_14:'拥有 6 个防御设施',qs_15:'迎接全部 3 位村民',qs_16:'舒适度达到 5',qs_17:'击败泰坦',qs_18:'到达岩浆深渊（74米）',qs_19:'击败掘地女王',qs_20:'撑过 10 个夜晚',nt_mira_ci:'兑换：铜 → 铁',nd_mira_ci:'12 铜换 3 铁',nt_mira_ix:'兑换：铁 → 水晶',nd_mira_ix:'8 铁换 2 水晶',
+ nt_mira_relic:'每日特惠：神秘增益',nd_mira_relic:'随机一个增益。每天一次。',nt_brann_fix:'修复所有防御设施',nd_brann_fix:'免费，每天一次',nt_brann_core:'强化核心',nd_brann_core:'核心最大生命 +60',nt_brann_brick:'购买方块',nd_brann_brick:'+20 个方块',nt_pip_basket:'每日礼篮',
+ nd_pip_basket:'+6 铜、+2 铁。每天免费一次',nt_pip_snack:'发光蘑菇小吃',nd_pip_snack:'恢复全部生命。每天免费一次',vr_mira:'商人',vl_mira_0:'新鲜的矿石，公道的价格。大部分时候公道。',vl_mira_1:'听说掘地虫讨厌尖刺。还是讨厌灯笼来着？',vl_mira_2:'天黑前来找我做买卖吧！',vr_brann:'铁匠',vl_brann_0:'结实的墙才是好墙。',
+ vl_brann_1:'给我带些铁来，我会让核心更坚固。',vl_brann_2:'锤子已经烧热了。要修什么？',vr_pip:'园丁',vl_pip_0:'你安全的时候，蘑菇会更亮。',vl_pip_1:'我在核心旁边种了点东西。别踩到！',vl_pip_2:'饿了吗？我总是带着零食。',
+ tu_0:'把鼠标指向发光的<b class="cu">橙色岩石</b>，然后<b class="tq">点击并按住</b>进行挖掘。太远了？用 <kbd>A</kbd> / <kbd>D</kbd> 走近一点。收集 4 个铜。',tu_1:'按 <kbd>B</kbd> 打开商店，然后点击能量炮塔上的<b class="tq">建造</b>。',tu_2:'点击核心旁边的<b class="tq">发光位置</b>来放置炮塔。',
+ tu_3:'建一堵<b class="tq">墙</b>，让怪物不能直接走到核心。按 <kbd>3</kbd> 选择方块，然后用<kbd>鼠标左键</kbd>点击 3 个发光的格子。',tu_4:'准备好了！按 <kbd>N</kbd> 开始夜晚——或者等计时结束。',tu_5:'怪物正在进攻<b class="tq">核心</b>！按 <kbd>1</kbd> 并用<kbd>鼠标左键</kbd>射击它们。',
+ tp_1:'白天挖矿，在商店 <kbd>B</kbd> 买东西，夜晚保护核心。按 <kbd>N</kbd> 可以提前开始夜晚。',tp_2:'今晚<b class="cu">掘地虫</b>会从地下钻出来，沿着<b class="tq">你的隧道</b>奔跑。用炮塔、<b class="tq">尖刺陷阱</b>和墙壁守住隧道口。',
+ tp_3:'挖得更深可以找到<b class="ir">铁</b>和发光的<b class="cu">宝箱</b>。在空中按住<kbd>空格</kbd>，用喷气背包飞回上面。',tp_4:'今晚有新怪物：<b class="co">喷吐者</b>会射击你的炮塔，<b class="co">自爆怪</b>会炸毁墙壁。在自爆怪靠近之前把它们打掉！',tp_5:'今晚有首领来袭：<b class="co">泰坦</b>。在商店升级炮塔并修复核心。',
+ tp_6:'<b class="ir">水晶</b>在地下 50 米的<b class="ir">冰霜洞穴</b>里发光。更深处是<b class="co">岩浆深渊</b>——小心岩浆。',tp_7:'<b class="cu">掘地女王</b>今晚会来。尽快击败她——她会不停召唤更多掘地虫。',tp_8:'把鼠标指向任意炮塔：<kbd>E</kbd> 升级，<kbd>X</kbd> 出售。按 <kbd>M</kbd> 打开地图。',
+ tp_10:'最后一夜！击败<b class="vi">裂隙巨像</b>即可获胜。',jd_surface:'地面',jd_caves:'洞穴',jd_frost:'冰霜洞穴',jd_magma:'岩浆深渊',jd_chests:'宝箱 {n} / {m}',jd_vil:'村民 {n} / 3',jd_comf:'舒适度 {n}',b_boss_s:'首领来了！保护核心',b_final_s:'最终首领来了',day_n:'第 {n} 天',
+ night_n:'第 {n} 夜',tt_lv:'等级 {l}',n_t_bolt:'能量炮塔',n_t_frost:'冰霜塔',n_t_mortar:'迫击炮',n_t_flame:'火焰炮塔',n_t_tesla:'电弧塔',n_t_spike:'尖刺陷阱',n_t_mine:'感应地雷',n_w_blaster:'爆能枪',n_w_scatter:'霰弹枪',n_w_arc:'电弧步枪',n_w_rail:'轨道炮',
+ n_w_rocket:'火箭筒',n_p_rapid:'超频',n_p_power:'高温等离子',n_p_crit:'幸运一击',n_p_chill:'冰冻弹',n_p_leech:'吸血弹',n_p_tdmg:'炮塔调校',n_p_trate:'伺服电机',n_p_thorns:'核心尖刺',n_p_regen:'核心纳米机',n_p_walls:'强化砖块',n_p_miner:'勘探者',n_p_drill:'钻石钻头',
+ n_p_jet:'加力燃烧',n_p_volatile:'不稳定暗影',n_p_salvage:'拾荒者',n_p_supply:'补给空投',n_e_crawler:'爬行者',n_e_brute:'蛮兽',n_e_flyer:'暗影',n_e_spitter:'喷吐者',n_e_bomber:'自爆怪',n_e_titan:'泰坦',n_e_colossus:'裂隙巨像',n_e_burrower:'掘地虫',n_e_queen:'掘地女王',
+ n_c_miner:'矿工',n_c_engineer:'工程师',n_c_gunner:'枪手',n_c_scout:'侦察兵',n_u_blaster:'武器强化',n_u_pick:'快速镐',n_u_jet:'喷气燃料',n_u_vit:'更多生命',n_u_walls:'坚固墙壁',n_u_plate:'核心护甲',n_u_repair:'修复核心',n_d_fire:'篝火',n_d_lamp:'灯笼小路',n_d_garden:'花园',
+ n_d_farm:'蘑菇农场',n_d_pet:'光狐',n_m_kit:'新手礼包',n_m_bricks:'额外方块',n_m_core:'更强核心',n_m_luck:'幸运镐',n_m_reroll:'额外选择',n_f_m1:'简单',n_f_0:'普通',n_f_1:'深度 1',n_f_2:'深度 2',n_f_3:'深度 3',n_f_4:'深度 4',n_f_5:'深度 5',n_a_night1:'第一缕光',
+ n_a_night5:'半程',n_a_win:'裂隙封印',n_a_win3:'更深一层',n_a_win5:'深渊行者',n_a_titan:'泰坦杀手',n_a_queen:'弑君者',n_a_colossus:'巨像倒下',n_a_k100:'百夫长',n_a_k1000:'灭绝者',n_a_bur50:'害虫防治',n_a_chest:'寻宝者',n_a_chest8:'囤积者',n_a_relic:'圣物持有者',
+ n_a_crystal:'闪闪发光',n_a_deep:'岩浆潜水员',n_a_lava:'烫脚',n_a_t10:'堡垒',n_a_rail:'大家伙',n_a_chars:'全员集结',n_a_endless15:'夜猫子'
 }};
-let LANG=SET.lang||((navigator.language||'').toLowerCase().indexOf('id')===0?'id':'en');
+// Languages: [code, own name, short label, html lang]. To add one: add a row here and a table with the same keys in L.
+const LANGS=[['en','English','EN','en'],['id','Bahasa Indonesia','ID','id'],['es','Español','ES','es'],['zh','简体中文','中文','zh-CN']];
+let LANG=LANGS.some(l=>l[0]===SET.lang)?SET.lang:'en';
 function T(k){const v=(L[LANG]||{})[k];return v!==undefined?v:(L.en[k]!==undefined?L.en[k]:k)}
 const rn=k=>T('r_'+k);
+function NM(k,fb){const v=(L[LANG]||{})[k];return v!==undefined?v:fb}
+const tName=k=>NM('n_t_'+k,TDEF[k].name),wName=k=>NM('n_w_'+k,WDEF[k].name),eName=k=>NM('n_e_'+k,EDEF[k].name),pName=p=>NM('n_p_'+p.id,p.n),cName=c=>NM('n_c_'+c.id,c.n),fKey=d=>d.id<0?'m1':String(d.id);
+function nextLang(){const i=LANGS.findIndex(l=>l[0]===LANG);return LANGS[(i+1)%LANGS.length][0]}
+function upDesc(u,l){if(u.max<99&&l>=u.max)return T('d_u_max');let t=T('d_u_'+u.id);if(u.id==='blaster'){const x=l+1===3?'b3':l+1===4?'b4':l+1===6?'b6':'';if(x)t+=' · '+T('d_u_'+x)}return t}
 function F(k,o){let s=T(k);for(const x in o)s=s.split('{'+x+'}').join(String(o[x]));return s}
-const PERK_ID={rapid:'Senjata menembak 20% lebih cepat.',power:'Damage senjata +25%.',crit:'+15% peluang damage 2x lipat.',chill:'Tembakanmu memperlambat monster selama 1 detik.',leech:'Pulih 3 HP setiap mengalahkan monster.',tdmg:'Damage semua turret +25%.',trate:'Semua turret menembak 20% lebih cepat.',thorns:'Monster yang memukul Core kena 12 damage.',regen:'Core pulih 2 HP setiap detik.',walls:'Tembokmu +50% lebih kuat.',miner:'35% peluang dapat 2x lipat saat menggali.',drill:'Menggali 40% lebih cepat.',jet:'+50% bahan bakar jetpack.',volatile:'Monster meledak saat mati, 20 damage ke sekitarnya.',salvage:'Setiap monster yang kalah memberi +1 Tembaga.',supply:'Langsung dapat 15 Tembaga, 6 Besi dan 2 Kristal.'};
 const PERK_IC={rapid:'blaster',power:'rocket',crit:'rail',chill:'frost',leech:'vit',tdmg:'bolt',trate:'tesla',thorns:'spike',regen:'repair',walls:'walls',miner:'pick',drill:'pick',jet:'jet',volatile:'mine',salvage:'chest',supply:'chest'};
-const UPS_ID={blaster:l=>l>=6?'Level maksimal.':'+30% damage dan tembakan lebih cepat untuk semua senjata'+(l+1===3?' · Tembakan Blaster menembus monster':l+1===4?' · Blaster menembak 3 peluru sekaligus':l+1===6?' · OVERCHARGE':''),pick:l=>l>=5?'Level maksimal.':'Menggali 38% lebih cepat.',jet:l=>l>=4?'Level maksimal.':'+35% bahan bakar jetpack. Terbang lebih lama.',vit:l=>l>=5?'Level maksimal.':'+25 HP maksimal dan HP langsung penuh.',walls:l=>l>=3?'Level maksimal.':'Tembokmu +50% lebih kuat.',plate:l=>l>=6?'Level maksimal.':'+80 HP maksimal untuk Core.',repair:()=>'Pulihkan 35% HP Core sekarang juga.'};
-const UPS_NI={blaster:'Kekuatan Senjata',pick:'Pickaxe Cepat',jet:'Bahan Bakar Jetpack',vit:'Tambah HP',walls:'Tembok Kuat',plate:'Pelindung Core',repair:'Perbaiki Core'};
 
 function saveSet(){try{localStorage.setItem('deephold_set',JSON.stringify(SET))}catch(e){}applyVol();$('sndBtn').textContent=T('x_sound')+(SET.snd?T('on'):T('off'));$('shkBtn').textContent=T('x_shake')+(SET.shake?T('on'):T('off'));$('langBtn2').textContent=T('x_lang')}
 let AC=null,MG=null,SG=null,MUS=null,MUSF=null,NB=null;const lastS={};
@@ -987,7 +1243,7 @@ const cam={x:0,y:0};const keys={};const mouse={x:0,y:0,l:false,r:false};
 const STARS=Array.from({length:160},()=>({x:Math.random()*2400,y:Math.random()*560,s:Math.random()<.15?2:1,tw:Math.random()*6}));
 function waveFor(n){const w={crawler:5+n*3,brute:n>=2?Math.floor(n*.9):0,flyer:n>=3?Math.floor(n*1.1):0,spitter:n>=3?Math.floor((n-1)*.7):0,bomber:n>=4?Math.floor((n-2)*.8):0,burrower:n>=2?Math.round(n*.75):0,titan:0,colossus:0,queen:0};
  if(n%10===0)w.colossus=1;else if(n%5===0)w.titan=1;else if(n%10===7)w.queen=1;return w}
-function waveTxt(w){return Object.keys(w).filter(k=>w[k]>0).map(k=>(EDEF[k].boss?EDEF[k].name.toUpperCase():w[k]+' '+EDEF[k].name+(w[k]>1&&LANG!=='id'?'s':''))).join(' · ')}
+function waveTxt(w){return Object.keys(w).filter(k=>w[k]>0).map(k=>(EDEF[k].boss?eName(k).toUpperCase():eName(k)+' ×'+w[k])).join(' · ')}
 
 function newRun(){
  gen();
@@ -1045,28 +1301,29 @@ function bestRun(){try{return +(localStorage.getItem('deephold_best')||0)}catch(
 function refreshMenu(){const b=bestRun();let won=false;try{won=localStorage.getItem('deephold_won')==='1'}catch(e){}
  $('bestTxt').textContent=b>0?F('m_best',{n:b})+(won?T('m_won'):''):'';
  $('labBtn').innerHTML=T('m_lab')+`<span class="shb"><img class="pix" src="${ICON.shard}" alt="">${META.shards}</span>`;
- {const c=CHARS.find(x=>x.id===META.sel.char)||CHARS[0],dd=DIFFS.find(x=>x.id===(META.sel.diff|0))||DIFFS[1];$('runLine').innerHTML=`<b>${T(META.sel.mode==='challenge'?'md_h':'md_c')}</b> · <b>${c.n}</b> · <b>${LANG==='id'&&dd.ni?dd.ni:dd.n}</b>`}
+ {const c=CHARS.find(x=>x.id===META.sel.char)||CHARS[0],dd=DIFFS.find(x=>x.id===(META.sel.diff|0))||DIFFS[1];$('runLine').innerHTML=`<b>${T(META.sel.mode==='challenge'?'md_h':'md_c')}</b> · <b>${cName(c)}</b> · <b>${NM('n_f_'+fKey(dd),dd.n)}</b>`}
  const d=readSave();$('contBtn').classList.toggle('hidden',!d);if(d){$('contBtn').textContent=F('m_cont',{n:d.S.day});$('startBtn').classList.remove('primary');$('startBtn').textContent=T('m_new')}else{$('startBtn').classList.add('primary');$('startBtn').textContent=T('m_start')}}
 function openModes(){$('mdIcC').src=ICON.fire||ICON.vit;$('mdIcH').src=ICON.enemy;setMode('modes')}
 $('mdCozy').onclick=()=>{META.sel.mode='cozy';saveMeta();start()};$('mdChal').onclick=()=>{META.sel.mode='challenge';saveMeta();start()};$('mdBack').onclick=()=>setMode('menu');
 $('nightBtn').onclick=()=>{if(mode==='play'&&S.phase==='day')startNight(true)};
-function start(){clearSave();newRun();sfx('buy');if(S.tut>=0)openIntro(false);else{setMode('play');banner(T('day')+' 1',T('b_day1b'),'teal');showTip(1)}}
+function start(){clearSave();newRun();sfx('buy');if(S.tut>=0)openIntro(false);else{setMode('play');banner(F('day_n',{n:1}),T('b_day1b'),'teal');showTip(1)}}
 let introHelp=false;
 function openIntro(help){introHelp=help;$('introGo').textContent=help==='menu'?T('i_menu'):help?T('i_back'):T('i_go');$('introSkip').textContent=T('i_skip');$('introSkip').classList.toggle('hidden',help);setMode('intro')}
-function introGo(){if(introHelp==='menu'){setMode('menu');return}setMode('play');if(!introHelp)banner(T('day')+' 1',T('b_day1a'),'teal')}
+function introGo(){if(introHelp==='menu'){setMode('menu');return}setMode('play');if(!introHelp)banner(F('day_n',{n:1}),T('b_day1a'),'teal')}
 function openHelp(){if(mode==='play')openIntro(true)}
-function cont(){if(load()){S.tut=-1;setMode('play');sfx('buy');banner(T('day')+' '+S.day,T('b_cont'),'teal')}}
+function cont(){if(load()){S.tut=-1;setMode('play');sfx('buy');banner(F('day_n',{n:S.day}),T('b_cont'),'teal')}}
 $('startBtn').onclick=openModes;$('contBtn').onclick=cont;$('againBtn').onclick=()=>{refreshMenu();start()};$('restartBtn').onclick=start;$('winNewBtn').onclick=start;
 $('resumeBtn').onclick=()=>setMode('play');
 $('howBtn').onclick=()=>openIntro('menu');
 $('tutBtn').onclick=()=>{try{localStorage.removeItem('deephold_tut')}catch(e){}start()};
 $('introGo').onclick=introGo;$('miA').src=ICON.pick;$('miB').src=ICON.bolt;$('miC').src=ICON.enemy;
-$('introSkip').onclick=()=>{S.tut=-1;setTutDone();setMode('play');banner(T('day')+' 1',T('b_day1b'),'teal');showTip(1)};
+$('introSkip').onclick=()=>{S.tut=-1;setTutDone();setMode('play');banner(F('day_n',{n:1}),T('b_day1b'),'teal');showTip(1)};
 $('helpChip').addEventListener('click',()=>openHelp());
+$('langSw').innerHTML=LANGS.map(l=>`<button data-lang="${l[0]}" title="${l[1]}">${l[2]}</button>`).join('');
 $('langSw').addEventListener('click',e=>{const b=e.target.closest('[data-lang]');if(b)setLang(b.dataset.lang)});
-$('langBtn2').onclick=()=>setLang(LANG==='en'?'id':'en');
+$('langBtn2').onclick=()=>setLang(nextLang());
 const CTRL=()=>[[kn(KB.left)+' / '+kn(KB.right),'c_move'],[kn(KB.jump)+' / '+T('key_space'),'c_jump'],[T('key_lmb'),'c_lmb'],[T('key_rmb'),'c_rmb'],['1 – 4','c_tools'],[kn(KB.swap),'c_q'],[kn(KB.shop),'c_b'],[kn(KB.recall),'c_r'],[kn(KB.night),'c_n'],[kn(KB.up)+' / '+kn(KB.sell),'c_ex'],[kn(KB.talk),'c_f'],[kn(KB.journal),'c_j'],[kn(KB.map),'c_m'],[kn(KB.help),'c_h'],['ESC','c_esc']];
-function applyLang(){document.documentElement.lang=LANG;document.querySelectorAll('[data-i18n]').forEach(el=>{el.innerHTML=T(el.dataset.i18n)});
+function applyLang(){document.documentElement.lang=(LANGS.find(l=>l[0]===LANG)||LANGS[0])[3];document.querySelectorAll('[data-i18n]').forEach(el=>{el.innerHTML=T(el.dataset.i18n)});
  const cg=document.querySelector('#pause .ctrl');if(cg)cg.innerHTML=CTRL().map(c=>`<div><kbd>${c[0]}</kbd>${T(c[1])}</div>`).join('');
  $('ikeys').innerHTML=[['A / D','k_move'],[T('key_space'),'k_jump'],['B','k_shop'],['N','k_night'],['H','k_help']].map(c=>`<span><kbd>${c[0]}</kbd> ${T(c[1])}</span>`).join('');
  document.querySelectorAll('#langSw [data-lang]').forEach(b=>b.classList.toggle('on',b.dataset.lang===LANG));
@@ -1080,27 +1337,24 @@ $('endlessBtn').onclick=()=>{S.endless=true;openPerks(FINAL_NIGHT)};
 
 /* ----- village ----- */
 const VIL={
- mira:{n:'Mira',role:{en:'Merchant',id:'Pedagang'},roof:'#c2457a',dx:-17,pal:{'#8f7bff':'#e86aa0','#6d59e0':'#b8457a','#b8aaff':'#ffc2dc','#3ef0c3':'#ffd36a','#d8fff4':'#fff3c8'},cond:()=>S.cMined>=40||S.day>=3,
-  lines:{en:['Fresh ore, fair prices. Mostly fair.','I heard Burrowers hate spikes. Or was it lanterns?','Trade with me before nightfall, dear!'],id:['Barang bagus, harga pas. Biasanya pas.','Katanya Burrower benci duri. Atau lentera, ya?','Berdagang denganku sebelum malam, ya!']}},
- brann:{n:'Brann',role:{en:'Smith',id:'Pandai Besi'},roof:'#c8701c',dx:17,pal:{'#8f7bff':'#d4682f','#6d59e0':'#8a3f1f','#b8aaff':'#ffb487','#3ef0c3':'#c9d3ff','#d8fff4':'#ffffff'},cond:()=>turrets.length>=3||S.day>=4,
-  lines:{en:['A strong wall is a happy wall.','Bring me Iron and I will make that Core stronger.','Hammer is warm. What needs fixing?'],id:['Tembok kuat, hati tenang.','Bawakan Besi, akan kubuat Core itu makin kuat.','Palu sudah panas. Apa yang perlu diperbaiki?']}},
- pip:{n:'Pip',role:{en:'Gardener',id:'Tukang Kebun'},roof:'#3f9a4a',dx:-25,pal:{'#8f7bff':'#5fbf5a','#6d59e0':'#3f8a3a','#b8aaff':'#c8f5b0','#3ef0c3':'#ffd08a','#d8fff4':'#f4ffe8'},cond:()=>(S.chestsOpened||0)>=1||S.day>=5,
-  lines:{en:['The mushrooms glow brighter when you are safe.','I planted something by the Core. Do not step on it!','Hungry? I always carry snacks.'],id:['Jamur menyala lebih terang saat kamu aman.','Aku menanam sesuatu dekat Core. Jangan diinjak!','Lapar? Aku selalu bawa camilan.']}}};
+ mira:{n:'Mira',roof:'#c2457a',dx:-17,pal:{'#8f7bff':'#e86aa0','#6d59e0':'#b8457a','#b8aaff':'#ffc2dc','#3ef0c3':'#ffd36a','#d8fff4':'#fff3c8'},cond:()=>S.cMined>=40||S.day>=3},
+ brann:{n:'Brann',roof:'#c8701c',dx:17,pal:{'#8f7bff':'#d4682f','#6d59e0':'#8a3f1f','#b8aaff':'#ffb487','#3ef0c3':'#c9d3ff','#d8fff4':'#ffffff'},cond:()=>turrets.length>=3||S.day>=4},
+ pip:{n:'Pip',roof:'#3f9a4a',dx:-25,pal:{'#8f7bff':'#5fbf5a','#6d59e0':'#3f8a3a','#b8aaff':'#c8f5b0','#3ef0c3':'#ffd08a','#d8fff4':'#f4ffe8'},cond:()=>(S.chestsOpened||0)>=1||S.day>=5}};
 const NSV={
- mira:[{id:'ci',t:{en:'Trade Copper → Iron',id:'Tukar Tembaga → Besi'},d:{en:'12 Copper for 3 Iron',id:'12 Tembaga jadi 3 Besi'},cost:()=>({c:12}),go:()=>{S.ore.i+=3;pulseChip('i')}},
-  {id:'ix',t:{en:'Trade Iron → Crystal',id:'Tukar Besi → Kristal'},d:{en:'8 Iron for 2 Crystal',id:'8 Besi jadi 2 Kristal'},cost:()=>({i:8}),go:()=>{S.ore.x+=2;pulseChip('x')}},
-  {id:'relic',daily:true,t:{en:'Daily special: mystery perk',id:'Spesial harian: bonus misteri'},d:{en:'A random perk. Once per day.',id:'Bonus acak. Sekali sehari.'},cost:()=>({c:30,i:10}),go:()=>{const pool=PERKS.filter(p=>(S.perks[p.id]||0)<p.max);if(!pool.length)return;const p=pool[(Math.random()*pool.length)|0];p.a();S.perks[p.id]=(S.perks[p.id]||0)+1;banner(T('relic')+' · '+p.n,LANG==='id'&&PERK_ID[p.id]?PERK_ID[p.id]:p.d,'teal')}}],
- brann:[{id:'fix',daily:true,t:{en:'Repair all defenses',id:'Perbaiki semua pertahanan'},d:{en:'Free, once per day',id:'Gratis, sekali sehari'},cost:()=>({}),go:()=>{for(const t of turrets){t.hp=tStat(t).maxHp}toast('✓')}},
-  {id:'core',t:{en:'Reinforce the Core',id:'Perkuat Core'},d:{en:'+60 Core max HP',id:'+60 HP maksimal Core'},max:5,cost:l=>({c:20+10*l,i:8+4*l}),go:()=>{core.maxHp+=60;core.hp+=60}},
-  {id:'brick',t:{en:'Buy blocks',id:'Beli balok'},d:{en:'+20 blocks',id:'+20 balok'},cost:()=>({c:8}),go:()=>{S.ore.b+=20;pulseChip('b')}}],
- pip:[{id:'basket',daily:true,t:{en:'Daily basket',id:'Keranjang harian'},d:{en:'+6 Copper, +2 Iron. Free once per day',id:'+6 Tembaga, +2 Besi. Gratis sekali sehari'},cost:()=>({}),go:()=>{S.ore.c+=6;S.ore.i+=2;pulseChip('c')}},
-  {id:'snack',daily:true,t:{en:'Glow-mushroom snack',id:'Camilan jamur menyala'},d:{en:'Heal to full. Free once per day',id:'Pulihkan HP penuh. Gratis sekali sehari'},cost:()=>({}),go:()=>{P.hp=P.maxHp;burst(cxOf(P),cyOf(P),'#7cf5ff',16,140)}}]};
+ mira:[{id:'ci',cost:()=>({c:12}),go:()=>{S.ore.i+=3;pulseChip('i')}},
+  {id:'ix',cost:()=>({i:8}),go:()=>{S.ore.x+=2;pulseChip('x')}},
+  {id:'relic',daily:true,cost:()=>({c:30,i:10}),go:()=>{const pool=PERKS.filter(p=>(S.perks[p.id]||0)<p.max);if(!pool.length)return;const p=pool[(Math.random()*pool.length)|0];p.a();S.perks[p.id]=(S.perks[p.id]||0)+1;banner(T('relic')+' · '+pName(p),T('d_p_'+p.id),'teal')}}],
+ brann:[{id:'fix',daily:true,cost:()=>({}),go:()=>{for(const t of turrets){t.hp=tStat(t).maxHp}toast('✓')}},
+  {id:'core',max:5,cost:l=>({c:20+10*l,i:8+4*l}),go:()=>{core.maxHp+=60;core.hp+=60}},
+  {id:'brick',cost:()=>({c:8}),go:()=>{S.ore.b+=20;pulseChip('b')}}],
+ pip:[{id:'basket',daily:true,cost:()=>({}),go:()=>{S.ore.c+=6;S.ore.i+=2;pulseChip('c')}},
+  {id:'snack',daily:true,cost:()=>({}),go:()=>{P.hp=P.maxHp;burst(cxOf(P),cyOf(P),'#7cf5ff',16,140)}}]};
 const DECO_DEF={
- fire:{n:'Campfire',ni:'Api Unggun',ic:'fire',cost:{c:15},d:'Heals you while you stand near the Core.',di:'Memulihkan HP saat kamu berdiri dekat Core.'},
- lamp:{n:'Lantern Path',ni:'Jalan Lentera',ic:'lamp',cost:{c:10,i:4},d:'Warm lights around the village at night.',di:'Lampu hangat di sekitar desa saat malam.'},
- garden:{n:'Flower Garden',ni:'Taman Bunga',ic:'flower',cost:{c:20},d:'Flowers and butterflies beside the Core.',di:'Bunga dan kupu-kupu di samping Core.'},
- farm:{n:'Mushroom Farm',ni:'Kebun Jamur',ic:'mush',cost:{c:18,i:8},need:'pip',d:'+5 Copper every morning.',di:'+5 Tembaga setiap pagi.'},
- pet:{n:'Wisp Fox',ni:'Rubah Cahaya',ic:'pet',cost:{c:25,i:10},d:'A glowing fox follows you. It lights up caves and picks up ore from farther away.',di:'Rubah bercahaya yang mengikutimu. Menerangi gua dan mengambil hasil galian dari jauh.'}};
+ fire:{n:'Campfire',ic:'fire',cost:{c:15}},
+ lamp:{n:'Lantern Path',ic:'lamp',cost:{c:10,i:4}},
+ garden:{n:'Flower Garden',ic:'flower',cost:{c:20}},
+ farm:{n:'Mushroom Farm',ic:'mush',cost:{c:18,i:8},need:'pip'},
+ pet:{n:'Wisp Fox',ic:'pet',cost:{c:25,i:10}}};
 const NPCS={},NPCSPR={},HOUSE={};let PET=null,BFLY=[],FFLY=[];
 function cozyWave(w){const f=.8-.13*(S.ease||0),o={};for(const k in w)o[k]=w[k]>0?(EDEF[k]&&EDEF[k].boss?w[k]:Math.max(1,Math.round(w[k]*f))):0;return o}
 function comfort(){return S?Object.keys(S.deco||{}).length+Object.keys(S.vil||{}).length:0}
@@ -1125,7 +1379,7 @@ function houseGround(id){const v=S.vil[id];return v?v.gy*TS:0}
 function arrive(id){const cc=Math.floor(cxOf(core)/TS),col=clamp(cc+VIL[id].dx,8,W-9),gy=clamp(topSolid(col),SURF-6,SURF+6);
  for(let x=col-3;x<=col+3;x++){for(let y=gy-7;y<gy;y++)if(y>0&&tiles[y*W+x]&&tiles[y*W+x]!==FOUND){tiles[y*W+x]=AIR;markDirty(x,y)}for(let y=gy;y<=gy+2;y++)if(!tiles[y*W+x]){tiles[y*W+x]=y===gy?GRASS:DIRT;markDirty(x,y)}}
  S.vil[id]={col,gy};NPCS[id]=null;burst(col*TS+10,gy*TS-30,'#ffd36a',26,180)}
-function villageDawn(){if(S.tut>=0)return;for(const id in VIL){if(S.vil[id])continue;if(VIL[id].cond()){arrive(id);qtoast(F('t_arrive',{n:VIL[id].n,r:VIL[id].role[LANG]||VIL[id].role.en}));break}}
+function villageDawn(){if(S.tut>=0)return;for(const id in VIL){if(S.vil[id])continue;if(VIL[id].cond()){arrive(id);qtoast(F('t_arrive',{n:VIL[id].n,r:T('vr_'+id)}));break}}
  if(S.deco.farm){S.ore.c+=5;qtoast(F('t_farm',{n:5}))}const r=Math.random();S.weather=r<.25?'rain':r<.45?'cloud':'clear'}
 function npcGroundY(x){return topSolid(clamp(Math.floor(x/TS),0,W-1))*TS}
 function updateVillage(dt){const night=S.phase==='night';
@@ -1137,9 +1391,9 @@ function updateVillage(dt){const night=S.phase==='night';
  for(const b of BFLY){b.ph+=dt;b.x+=Math.cos(b.ph*.7)*22*dt;b.y+=Math.sin(b.ph*1.9)*18*dt}}
 function nearNpc(){if(S.phase==='night'||P.dead)return null;let best=null,bd=56;for(const id in S.vil){const n=NPCS[id];if(!n)continue;const d=Math.abs(n.x-cxOf(P));if(d<bd&&Math.abs(npcGroundY(n.x)-(P.y+P.h))<70){bd=d;best=id}}return best}
 let npcId=null;
-function openNpc(id){npcId=id;const v=VIL[id],L2=LANG==='id'?'id':'en';$('npcIc').src=ICON['npc_'+id];$('npcName').textContent=v.n;$('npcRole').textContent=v.role[L2];$('npcLine').textContent='“'+v.lines[L2][(Math.random()*3)|0]+'”';renderNpc();setMode('npc');fresh('npc');sfx('coin')}
-function renderNpc(){const L2=LANG==='id'?'id':'en';$('npcSv').innerHTML=NSV[npcId].map((sv,i)=>{const lv=S.npcUse[npcId+'_'+sv.id+'_lv']||0,used=sv.daily&&S.npcUse[npcId+'_'+sv.id]===S.day,mx=sv.max&&lv>=sv.max,c=sv.cost(lv),ok=!used&&!mx&&afford(c),free=!Object.keys(c).length;
-  return `<div class="sv"><div><b>${sv.t[L2]}${sv.max?` · ${lv}/${sv.max}`:''}</b><span>${sv.d[L2]}</span></div><div class="cost">${free?'':costHTML(c)}</div><button class="buy" data-sv="${i}" ${ok?'':'disabled'}>${used?T('sv_done'):mx?T('sh_max'):free?T('sv_go'):T('sv_buy')}</button></div>`}).join('')}
+function openNpc(id){npcId=id;const v=VIL[id];$('npcIc').src=ICON['npc_'+id];$('npcName').textContent=v.n;$('npcRole').textContent=T('vr_'+id);$('npcLine').textContent='“'+T('vl_'+id+'_'+((Math.random()*3)|0))+'”';renderNpc();setMode('npc');fresh('npc');sfx('coin')}
+function renderNpc(){$('npcSv').innerHTML=NSV[npcId].map((sv,i)=>{const lv=S.npcUse[npcId+'_'+sv.id+'_lv']||0,used=sv.daily&&S.npcUse[npcId+'_'+sv.id]===S.day,mx=sv.max&&lv>=sv.max,c=sv.cost(lv),ok=!used&&!mx&&afford(c),free=!Object.keys(c).length;
+  return `<div class="sv"><div><b>${T('nt_'+npcId+'_'+sv.id)}${sv.max?` · ${lv}/${sv.max}`:''}</b><span>${T('nd_'+npcId+'_'+sv.id)}</span></div><div class="cost">${free?'':costHTML(c)}</div><button class="buy" data-sv="${i}" ${ok?'':'disabled'}>${used?T('sv_done'):mx?T('sh_max'):free?T('sv_go'):T('sv_buy')}</button></div>`}).join('')}
 $('npcSv').addEventListener('click',e=>{const b=e.target.closest('[data-sv]');if(!b||b.disabled)return;const sv=NSV[npcId][+b.dataset.sv],lk=npcId+'_'+sv.id+'_lv',lv=S.npcUse[lk]||0,c=sv.cost(lv);if(!afford(c))return;pay(c);sv.go();if(sv.daily)S.npcUse[npcId+'_'+sv.id]=S.day;if(sv.max)S.npcUse[lk]=lv+1;sfx('buy');renderNpc()});
 $('npcClose').onclick=()=>setMode('play');
 function drawRain(cx,cy){const t=performance.now()/1000;ctx.strokeStyle='rgba(170,190,255,.32)';ctx.lineWidth=1.2;ctx.beginPath();
@@ -1164,23 +1418,23 @@ function drawVillage(cx,cy){const cc=Math.floor(cxOf(core)/TS),night=nightFactor
 
 /* ----- quests & journal ----- */
 const QUESTS=[
- [15,()=>S.cMined,{c:5},'Mine 15 Copper','Gali 15 Tembaga'],[2,()=>turrets.length,{c:6},'Build 2 defenses','Bangun 2 pertahanan'],[1,()=>S.day-1,{c:8},'Survive your first night','Bertahan di malam pertama'],
- [10,()=>S.blocksPlaced||0,{b:15},'Place 10 blocks','Taruh 10 balok'],[20,()=>S.maxD||0,{c:8},'Dig 20m deep','Gali sedalam 20m'],[5,()=>S.iMined||0,{c:10},'Mine 5 Iron','Gali 5 Besi'],
- [1,()=>S.chestsOpened||0,{i:3},'Open a chest','Buka sebuah peti'],[1,()=>Object.keys(S.vil).length,{c:10},'Welcome a villager','Sambut seorang warga'],[1,()=>S.deco.fire?1:0,{i:3},'Build a Campfire (Shop → Village)','Bangun Api Unggun (Toko → Desa)'],
- [10,()=>S.kt.burrower||0,{i:5},'Defeat 10 Burrowers','Kalahkan 10 Burrower'],[3,()=>S.day-1,{c:15,i:4},'Survive 3 nights','Bertahan 3 malam'],[6,()=>torches.size,{c:8},'Place 6 torches','Pasang 6 obor'],
- [3,()=>S.xMined||0,{i:6},'Mine 3 Crystal','Gali 3 Kristal'],[50,()=>S.maxD||0,{x:2},'Reach the Frost Caves (50m)','Capai Gua Es (50m)'],[6,()=>turrets.length,{i:8},'Have 6 defenses','Punya 6 pertahanan'],
- [3,()=>Object.keys(S.vil).length,{x:3},'Welcome all 3 villagers','Sambut ketiga warga'],[5,()=>comfort(),{x:3},'Reach Comfort 5','Capai Kenyamanan 5'],[1,()=>S.kt.titan||0,{x:4},'Defeat the Titan','Kalahkan Titan'],
- [74,()=>S.maxD||0,{x:4},'Reach the Magma Depths (74m)','Capai Kedalaman Magma (74m)'],[1,()=>S.kt.queen||0,{x:5},'Defeat the Burrow Queen','Kalahkan Ratu Penggali'],[10,()=>S.day-1,{x:8},'Survive 10 nights','Bertahan 10 malam']].map(q=>({n:q[0],v:q[1],r:q[2],t:{en:q[3],id:q[4]}}));
+ [15,()=>S.cMined,{c:5}],[2,()=>turrets.length,{c:6}],[1,()=>S.day-1,{c:8}],
+ [10,()=>S.blocksPlaced||0,{b:15}],[20,()=>S.maxD||0,{c:8}],[5,()=>S.iMined||0,{c:10}],
+ [1,()=>S.chestsOpened||0,{i:3}],[1,()=>Object.keys(S.vil).length,{c:10}],[1,()=>S.deco.fire?1:0,{i:3}],
+ [10,()=>S.kt.burrower||0,{i:5}],[3,()=>S.day-1,{c:15,i:4}],[6,()=>torches.size,{c:8}],
+ [3,()=>S.xMined||0,{i:6}],[50,()=>S.maxD||0,{x:2}],[6,()=>turrets.length,{i:8}],
+ [3,()=>Object.keys(S.vil).length,{x:3}],[5,()=>comfort(),{x:3}],[1,()=>S.kt.titan||0,{x:4}],
+ [74,()=>S.maxD||0,{x:4}],[1,()=>S.kt.queen||0,{x:5}],[10,()=>S.day-1,{x:8}]].map((q,i)=>({n:q[0],v:q[1],r:q[2],k:'qs_'+i}));
 function rewTxt(r){return Object.keys(r).map(k=>'+'+r[k]+' '+rn(k)).join(' · ')}
 function questTick(){if(!S||S.tut>=0)return;const q=QUESTS[S.quest];if(!q||q.v()<q.n)return;for(const k in q.r){S.ore[k]=(S.ore[k]||0)+q.r[k];pulseChip(k)}S.quest++;sfx('perk');rekick($('msn'),'flash');burst(cxOf(P),P.y,'#ffd36a',18,150);
- qtoast(F('q_done',{t:q.t[LANG==='id'?'id':'en'],r:rewTxt(q.r)}));if(!QUESTS[S.quest])qtoast(T('q_all'))}
+ qtoast(F('q_done',{t:T(q.k),r:rewTxt(q.r)}));if(!QUESTS[S.quest])qtoast(T('q_all'))}
 let jBack='play';
-function openJournal(){jBack=mode==='paused'?'paused':'play';const L2=LANG==='id'?'id':'en';
- $('jQ').innerHTML=QUESTS.map((q,i)=>{const st=i<S.quest?'done':i===S.quest?'act':i<=S.quest+2?'':'lock';return `<div class="qi ${st}"><span>${st==='lock'?'???':(st==='done'?'✓ ':'')+q.t[L2]}</span><em>${st==='done'?'':st==='lock'?'':rewTxt(q.r)}</em></div>`}).join('');
- $('jB').innerHTML=['crawler','brute','flyer','spitter','bomber','burrower','titan','queen','colossus'].map(t=>{const n=(S.kt&&S.kt[t])||0;return `<div class="bc ${n?'':'unk'}"><img class="pix" src="${ICON['e_'+t]}" alt=""><div><b>${n?EDEF[t].name:'???'}</b><span>${n?F('j_def',{n}):T('j_unk')}</span></div></div>`}).join('');
- const md=S.maxD||0,D=[['Surface','Permukaan',true,'forge'],['Caves','Gua',md>=12,'pick'],['Frost Caves','Gua Es',md>=50,'frost'],['Magma Depths','Kedalaman Magma',md>=74,'flame'],
-  ['Chests '+(S.chestsOpened||0)+' / '+chests.length,'Peti '+(S.chestsOpened||0)+' / '+chests.length,(S.chestsOpened||0)>0,'chest'],['Villagers '+Object.keys(S.vil).length+' / 3','Warga '+Object.keys(S.vil).length+' / 3',Object.keys(S.vil).length>0,'npc_mira'],['Comfort '+comfort(),'Kenyamanan '+comfort(),comfort()>0,'fire']];
- $('jD').innerHTML=D.map(d=>`<div class="bc ${d[2]?'':'unk'}"><img class="pix" src="${ICON[d[3]]}" alt=""><div><b>${L2==='id'?d[1]:d[0]}</b><span>${d[2]?T('j_found'):T('j_nf')}</span></div></div>`).join('');
+function openJournal(){jBack=mode==='paused'?'paused':'play';
+ $('jQ').innerHTML=QUESTS.map((q,i)=>{const st=i<S.quest?'done':i===S.quest?'act':i<=S.quest+2?'':'lock';return `<div class="qi ${st}"><span>${st==='lock'?'???':(st==='done'?'✓ ':'')+T(q.k)}</span><em>${st==='done'?'':st==='lock'?'':rewTxt(q.r)}</em></div>`}).join('');
+ $('jB').innerHTML=['crawler','brute','flyer','spitter','bomber','burrower','titan','queen','colossus'].map(t=>{const n=(S.kt&&S.kt[t])||0;return `<div class="bc ${n?'':'unk'}"><img class="pix" src="${ICON['e_'+t]}" alt=""><div><b>${n?eName(t):'???'}</b><span>${n?F('j_def',{n}):T('j_unk')}</span></div></div>`}).join('');
+ const md=S.maxD||0,nv=Object.keys(S.vil).length,nc=S.chestsOpened||0,D=[[T('jd_surface'),true,'forge'],[T('jd_caves'),md>=12,'pick'],[T('jd_frost'),md>=50,'frost'],[T('jd_magma'),md>=74,'flame'],
+  [F('jd_chests',{n:nc,m:chests.length}),nc>0,'chest'],[F('jd_vil',{n:nv}),nv>0,'npc_mira'],[F('jd_comf',{n:comfort()}),comfort()>0,'fire']];
+ $('jD').innerHTML=D.map(d=>`<div class="bc ${d[1]?'':'unk'}"><img class="pix" src="${ICON[d[2]]}" alt=""><div><b>${d[0]}</b><span>${d[1]?T('j_found'):T('j_nf')}</span></div></div>`).join('');
  setMode('journal');fresh('journal')}
 $('jClose').onclick=()=>setMode(jBack);$('pJBtn').onclick=openJournal;
 
@@ -1191,7 +1445,7 @@ function openSettings(){setBack=mode==='paused'?'paused':'menu';rebind=null;rend
 function closeSettings(){rebind=null;setMode(setBack)}
 function renderSettings(){for(const [id,k] of [['vMaster','vol'],['vMusic','mus'],['vSfx','sfxv']]){$(id).value=Math.round(SET[k]*100);$(id+'T').textContent=Math.round(SET[k]*100)+'%'}
  const tg=(id,lab,on,val)=>{const el=$(id);el.classList.toggle('on',!!on);el.innerHTML=`<small>${T(lab)}</small><b>${val!==undefined?val:(on?T('on'):T('off')).trim()}</b>`};
- tg('tSmart','g_smart',SET.smart!==false);tg('tAuto','g_auto',SET.auto!==false);tg('tFull','g_full',isFull());tg('tShake','g_shake',SET.shake);tg('tMap','g_map',SET.map);tg('tLang','g_lang',true,LANG==='id'?'Bahasa Indonesia':'English');
+ tg('tSmart','g_smart',SET.smart!==false);tg('tAuto','g_auto',SET.auto!==false);tg('tFull','g_full',isFull());tg('tShake','g_shake',SET.shake);tg('tMap','g_map',SET.map);tg('tLang','g_lang',true,(LANGS.find(l=>l[0]===LANG)||LANGS[0])[1]);
  $('kgrid').innerHTML=ACTS.map(a=>`<div class="krow"><span>${T('act_'+a)}</span><button class="kb ${rebind===a?'wait':''}" data-kb="${a}">${rebind===a?T('g_press'):kn(KB[a])}</button></div>`).join('');
  const ps=$('padStat');ps.classList.toggle('on',PAD.on);ps.textContent=PAD.on?F('g_padon',{n:PAD.id.slice(0,48)}):T('g_padoff');
  $('padMap').innerHTML=[['LS','pad_move'],['A','act_jump'],['RS','pad_aim'],['RT','pad_use'],['LT','pad_mine'],['LB / RB','pad_tool'],['Y','act_shop'],['X','act_swap'],['B','act_recall'],['D-PAD ↑','act_night'],['D-PAD ↓','act_up'],['VIEW','act_map'],['MENU','pad_pause']].map(r=>`<div><kbd>${r[0]}</kbd>${T(r[1])}</div>`).join('')}
@@ -1201,7 +1455,7 @@ const winBridge=()=>window.steamBridge&&window.steamBridge.setFullscreen?window.
 function isFull(){const b=winBridge();if(b){try{return !!b.isFullscreen()}catch(e){}}return !!document.fullscreenElement}
 $('tFull').onclick=()=>{const b=winBridge();try{if(b){const r=b.setFullscreen(!isFull());if(r&&r.catch)r.catch(()=>toast(T('t_nofull')))}else{const r=document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();if(r&&r.catch)r.catch(()=>toast(T('t_nofull')))}}catch(e){toast(T('t_nofull'))}setTimeout(renderSettings,250)};
 if(winBridge()&&window.steamBridge.onFullscreen)window.steamBridge.onFullscreen(()=>{if(mode==='settings')renderSettings()});
-$('tSmart').onclick=()=>{SET.smart=SET.smart===false;saveSet();renderSettings()};$('tAuto').onclick=()=>{SET.auto=SET.auto===false;saveSet();renderSettings()};$('tShake').onclick=()=>{SET.shake=!SET.shake;saveSet();renderSettings()};$('tMap').onclick=()=>{SET.map=!SET.map;saveSet();renderSettings()};$('tLang').onclick=()=>{setLang(LANG==='en'?'id':'en');renderSettings()};
+$('tSmart').onclick=()=>{SET.smart=SET.smart===false;saveSet();renderSettings()};$('tAuto').onclick=()=>{SET.auto=SET.auto===false;saveSet();renderSettings()};$('tShake').onclick=()=>{SET.shake=!SET.shake;saveSet();renderSettings()};$('tMap').onclick=()=>{SET.map=!SET.map;saveSet();renderSettings()};$('tLang').onclick=()=>{setLang(nextLang());renderSettings()};
 $('kgrid').addEventListener('click',e=>{const b=e.target.closest('[data-kb]');if(!b)return;rebind=b.dataset.kb;renderSettings()});
 $('kReset').onclick=()=>{Object.assign(KB,DEF_KB);SET.kb={};saveSet();renderSettings();applyLang()};
 $('setClose').onclick=closeSettings;$('setBtn').onclick=openSettings;$('pSetBtn').onclick=openSettings;
@@ -1241,49 +1495,49 @@ function loadMeta(){let m={};try{m=JSON.parse(localStorage.getItem('deephold_met
 let META=loadMeta();
 function saveMeta(){try{localStorage.setItem('deephold_meta',JSON.stringify(META))}catch(e){}}
 const CHARS=[
- {id:'miner',n:'Miner',cost:0,d:'Good at everything. No weak points.',di:'Bagus di semua hal. Tanpa kelemahan.'},
- {id:'engineer',n:'Engineer',cost:40,d:'Turrets cost 20% less. Starts with a free Bolt Turret. Weapons deal 15% less damage.',di:'Turret 20% lebih murah. Mulai dengan 1 Bolt Turret gratis. Damage senjata -15%.'},
- {id:'gunner',n:'Gunner',cost:60,d:'Weapons deal 25% more damage. Starts with the Scattergun. Digs 15% slower.',di:'Damage senjata +25%. Mulai dengan Scattergun. Menggali 15% lebih lambat.'},
- {id:'scout',n:'Scout',cost:80,d:'Moves and digs 20% faster. +60% jetpack fuel. 20 less max HP.',di:'Gerak dan gali 20% lebih cepat. Jetpack +60%. HP maksimal -20.'}];
+ {id:'miner',n:'Miner',cost:0},
+ {id:'engineer',n:'Engineer',cost:40},
+ {id:'gunner',n:'Gunner',cost:60},
+ {id:'scout',n:'Scout',cost:80}];
 const DIFFS=[
- {id:-1,n:'Easy',ni:'Mudah',d:'Monsters have 30% less HP. The Core has 50% more HP. You earn half the Shards.',di:'HP monster -30%, HP Core +50%. Shard yang didapat setengahnya.'},
- {id:0,n:'Normal',d:'The standard game.',di:'Permainan standar.'},
- {id:1,n:'Depth 1',ni:'Kedalaman 1',d:'Monsters have 20% more HP.',di:'HP monster +20%.'},
- {id:2,n:'Depth 2',ni:'Kedalaman 2',d:'+ 25% more monsters every night.',di:'+ Monster 25% lebih banyak tiap malam.'},
- {id:3,n:'Depth 3',ni:'Kedalaman 3',d:'+ Days are 20% shorter.',di:'+ Siang 20% lebih singkat.'},
- {id:4,n:'Depth 4',ni:'Kedalaman 4',d:'+ Burrowers from night 1, and 50% more of them.',di:'+ Burrower sejak malam 1, dan 50% lebih banyak.'},
- {id:5,n:'Depth 5',ni:'Kedalaman 5',d:'+ The Core starts with 25% less HP. Bosses have 30% more HP.',di:'+ HP awal Core -25%. HP boss +30%.'}];
+ {id:-1,n:'Easy'},
+ {id:0,n:'Normal'},
+ {id:1,n:'Depth 1'},
+ {id:2,n:'Depth 2'},
+ {id:3,n:'Depth 3'},
+ {id:4,n:'Depth 4'},
+ {id:5,n:'Depth 5'}];
 const PERM=[
- {id:'kit',n:'Starter Kit',ni:'Bekal Awal',ic:'chest',max:5,cost:l=>[15,25,40,60,90][l],d:'Start with +4 Copper per level.',di:'Mulai dengan +4 Tembaga per level.'},
- {id:'bricks',n:'Extra Blocks',ni:'Balok Tambahan',ic:'block',max:3,cost:l=>[10,20,35][l],d:'Start with +8 blocks per level.',di:'Mulai dengan +8 balok per level.'},
- {id:'core',n:'Stronger Core',ni:'Core Lebih Kuat',ic:'plate',max:5,cost:l=>[20,35,55,80,110][l],d:'+40 Core max HP per level.',di:'+40 HP maksimal Core per level.'},
- {id:'luck',n:'Lucky Pickaxe',ni:'Pickaxe Hoki',ic:'pick',max:3,cost:l=>[25,45,70][l],d:'+8% chance per level to get double when you dig ore.',di:'+8% peluang per level untuk dapat 2x lipat saat menggali.'},
- {id:'reroll',n:'Extra Choices',ni:'Ganti Pilihan',ic:'shard',max:2,cost:l=>[40,80][l],d:'+1 chance per game to get new perk choices in the morning.',di:'+1 kesempatan per permainan untuk mengganti pilihan bonus di pagi hari.'}];
+ {id:'kit',n:'Starter Kit',ic:'chest',max:5,cost:l=>[15,25,40,60,90][l]},
+ {id:'bricks',n:'Extra Blocks',ic:'block',max:3,cost:l=>[10,20,35][l]},
+ {id:'core',n:'Stronger Core',ic:'plate',max:5,cost:l=>[20,35,55,80,110][l]},
+ {id:'luck',n:'Lucky Pickaxe',ic:'pick',max:3,cost:l=>[25,45,70][l]},
+ {id:'reroll',n:'Extra Choices',ic:'shard',max:2,cost:l=>[40,80][l]}];
 const ACH=[
- ['night1','First Light','Survive your first night.','Cahaya Pertama','Bertahan di malam pertama.'],
- ['night5','Halfway Down','Survive 5 nights in one game.','Setengah Jalan','Bertahan 5 malam dalam satu permainan.'],
- ['win','Rift Sealed','Win a game.','Rift Tertutup','Menangkan satu permainan.'],
- ['win3','Deeper Still','Win at Depth 3 or higher.','Makin Dalam','Menang di Kedalaman 3 atau lebih.'],
- ['win5','Abyss Walker','Win at Depth 5.','Penjelajah Jurang','Menang di Kedalaman 5.'],
- ['titan','Titan Slayer','Defeat a Titan.','Pembunuh Titan','Kalahkan Titan.'],
- ['queen','Regicide','Defeat the Burrow Queen.','Jatuhnya Sang Ratu','Kalahkan Ratu Penggali.'],
- ['colossus','Colossus Down','Defeat the Rift Colossus.','Colossus Tumbang','Kalahkan Rift Colossus.'],
- ['k100','Centurion','Defeat 100 monsters in one game.','Centurion','Kalahkan 100 monster dalam satu permainan.'],
- ['k1000','Exterminator','Defeat 1,000 monsters in total.','Pembasmi','Kalahkan total 1.000 monster.'],
- ['bur50','Pest Control','Defeat 50 Burrowers in total.','Basmi Hama','Kalahkan total 50 Burrower.'],
- ['chest','Treasure Hunter','Open a chest.','Pemburu Harta','Buka sebuah peti.'],
- ['chest8','Hoarder','Open 8 chests in one game.','Penimbun','Buka 8 peti dalam satu permainan.'],
- ['relic','Relic Bearer','Find a perk in a chest.','Pembawa Relic','Temukan bonus di dalam peti.'],
- ['crystal','Shiny','Mine your first Crystal.','Berkilau','Gali Kristal pertamamu.'],
- ['deep','Magma Diver','Reach the Magma Depths.','Penyelam Magma','Capai Kedalaman Magma.'],
- ['lava','Hot Feet','Step in lava.','Kaki Panas','Menginjak lava.'],
- ['t10','Fortress','Have 10 defenses built at once.','Benteng','Punya 10 pertahanan sekaligus.'],
- ['rail','Big Gun','Buy the Railgun.','Senjata Besar','Beli Railgun.'],
- ['chars','Full Crew','Unlock every character.','Kru Lengkap','Buka semua karakter.'],
- ['endless15','Night Owl','Reach night 15 in endless mode.','Burung Hantu','Capai malam 15 di mode Tanpa Akhir.']].map(a=>({id:a[0],n:a[1],d:a[2],ni:a[3],di:a[4]}));
+ ['night1','First Light'],
+ ['night5','Halfway Down'],
+ ['win','Rift Sealed'],
+ ['win3','Deeper Still'],
+ ['win5','Abyss Walker'],
+ ['titan','Titan Slayer'],
+ ['queen','Regicide'],
+ ['colossus','Colossus Down'],
+ ['k100','Centurion'],
+ ['k1000','Exterminator'],
+ ['bur50','Pest Control'],
+ ['chest','Treasure Hunter'],
+ ['chest8','Hoarder'],
+ ['relic','Relic Bearer'],
+ ['crystal','Shiny'],
+ ['deep','Magma Diver'],
+ ['lava','Hot Feet'],
+ ['t10','Fortress'],
+ ['rail','Big Gun'],
+ ['chars','Full Crew'],
+ ['endless15','Night Owl']].map(a=>({id:a[0],n:a[1]}));
 let achQ=[],achBusy=false;
 function achv(id){if(META.ach[id])return;const a=ACH.find(x=>x.id===id);if(!a)return;META.ach[id]=Date.now();saveMeta();try{if(window.steamBridge)window.steamBridge.achieve(id)}catch(e){}achQ.push(a);showAch()}
-function showAch(){if(achBusy||!achQ.length)return;achBusy=true;const a=achQ.shift(),el=$('achT');$('achIc').src=ICON.shard;$('achName').textContent=LANG==='id'?a.ni:a.n;el.classList.add('show');sfx('perk');setTimeout(()=>{el.classList.remove('show');setTimeout(()=>{achBusy=false;showAch()},400)},2800)}
+function showAch(){if(achBusy||!achQ.length)return;achBusy=true;const a=achQ.shift(),el=$('achT');$('achIc').src=ICON.shard;$('achName').textContent=NM('n_a_'+a.id,a.n);el.classList.add('show');sfx('perk');setTimeout(()=>{el.classList.remove('show');setTimeout(()=>{achBusy=false;showAch()},400)},2800)}
 function dayLen(){return S&&S.dm&&S.dm.short?Math.round(DAY_LEN*.8):DAY_LEN}
 function applyRunSetup(){S.cozy=META.sel.mode!=='challenge';S.ease=0;S.vil={};S.deco={};S.kt={};S.quest=0;S.weather='clear';S.maxD=0;S.dawnT=0;S.duskT=0;S.npcUse={};const ch=META.chars.includes(META.sel.char)?META.sel.char:'miner',df=clamp(META.sel.diff|0,-1,META.maxDepth);S.char=ch;S.diff=df;
  S.dm={hp:df<0?.7:df>=1?1.2:1,boss:df>=5?1.3:1,more:df>=2,short:df>=3,bur:df>=4};Object.assign(CHAR,CHARSETS[ch]||CHARSETS.miner);
@@ -1300,15 +1554,15 @@ function awardShards(won,el){const a=calcShards(won);META.shards+=a;META.earned+
  saveMeta();$(el).innerHTML=a>0?`<img class="pix" src="${ICON.shard}" alt="">${F('o_shards',{n:a})}`:'';return a}
 function openLab(){renderLab();setMode('lab');fresh('lab')}
 function shardCost(n){return `<span class="${META.shards<n?'no':''}"><i class="gem g-s"></i>${n}</span>`}
-function renderLab(){$('shN').textContent=META.shards;$('shIc').src=ICON.shard;const id=LANG==='id';
+function renderLab(){$('shN').textContent=META.shards;$('shIc').src=ICON.shard;
  $('gridChar').innerHTML=CHARS.map(c=>{const own=META.chars.includes(c.id),sel=META.sel.char===c.id,ok=META.shards>=c.cost;
-  return `<div class="card ${sel?'eq':''}"><div class="ic"><img class="pix" src="${ICON['ch_'+c.id]}" alt=""></div><div class="cb"><div class="ct">${c.n}<em>${sel?T('l_sel'):own?T('l_own'):''}</em></div><div class="cd">${id?c.di:c.d}</div><div class="cf"><div class="cost">${own?'':shardCost(c.cost)}</div><button class="buy" data-lab="c:${c.id}" ${sel||(!own&&!ok)?'disabled':''}>${sel?T('l_sel'):own?T('l_pick'):T('l_unlock')}</button></div></div></div>`}).join('');
+  return `<div class="card ${sel?'eq':''}"><div class="ic"><img class="pix" src="${ICON['ch_'+c.id]}" alt=""></div><div class="cb"><div class="ct">${cName(c)}<em>${sel?T('l_sel'):own?T('l_own'):''}</em></div><div class="cd">${T('d_c_'+c.id)}</div><div class="cf"><div class="cost">${own?'':shardCost(c.cost)}</div><button class="buy" data-lab="c:${c.id}" ${sel||(!own&&!ok)?'disabled':''}>${sel?T('l_sel'):own?T('l_pick'):T('l_unlock')}</button></div></div></div>`}).join('');
  $('gridDiff').innerHTML=DIFFS.map(d=>{const open=d.id<=META.maxDepth,sel=(META.sel.diff|0)===d.id;
-  return `<div class="card ${sel?'eq':''} ${open?'':'lock'}"><div class="ic"><img class="pix" src="${ICON[d.id<0?'vit':d.id===0?'forge':d.id>=4?'burrower':'enemy']}" alt=""></div><div class="cb"><div class="ct">${id&&d.ni?d.ni:d.n}<em>${d.id>0?T('l_shards').toUpperCase()+' ×'+(1+.3*d.id).toFixed(1):d.id<0?T('l_shards').toUpperCase()+' ×0.5':''}</em></div><div class="cd">${open?(id?d.di:d.d):T('l_lockd')}</div><div class="cf"><div class="cost"></div><button class="buy" data-lab="d:${d.id}" ${sel||!open?'disabled':''}>${sel?T('l_sel'):open?T('l_pick'):T('l_locked')}</button></div></div></div>`}).join('');
+  return `<div class="card ${sel?'eq':''} ${open?'':'lock'}"><div class="ic"><img class="pix" src="${ICON[d.id<0?'vit':d.id===0?'forge':d.id>=4?'burrower':'enemy']}" alt=""></div><div class="cb"><div class="ct">${NM('n_f_'+fKey(d),d.n)}<em>${d.id?`<img class="pix" src="${ICON.shard}" alt=""> ×${d.id>0?(1+.3*d.id).toFixed(1):'0.5'}`:''}</em></div><div class="cd">${open?T('d_f_'+fKey(d)):T('l_lockd')}</div><div class="cf"><div class="cost"></div><button class="buy" data-lab="d:${d.id}" ${sel||!open?'disabled':''}>${sel?T('l_sel'):open?T('l_pick'):T('l_locked')}</button></div></div></div>`}).join('');
  $('gridPerm').innerHTML=PERM.map(u=>{const l=META.perm[u.id]||0,mx=l>=u.max,c=mx?0:u.cost(l),ok=!mx&&META.shards>=c;
-  return `<div class="card"><div class="ic"><img class="pix" src="${ICON[u.ic]}" alt=""></div><div class="cb"><div class="ct">${id&&u.ni?u.ni:u.n}<em>${F('sh_lv',{l,m:u.max})}</em></div><div class="cd">${id?u.di:u.d}</div>${pipHTML(l,u.max)}<div class="cf"><div class="cost">${mx?'':shardCost(c)}</div><button class="buy" data-lab="p:${u.id}" ${ok?'':'disabled'}>${mx?T('sh_max'):T('l_buy')}</button></div></div></div>`}).join('');
+  return `<div class="card"><div class="ic"><img class="pix" src="${ICON[u.ic]}" alt=""></div><div class="cb"><div class="ct">${NM('n_m_'+u.id,u.n)}<em>${F('sh_lv',{l,m:u.max})}</em></div><div class="cd">${T('d_m_'+u.id)}</div>${pipHTML(l,u.max)}<div class="cf"><div class="cost">${mx?'':shardCost(c)}</div><button class="buy" data-lab="p:${u.id}" ${ok?'':'disabled'}>${mx?T('sh_max'):T('l_buy')}</button></div></div></div>`}).join('');
  $('achN').textContent=ACH.filter(a=>META.ach[a.id]).length+' / '+ACH.length;
- $('gridAch').innerHTML=ACH.map(a=>`<div class="ach ${META.ach[a.id]?'got':''}"><b>${id?a.ni:a.n}</b><span>${id?a.di:a.d}</span></div>`).join('')}
+ $('gridAch').innerHTML=ACH.map(a=>`<div class="ach ${META.ach[a.id]?'got':''}"><b>${NM('n_a_'+a.id,a.n)}</b><span>${T('d_a_'+a.id)}</span></div>`).join('')}
 $('lab').addEventListener('click',e=>{const b=e.target.closest('[data-lab]');if(!b||b.disabled)return;const pr=b.dataset.lab.split(':'),k=pr[0],v=pr[1];
  if(k==='c'){const c=CHARS.find(x=>x.id===v);if(!META.chars.includes(v)){if(META.shards<c.cost)return;META.shards-=c.cost;META.chars.push(v);if(META.chars.length>=CHARS.length)achv('chars')}META.sel.char=v}
  else if(k==='d')META.sel.diff=+v;
@@ -1324,30 +1578,29 @@ function pay(c,s){s=s===undefined?1:s;S.ore.c-=(c.c||0)*s;S.ore.i-=(c.i||0)*s;S.
 function addCost(a,b){const o=Object.assign({},a);for(const k in b)o[k]=(o[k]||0)+b[k];return o}
 function costHTML(c){return['c','i','x'].filter(k=>c[k]).map(k=>`<span title="${rn(k)}" class="${S.ore[k]<c[k]?'no':''}"><i class="gem ${RES[k].g}"></i>${c[k]}</span>`).join('')}
 const UPS=[
- {id:'blaster',name:'Weapon Power',ic:'blaster',max:6,lv:()=>S.blaster,cost:l=>({c:8+l*6,i:l>=2?l*3:0,x:l>=4?(l-3)*2:0}),
-  desc:l=>l>=6?'Max level.':'+30% damage and faster shooting for all weapons'+(l+1===3?' · Blaster shots go through monsters':l+1===4?' · Blaster fires 3 shots at once':l+1===6?' · OVERCHARGE':''),apply:()=>{S.blaster++}},
- {id:'pick',name:'Faster Pickaxe',ic:'pick',max:5,lv:()=>S.pick,cost:l=>({c:6+l*5,i:l>=2?l*2:0,x:l>=4?l-2:0}),desc:l=>l>=5?'Max level.':'Dig 38% faster.',apply:()=>{S.pick++}},
- {id:'jet',name:'Jetpack Fuel',ic:'jet',max:4,lv:()=>S.jet,cost:l=>({c:8+l*5,i:2+l*3,x:l>=3?l-1:0}),desc:l=>l>=4?'Max level.':'+35% jetpack fuel. Fly longer.',apply:()=>{S.jet++;S.fuelMax*=1.35;P.fuel=S.fuelMax}},
- {id:'vit',name:'More Health',ic:'vit',max:5,lv:()=>S.vit,cost:l=>({c:10+l*4,i:2+l*2}),desc:l=>l>=5?'Max level.':'+25 max HP and a full heal.',apply:()=>{S.vit++;P.maxHp+=25;P.hp=P.maxHp}},
- {id:'walls',name:'Stronger Walls',ic:'walls',max:3,lv:()=>S.walls,cost:l=>({c:6+l*4,i:4+l*4}),desc:l=>l>=3?'Max level.':'Your walls get +50% HP.',apply:()=>{S.walls++;S.wallMul+=.5;allDirty()}},
- {id:'plate',name:'Core Armor',ic:'plate',max:6,lv:()=>S.plate,cost:l=>({c:8,i:6+l*4,x:l>=3?l-1:0}),desc:l=>l>=6?'Max level.':'+80 max HP for the Core.',apply:()=>{S.plate++;core.maxHp+=80;core.hp+=80}},
- {id:'repair',name:'Repair Core',ic:'repair',max:999,lv:()=>S.repair,cost:()=>({c:8}),desc:()=>'Heal 35% of the Core HP right now.',apply:()=>{S.repair++;core.hp=Math.min(core.maxHp,core.hp+core.maxHp*.35)},block:()=>core.hp>=core.maxHp}
+ {id:'blaster',name:'Weapon Power',ic:'blaster',max:6,lv:()=>S.blaster,cost:l=>({c:8+l*6,i:l>=2?l*3:0,x:l>=4?(l-3)*2:0}),apply:()=>{S.blaster++}},
+ {id:'pick',name:'Faster Pickaxe',ic:'pick',max:5,lv:()=>S.pick,cost:l=>({c:6+l*5,i:l>=2?l*2:0,x:l>=4?l-2:0}),apply:()=>{S.pick++}},
+ {id:'jet',name:'Jetpack Fuel',ic:'jet',max:4,lv:()=>S.jet,cost:l=>({c:8+l*5,i:2+l*3,x:l>=3?l-1:0}),apply:()=>{S.jet++;S.fuelMax*=1.35;P.fuel=S.fuelMax}},
+ {id:'vit',name:'More Health',ic:'vit',max:5,lv:()=>S.vit,cost:l=>({c:10+l*4,i:2+l*2}),apply:()=>{S.vit++;P.maxHp+=25;P.hp=P.maxHp}},
+ {id:'walls',name:'Stronger Walls',ic:'walls',max:3,lv:()=>S.walls,cost:l=>({c:6+l*4,i:4+l*4}),apply:()=>{S.walls++;S.wallMul+=.5;allDirty()}},
+ {id:'plate',name:'Core Armor',ic:'plate',max:6,lv:()=>S.plate,cost:l=>({c:8,i:6+l*4,x:l>=3?l-1:0}),apply:()=>{S.plate++;core.maxHp+=80;core.hp+=80}},
+ {id:'repair',name:'Repair Core',ic:'repair',max:999,lv:()=>S.repair,cost:()=>({c:8}),apply:()=>{S.repair++;core.hp=Math.min(core.maxHp,core.hp+core.maxHp*.35)},block:()=>core.hp>=core.maxHp}
 ];
 function chipHTML(k,cls){return `<div class="chip ${cls||''}"><i class="gem ${RES[k].g}"></i><b>${S.ore[k]}</b><span>${rn(k)}</span></div>`}
 function needTxt(c){const m=['c','i','x'].filter(k=>(c[k]||0)>S.ore[k]).map(k=>(c[k]-S.ore[k])+' '+rn(k));return m.length?`<div class="need">${F('sh_need',{t:m.join(' · ')})}</div>`:''}
 function tagHTML(a){return a&&a.length?`<div class="tags">${a.map(k=>`<span>${T('tg_'+k)}</span>`).join('')}</div>`:''}
 function pipHTML(l,m){let h='<div class="pips">';for(let i=0;i<m;i++)h+=`<i class="${i<l?'on':''}"></i>`;return h+'</div>'}
 let shopPrev=null,shopFlash=null;
-function renderShop(){const id=LANG==='id';
+function renderShop(){
  $('shopRes').innerHTML=['c','i','x','b'].map(k=>chipHTML(k,shopPrev&&shopPrev[k]!==S.ore[k]?(S.ore[k]>shopPrev[k]?'gain':'spend'):'')).join('');shopPrev=Object.assign({},S.ore);
  $('gridDef').innerHTML=Object.keys(TDEF).map(k=>{const d=TDEF[k],c=tCost(k),ok=afford(c),n=turrets.filter(t=>t.type===k).length;
-  return `<div class="card ${ok?'can':'cant'} ${S.tut===1&&k==='bolt'?'hl':''}"><div class="ic"><img class="pix" src="${ICON[d.ic]}" alt=""></div><div class="cb"><div class="ct">${d.name}<em>${n?F('sh_built',{n}):''}</em></div><div class="cd">${id&&d.di?d.di:d.desc}</div>${tagHTML(d.tg)}<div class="cf"><div class="cost">${costHTML(c)}</div><button class="buy" data-buy="t:${k}" ${ok?'':'disabled'}>${T('sh_build')}</button></div>${ok?'':needTxt(c)}</div></div>`}).join('');
+  return `<div class="card ${ok?'can':'cant'} ${S.tut===1&&k==='bolt'?'hl':''}"><div class="ic"><img class="pix" src="${ICON[d.ic]}" alt=""></div><div class="cb"><div class="ct">${tName(k)}<em>${n?F('sh_built',{n}):''}</em></div><div class="cd">${T('d_t_'+k)}</div>${tagHTML(d.tg)}<div class="cf"><div class="cost">${costHTML(c)}</div><button class="buy" data-buy="t:${k}" ${ok?'':'disabled'}>${T('sh_build')}</button></div>${ok?'':needTxt(c)}</div></div>`}).join('');
  $('gridArm').innerHTML=Object.keys(WDEF).map(k=>{const d=WDEF[k],own=S.weapons.includes(k),eq=S.weapons[S.wi]===k,ok=own||afford(d.cost);
-  return `<div class="card ${eq?'eq':''} ${ok?'can':'cant'}"><div class="ic"><img class="pix" src="${ICON[d.ic]}" alt=""></div><div class="cb"><div class="ct">${d.name}<em>${eq?T('sh_inuse'):own?T('sh_have'):''}</em></div><div class="cd">${id&&d.di?d.di:d.desc}</div>${tagHTML(d.tg)}<div class="cf"><div class="cost">${own?'':costHTML(d.cost)}</div><button class="buy" data-buy="w:${k}" ${eq||!ok?'disabled':''}>${eq?T('sh_inuse'):own?T('sh_use'):T('sh_buy')}</button></div>${ok?'':needTxt(d.cost)}</div></div>`}).join('');
+  return `<div class="card ${eq?'eq':''} ${ok?'can':'cant'}"><div class="ic"><img class="pix" src="${ICON[d.ic]}" alt=""></div><div class="cb"><div class="ct">${wName(k)}<em>${eq?T('sh_inuse'):own?T('sh_have'):''}</em></div><div class="cd">${T('d_w_'+k)}</div>${tagHTML(d.tg)}<div class="cf"><div class="cost">${own?'':costHTML(d.cost)}</div><button class="buy" data-buy="w:${k}" ${eq||!ok?'disabled':''}>${eq?T('sh_inuse'):own?T('sh_use'):T('sh_buy')}</button></div>${ok?'':needTxt(d.cost)}</div></div>`}).join('');
  {const cf=comfort();$('comfTxt').textContent=F('comf',{n:cf,p:cf*4});$('gridVil').innerHTML=Object.keys(DECO_DEF).map(k=>{const d=DECO_DEF[k],own=!!S.deco[k],lock=d.need&&!S.vil[d.need],ok=!own&&!lock&&afford(d.cost);
-  return `<div class="card ${own?'eq':''} ${lock?'lock':''} ${ok?'can':own||lock?'':'cant'}"><div class="ic"><img class="pix" src="${ICON[d.ic]}" alt=""></div><div class="cb"><div class="ct">${id?d.ni:d.n}<em>${own?T('v_built'):lock?F('v_need',{n:VIL[d.need].n}):T('sh_comf')}</em></div><div class="cd">${id?d.di:d.d}</div><div class="cf"><div class="cost">${own?'':costHTML(d.cost)}</div><button class="buy" data-buy="v:${k}" ${ok?'':'disabled'}>${own?'✓':T('sv_buy')}</button></div>${ok||own||lock?'':needTxt(d.cost)}</div></div>`}).join('')}
+  return `<div class="card ${own?'eq':''} ${lock?'lock':''} ${ok?'can':own||lock?'':'cant'}"><div class="ic"><img class="pix" src="${ICON[d.ic]}" alt=""></div><div class="cb"><div class="ct">${NM('n_d_'+k,d.n)}<em>${own?T('v_built'):lock?F('v_need',{n:VIL[d.need].n}):T('sh_comf')}</em></div><div class="cd">${T('d_d_'+k)}</div><div class="cf"><div class="cost">${own?'':costHTML(d.cost)}</div><button class="buy" data-buy="v:${k}" ${ok?'':'disabled'}>${own?'✓':T('sv_buy')}</button></div>${ok||own||lock?'':needTxt(d.cost)}</div></div>`}).join('')}
  $('gridUp').innerHTML=UPS.map(u=>{const l=u.lv(),maxed=l>=u.max,blk=u.block&&u.block(),c=u.cost(l),ok=!maxed&&!blk&&afford(c);
-  return `<div class="card ${ok?'can':maxed||blk?'':'cant'}"><div class="ic"><img class="pix" src="${ICON[u.ic]}" alt=""></div><div class="cb"><div class="ct">${id&&UPS_NI[u.id]?UPS_NI[u.id]:u.name}${u.max<99?`<em>${F('sh_lv',{l,m:u.max})}</em>`:''}</div><div class="cd">${id&&UPS_ID[u.id]?UPS_ID[u.id](l):u.desc(l)}</div>${u.max<99?pipHTML(l,u.max):''}<div class="cf"><div class="cost">${maxed?'':costHTML(c)}</div><button class="buy" data-buy="u:${u.id}" ${ok?'':'disabled'}>${maxed?T('sh_max'):blk?T('sh_full'):T('sh_up')}</button></div>${ok||maxed||blk?'':needTxt(c)}</div></div>`}).join('');
+  return `<div class="card ${ok?'can':maxed||blk?'':'cant'}"><div class="ic"><img class="pix" src="${ICON[u.ic]}" alt=""></div><div class="cb"><div class="ct">${NM('n_u_'+u.id,u.name)}${u.max<99?`<em>${F('sh_lv',{l,m:u.max})}</em>`:''}</div><div class="cd">${upDesc(u,l)}</div>${u.max<99?pipHTML(l,u.max):''}<div class="cf"><div class="cost">${maxed?'':costHTML(c)}</div><button class="buy" data-buy="u:${u.id}" ${ok?'':'disabled'}>${maxed?T('sh_max'):blk?T('sh_full'):T('sh_up')}</button></div>${ok||maxed||blk?'':needTxt(c)}</div></div>`}).join('');
  if(shopFlash){const fb=document.querySelector('#shop [data-buy="'+shopFlash+'"]');if(fb)fb.closest('.card').classList.add('bought');shopFlash=null}
 }
 function openShop(){shopPrev=null;shopFlash=null;renderShop();setMode('shop');fresh('shop')}
@@ -1355,8 +1608,8 @@ function closeShop(){setMode('play')}
 $('shop').addEventListener('click',e=>{const b=e.target.closest('[data-buy]');if(b&&!b.disabled)buy(b.dataset.buy);if(e.target.id==='shop')closeShop()});
 function buy(id){shopFlash=id;const p=id.split(':'),kind=p[0],k=p[1];
  if(kind==='t'){const c=tCost(k);if(!afford(c))return;pay(c);S.owned[k]++;S.placing={type:k,cost:c};closeShop();sfx('buy');if(S.tut<0)toast(T('t_place'))}
- else if(kind==='w'){const d=WDEF[k];if(!S.weapons.includes(k)){if(!afford(d.cost))return;pay(d.cost);S.weapons.push(k);if(k==='rail')achv('rail');toast(F('t_wgot',{n:d.name}))}S.wi=S.weapons.indexOf(k);P.tool=0;sfx('buy');renderShop()}
- else if(kind==='v'){const d=DECO_DEF[k];if(S.deco[k]||(d.need&&!S.vil[d.need])||!afford(d.cost))return;pay(d.cost);S.deco[k]=1;sfx('perk');burst(cxOf(core),core.y,'#ffd36a',24,180);toast((LANG==='id'?d.ni:d.n)+' ✓');renderShop()}
+ else if(kind==='w'){const d=WDEF[k];if(!S.weapons.includes(k)){if(!afford(d.cost))return;pay(d.cost);S.weapons.push(k);if(k==='rail')achv('rail');toast(F('t_wgot',{n:wName(k)}))}S.wi=S.weapons.indexOf(k);P.tool=0;sfx('buy');renderShop()}
+ else if(kind==='v'){const d=DECO_DEF[k];if(S.deco[k]||(d.need&&!S.vil[d.need])||!afford(d.cost))return;pay(d.cost);S.deco[k]=1;sfx('perk');burst(cxOf(core),core.y,'#ffd36a',24,180);toast(NM('n_d_'+k,d.n)+' ✓');renderShop()}
  else{const u=UPS.find(x=>x.id===k);const l=u.lv();if(l>=u.max||(u.block&&u.block()))return;const c=u.cost(l);if(!afford(c))return;pay(c);u.apply();sfx('buy');renderShop()}}
 function cancelPlace(){if(!S.placing)return;pay(S.placing.cost,-1);S.owned[S.placing.type]--;S.placing=null;toast(T('t_cancel'))}
 function validTurretCell(tx,ty){if(tx<1||tx>=W-1||ty<1||ty>=H-3)return false;const i=ty*W+tx;if(tiles[i]||torches.has(i)||!solid(tx,ty+1))return false;
@@ -1369,30 +1622,30 @@ function tryPlace(){const m=mw(),tx=Math.floor(m.x/TS),ty=Math.floor(m.y/TS);
  S.placing=null;mouse.l=false;burst(tx*TS+10,ty*TS+14,'#3ef0c3',16,140);sfx('place')}
 function sellValue(t){const o={};for(const k in t.spent)o[k]=Math.floor(t.spent[k]*.5);return o}
 function upgradeTurret(t){if(t.lvl>=3){toast(T('t_maxlv'));return}const c=TDEF[t.type].up[t.lvl-1];if(!afford(c)){toast(F('t_needc',{t:costTxt(c)}));return}
- pay(c);t.spent=addCost(t.spent,c);t.lvl++;const m=tStat(t).maxHp;t.maxHp=m;t.hp=m;burst(t.x+10,t.y+8,'#3ef0c3',18,150);rings.push({x:t.x+10,y:t.y+6,r:40,life:.4,max:.4,col:'62,240,195'});sfx('buy');toast(F('t_upg',{n:TDEF[t.type].name,l:t.lvl}))}
+ pay(c);t.spent=addCost(t.spent,c);t.lvl++;const m=tStat(t).maxHp;t.maxHp=m;t.hp=m;burst(t.x+10,t.y+8,'#3ef0c3',18,150);rings.push({x:t.x+10,y:t.y+6,r:40,life:.4,max:.4,col:'62,240,195'});sfx('buy');toast(F('t_upg',{n:tName(t.type),l:t.lvl}))}
 function sellTurret(t){const v=sellValue(t);pay(v,-1);S.owned[t.type]=Math.max(0,S.owned[t.type]-1);turrets.splice(turrets.indexOf(t),1);burst(t.x+10,t.y+10,'#8f7bff',14,140);sfx('coin');toast(F('t_sold',{t:costTxt(v)}));S.hover=null}
 
 /* ----- perks ----- */
 let perkOpts=[];
 let perkN=1;function openPerks(n){perkN=n;const pool=PERKS.filter(p=>(S.perks[p.id]||0)<p.max);for(let i=pool.length-1;i>0;i--){const j=(Math.random()*(i+1))|0;const t=pool[i];pool[i]=pool[j];pool[j]=t}
  perkOpts=pool.slice(0,3);$('pkTag').textContent=F('p_tag',{n});
- $('pgrid').innerHTML=perkOpts.map((p,k)=>{const st=S.perks[p.id]||0;return `<button class="pcard" style="--c:${p.c};--i:${k}" data-perk="${k}"><kbd>${k+1}</kbd><div class="hex">${ICON[PERK_IC[p.id]]?`<img class="pix" src="${ICON[PERK_IC[p.id]]}" alt="">`:p.n[0]}</div><div class="pn">${p.n}</div><div class="pd">${LANG==='id'&&PERK_ID[p.id]?PERK_ID[p.id]:p.d}</div><div class="ps">${st?F('p_owned',{n:st}):T('p_new')}</div></button>`}).join('');
+ $('pgrid').innerHTML=perkOpts.map((p,k)=>{const st=S.perks[p.id]||0;return `<button class="pcard" style="--c:${p.c};--i:${k}" data-perk="${k}"><kbd>${k+1}</kbd><div class="hex">${ICON[PERK_IC[p.id]]?`<img class="pix" src="${ICON[PERK_IC[p.id]]}" alt="">`:pName(p)[0]}</div><div class="pn">${pName(p)}</div><div class="pd">${T('d_p_'+p.id)}</div><div class="ps">${st?F('p_owned',{n:st}):T('p_new')}</div></button>`}).join('');
  $('rerollBtn').classList.toggle('hidden',!(S.rerolls>0));$('rerollBtn').textContent=F('p_reroll',{n:S.rerolls||0});
  setMode('perk');fresh('perk');sfx('perk')}
 $('pgrid').addEventListener('click',e=>{const b=e.target.closest('[data-perk]');if(b)pickPerk(+b.dataset.perk)});
 function pickPerk(k){const p=perkOpts[k];if(!p)return;p.a();S.perks[p.id]=(S.perks[p.id]||0)+1;perkOpts=[];
- setMode('play');banner(T('day')+' '+S.day,F('b_dawn',{p:p.n,r:S.lastReward}),'teal');sfx('dawn');showTip(S.day);save()}
+ setMode('play');banner(F('day_n',{n:S.day}),F('b_dawn',{p:pName(p),r:S.lastReward}),'teal');sfx('dawn');showTip(S.day);save()}
 
 /* ----- tutorial & tips ----- */
 function tutDone(){try{return localStorage.getItem('deephold_tut')==='1'}catch(e){return false}}
 function setTutDone(){try{localStorage.setItem('deephold_tut','1')}catch(e){}}
 const TUT=[
- {t:{en:'Point at the glowing <b class="cu">orange rock</b>, then <b class="tq">click and HOLD</b> to dig. Too far? Walk closer with <kbd>A</kbd> / <kbd>D</kbd>. Collect 4 Copper.',id:'Arahkan mouse ke <b class="cu">batu oranye</b> yang menyala, lalu <b class="tq">klik dan TAHAN</b> untuk menggali. Terlalu jauh? Jalan mendekat dengan <kbd>A</kbd> / <kbd>D</kbd>. Kumpulkan 4 Tembaga.'},p:()=>clamp((S.ore.c-6)/4,0,1),d:()=>S.ore.c>=10},
- {t:{en:'Press <kbd>B</kbd> to open the Shop, then click <b class="tq">BUILD</b> on the Bolt Turret.',id:'Tekan <kbd>B</kbd> untuk membuka Toko, lalu klik <b class="tq">BANGUN</b> pada Bolt Turret.'},p:()=>0,d:()=>!!S.placing||turrets.length>0},
- {t:{en:'Click the <b class="tq">glowing spot</b> next to the Core to place your turret.',id:'Klik <b class="tq">kotak yang menyala</b> di samping Core untuk menaruh turret.'},p:()=>.5,d:()=>turrets.length>0},
- {t:{en:'Build a <b class="tq">wall</b> so monsters cannot walk straight to the Core. Press <kbd>3</kbd> to pick Blocks, then <kbd>LEFT-CLICK</kbd> the 3 glowing squares.',id:'Bangun <b class="tq">tembok</b> supaya monster tidak bisa langsung jalan ke Core. Tekan <kbd>3</kbd> untuk pegang Balok, lalu <kbd>KLIK KIRI</kbd> 3 kotak yang menyala.'},p:()=>clamp(S.blocksPlaced/3,0,1),d:()=>S.blocksPlaced>=3},
- {t:{en:'All set! Press <kbd>N</kbd> to start the night — or wait for the timer.',id:'Siap! Tekan <kbd>N</kbd> untuk memulai malam — atau tunggu waktunya habis.'},p:()=>1-S.t/DAY_LEN,d:()=>S.phase==='night'},
- {t:{en:'Monsters are attacking the <b class="tq">Core</b>! Press <kbd>1</kbd> and <kbd>LEFT-CLICK</kbd> to shoot them.',id:'Monster menyerang <b class="tq">Core</b>! Tekan <kbd>1</kbd> lalu <kbd>KLIK KIRI</kbd> untuk menembak mereka.'},p:()=>S.nightTotal?clamp(1-(S.spawnQ.length+enemies.length)/S.nightTotal,0,1):0,d:()=>S.day>1}
+ {p:()=>clamp((S.ore.c-6)/4,0,1),d:()=>S.ore.c>=10},
+ {p:()=>0,d:()=>!!S.placing||turrets.length>0},
+ {p:()=>.5,d:()=>turrets.length>0},
+ {p:()=>clamp(S.blocksPlaced/3,0,1),d:()=>S.blocksPlaced>=3},
+ {p:()=>1-S.t/DAY_LEN,d:()=>S.phase==='night'},
+ {p:()=>S.nightTotal?clamp(1-(S.spawnQ.length+enemies.length)/S.nightTotal,0,1):0,d:()=>S.day>1}
 ];
 function updateTut(){if(S.tut<0)return;
  if(S.phase==='night'&&S.tut<5)S.tut=5;
@@ -1401,17 +1654,8 @@ function updateTut(){if(S.tut<0)return;
  let adv=false;while(S.tut>=0&&S.tut<TUT.length&&TUT[S.tut].d()){S.tut++;adv=true}
  if(adv){sfx('buy');ftext(cxOf(P)+44,P.y+4,T('nice'),'#3ef0c3',15)}
  if(S.tut>=TUT.length){S.tut=-1;setTutDone()}}
-const TIPS={
- 1:{en:'Dig by day, buy things at the Shop <kbd>B</kbd>, protect the Core at night. Press <kbd>N</kbd> to start the night early.',id:'Gali di siang hari, belanja di Toko <kbd>B</kbd>, lindungi Core di malam hari. Tekan <kbd>N</kbd> untuk mulai malam lebih cepat.'},
- 2:{en:'Tonight <b class="cu">Burrowers</b> dig up from below and run through <b class="tq">your tunnels</b>. Guard the tunnel openings with turrets, <b class="tq">Spike Traps</b> and walls.',id:'Malam ini <b class="cu">Burrower</b> menggali dari bawah dan berlari lewat <b class="tq">terowonganmu</b>. Jaga mulut terowongan dengan turret, <b class="tq">Spike Trap</b> dan tembok.'},
- 3:{en:'Dig deeper to find <b class="ir">Iron</b> and glowing <b class="cu">chests</b>. While in the air, hold <kbd>SPACE</kbd> to fly back up with your jetpack.',id:'Gali lebih dalam untuk menemukan <b class="ir">Besi</b> dan <b class="cu">peti</b> yang berkilau. Saat di udara, tahan <kbd>SPASI</kbd> untuk terbang naik dengan jetpack.'},
- 4:{en:'New monsters tonight: <b class="co">Spitters</b> shoot your turrets, <b class="co">Bombers</b> blow up walls. Shoot Bombers before they get close!',id:'Monster baru malam ini: <b class="co">Spitter</b> menembak turret, <b class="co">Bomber</b> meledakkan tembok. Tembak Bomber sebelum mendekat!'},
- 5:{en:'A boss comes tonight: the <b class="co">Titan</b>. Upgrade your turrets and repair the Core at the Shop.',id:'Bos datang malam ini: <b class="co">Titan</b>. Upgrade turretmu dan perbaiki Core di Toko.'},
- 6:{en:'<b class="ir">Crystal</b> glows in the <b class="ir">Frost Caves</b>, 50m down. Even deeper are the <b class="co">Magma Depths</b> — watch out for lava.',id:'<b class="ir">Kristal</b> menyala di <b class="ir">Gua Es</b>, 50m ke bawah. Lebih dalam lagi ada <b class="co">Kedalaman Magma</b> — awas lava.'},
- 7:{en:'The <b class="cu">Burrow Queen</b> comes tonight. Defeat her fast — she keeps calling more Burrowers.',id:'<b class="cu">Ratu Penggali</b> datang malam ini. Kalahkan dia secepatnya — dia terus memanggil Burrower.'},
- 8:{en:'Point at any turret: <kbd>E</kbd> to upgrade, <kbd>X</kbd> to sell. Press <kbd>M</kbd> to open the map.',id:'Arahkan mouse ke turret: <kbd>E</kbd> untuk upgrade, <kbd>X</kbd> untuk jual. Tekan <kbd>M</kbd> untuk membuka peta.'},
- 10:{en:'Last night! Defeat the <b class="vi">Rift Colossus</b> to win.',id:'Malam terakhir! Kalahkan <b class="vi">Rift Colossus</b> untuk menang.'}};
-function showTip(day){if(TIPS[day])S.tip={t:TIPS[day],life:14,max:14}}
+const TIPS=[1,2,3,4,5,6,7,8,10];
+function showTip(day){if(TIPS.includes(day))S.tip={k:'tp_'+day,life:14,max:14}}
 function popQuest(){const q=$('quest');q.classList.remove('pop');void q.offsetWidth;q.classList.add('pop')}
 function toggleMap(){SET.map=!SET.map;saveSet()}
 $('mapChip').addEventListener('click',()=>{if(mode==='play')toggleMap()});
@@ -1472,7 +1716,7 @@ function onPress(k){
  if(mode==='shop'){if(k==='escape'||k===KB.shop||k==='tab')closeShop();return}
  if(mode!=='play')return;
  if(k>='1'&&k<='4'){P.tool=+k-1;return}
- if(k===KB.swap){if(S.weapons.length>1){S.wi=(S.wi+1)%S.weapons.length;P.tool=0;toast(F('t_wequip',{n:WDEF[S.weapons[S.wi]].name}));sfx('place')}else toast(T('t_wmore'));return}
+ if(k===KB.swap){if(S.weapons.length>1){S.wi=(S.wi+1)%S.weapons.length;P.tool=0;toast(F('t_wequip',{n:wName(S.weapons[S.wi])}));sfx('place')}else toast(T('t_wmore'));return}
  if(k===KB.shop||k==='tab'){if(S.placing)cancelPlace();openShop();return}
  if(k==='escape'){if(S.placing)cancelPlace();else setMode('paused');return}
  if(k==='p'){setMode('paused');return}
@@ -1595,7 +1839,7 @@ function spawnAt(type,cx,by,opts){const d=EDEF[type],sc=1+.16*(S.day-1),hp=d.hp*
  enemies.push(e);return e}
 function spawnEdge(type,side){if(EDEF[type].under)return spawnUnder(type,side);const d=EDEF[type],ccol=Math.floor(cxOf(core)/TS),tx=clamp(ccol+side*(44+Math.floor(Math.random()*9)),4,W-5),cx=tx*TS+TS/2;
  const by=d.fly?(topSolid(tx)-8-Math.random()*6)*TS:groundTop(cx,d.w)*TS-.5;const e=spawnAt(type,cx,by);
- if(d.boss){banner(d.name.toUpperCase(),d.final?'The final horror climbs from the Rift':'A Titan has risen','red');shake(10)}return e}
+ if(d.boss){banner(eName(type).toUpperCase(),T(d.final?'b_final_s':'b_boss_s'),'red');shake(10)}return e}
 function hurtEnemy(e,amt,kx,crit,quiet){if(e.dead)return;e.hp-=amt;e.flash=.08;if(kx&&!e.boss)e.kb=clamp(e.kb+kx,-260,260);
  if(crit)ftext(cxOf(e)+(Math.random()-.5)*8,e.y-2,F('f_crit',{n:Math.round(amt)}),'#ffd08a',13);if(!quiet)sfx('hit');if(e.hp<=0){e.dead=true;onKill(e)}}
 function give(k,n,e){S.ore[k]+=n;pickupText(k,n,cxOf(e),e.y-14);pulseChip(k);sfx('coin')}
@@ -1614,7 +1858,7 @@ function onKill(e){burst(cxOf(e),cyOf(e),e.col,e.boss?70:14,e.boss?280:150);burs
  if(S.mods.volatile){rings.push({x:cxOf(e),y:cyOf(e),r:2*TS,life:.3,max:.3,col:'255,122,61'});for(const o of enemies)if(o!==e&&!o.dead&&Math.hypot(cxOf(o)-cxOf(e),cyOf(o)-cyOf(e))<2*TS)hurtEnemy(o,S.mods.volatile)}}
 function damageCore(d){core.hp-=d;core.flash=.15;S.coreHitT=S.time;sfx('core');burst(cxOf(core),cyOf(core),'#3ef0c3',6,120);
  const sx=cxOf(core)-cam.x,sy=cyOf(core)-cam.y;if((sx<0||sx>VW||sy<0||sy>VH)&&S.time-S.coreAlertT>6){S.coreAlertT=S.time;toast(T('t_core'))}}
-function destroyTurret(t){const i=turrets.indexOf(t);if(i<0)return;turrets.splice(i,1);burst(t.x+10,t.y+10,'#8f7bff',20,160);toast(F('t_tdead',{n:TDEF[t.type].name}));if(S.hover===t)S.hover=null}
+function destroyTurret(t){const i=turrets.indexOf(t);if(i<0)return;turrets.splice(i,1);burst(t.x+10,t.y+10,'#8f7bff',20,160);toast(F('t_tdead',{n:tName(t.type)}));if(S.hover===t)S.hover=null}
 function strike(e,tgt){
  if(tgt==='p')hurtPlayer(e.dmg,Math.sign(P.x-e.x)||1);
  else if(tgt==='c'){damageCore(e.dmg);shake(e.boss?9:3);if(S.mods.thorns)hurtEnemy(e,S.mods.thorns)}
@@ -1781,7 +2025,7 @@ function startNight(early){
  const gap=Math.max(.42,2.1-n*.12);
  S.spawnQ=list.map(t=>({type:t,side:Math.random()<.5?-1:1,gap:EDEF[t].boss?3:gap*(.6+Math.random()*.8)}));
  S.spawnT=2;S.nightTotal=list.length;
- banner(T('night')+' '+n,F('b_night',{n:list.length}),'red');sfx('night')}
+ banner(F('night_n',{n}),F('b_night',{n:list.length}),'red');sfx('night')}
 const TQ=[];function qtoast(m){TQ.push(m)}
 function coreDormant(){core.hp=1;S.dormantNight=true;for(const e of enemies)burst(cxOf(e),cyOf(e),e.col,10,140);enemies=[];S.spawnQ=[];eshots=[];
  const lc=Math.floor(S.ore.c*.25),li=Math.floor(S.ore.i*.25);S.ore.c-=lc;S.ore.i-=li;S.dormLoss=[lc,li];
@@ -1877,7 +2121,7 @@ function updateChests(){if(P.dead)return;for(const c of chests){if(c.open)contin
 function openChest(c){c.open=true;const x=c.tx*TS+10,y=c.ty*TS+6,R=c.tier===1?{c:6+((Math.random()*5)|0)}:c.tier===2?{c:6,i:4+((Math.random()*3)|0)}:{i:6,x:3+((Math.random()*3)|0)};
  for(const k in R)for(let q=0;q<R[k];q++)drops.push({x,y,vx:(Math.random()-.5)*200,vy:-200-Math.random()*150,k,t:0});
  burst(x,y,'#ffd36a',22,180);rings.push({x,y,r:40,life:.4,max:.4,col:'255,211,106'});sfx('perk');S.chestsOpened=(S.chestsOpened||0)+1;achv('chest');if(S.chestsOpened>=8)achv('chest8');
- if(Math.random()<[0,.3,.5,.75][c.tier]){const pool=PERKS.filter(p=>(S.perks[p.id]||0)<p.max);if(pool.length){const p=pool[(Math.random()*pool.length)|0];p.a();S.perks[p.id]=(S.perks[p.id]||0)+1;achv('relic');banner(T('relic')+' · '+p.n,LANG==='id'&&PERK_ID[p.id]?PERK_ID[p.id]:p.d,'teal');return}}
+ if(Math.random()<[0,.3,.5,.75][c.tier]){const pool=PERKS.filter(p=>(S.perks[p.id]||0)<p.max);if(pool.length){const p=pool[(Math.random()*pool.length)|0];p.a();S.perks[p.id]=(S.perks[p.id]||0)+1;achv('relic');banner(T('relic')+' · '+pName(p),T('d_p_'+p.id),'teal');return}}
  toast(T('t_chest'))}
 function lavaCheck(){if(P.dead)return;const c0=Math.floor((P.x+2)/TS),c1=Math.floor((P.x+P.w-2)/TS),r0=Math.floor((P.y+6)/TS),r1=Math.floor((P.y+P.h-1)/TS);
  for(let y=r0;y<=r1;y++)for(let x=c0;x<=c1;x++)if(x>=0&&x<W&&y>=0&&y<H&&lava[y*W+x]){hurtPlayer(12,0);P.vy=-430;burst(cxOf(P),P.y+P.h,'#ff7a3d',10,160);achv('lava');if(!S.lavaWarn){S.lavaWarn=true;toast(T('t_lava'))}return}}
@@ -1962,7 +2206,7 @@ function drawIndicators(cx,cy){if(mode!=='play')return;const pad=26,top=120,bot=
   ctx.rotate(a);ctx.fillStyle='#3ef0c3';ctx.beginPath();ctx.moveTo(44,0);ctx.lineTo(37,-5);ctx.lineTo(37,5);ctx.closePath();ctx.fill();ctx.restore()}}
 function drawTooltip(cx,cy){const t=S.hover;if(!t||mode!=='play')return;const d=TDEF[t.type],st=tStat(t),up=t.lvl<3?d.up[t.lvl-1]:null,sv=sellValue(t);
  ctx.save();ctx.translate(-cx,-cy);ctx.strokeStyle='rgba('+d.col+',.3)';ctx.setLineDash([6,6]);ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(t.x+10,t.y+4,st.range*TS,0,6.283);ctx.stroke();ctx.setLineDash([]);ctx.restore();
- const lines=[[d.name+'  ·  LV '+t.lvl,'#eef1ff',13],[F('tt_stats',{h:Math.ceil(t.hp)+'/'+Math.round(st.maxHp),d:st.dmg.toFixed(0),r:st.range.toFixed(1)}),'#8d95c7',11],
+ const lines=[[tName(t.type)+'  ·  '+F('tt_lv',{l:t.lvl}),'#eef1ff',13],[F('tt_stats',{h:Math.ceil(t.hp)+'/'+Math.round(st.maxHp),d:st.dmg.toFixed(0),r:st.range.toFixed(1)}),'#8d95c7',11],
   [up?F('tt_up',{k:kn(KB.up),t:costTxt(up)}):T('tt_max'),up?(afford(up)?'#3ef0c3':'#ff8a98'):'#3ef0c3',11.5],[F('tt_sell',{k:kn(KB.sell),t:costTxt(sv)}),'#c9b8ff',11.5]];
  ctx.font='700 11.5px "Segoe UI",system-ui,sans-serif';let w=0;for(const l of lines){ctx.font='700 '+l[2]+'px "Segoe UI",system-ui,sans-serif';w=Math.max(w,ctx.measureText(l[0]).width)}
  const bw=w+24,bh=lines.length*17+14;let bx=t.x+10-cx-bw/2,by=t.y-cy-bh-16;bx=clamp(bx,8,VW-bw-8);if(by<8)by=t.y-cy+30;
@@ -2012,12 +2256,13 @@ function drawMini(){mctx.drawImage(mbase,0,0);
  if(!P.dead&&Math.floor(performance.now()/300)%2===0){mctx.fillStyle='#ffffff';mctx.fillRect(Math.floor(cxOf(P)/TS)-1,Math.floor(cyOf(P)/TS)-1,3,3)}}
 
 /* ================= HUD ================= */
-let lhT=0;function layoutHud(){const z=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--z'))||1,ph=$('phase').getBoundingClientRect(),trEl=document.querySelector('.tr'),tr=trEl.getBoundingClientRect(),mm=$('mm');
+let lhT=0;function layoutHud(){if(hc.lblL!==LANG){hc.lblL=LANG;const ls=[...document.querySelectorAll('#tl .lbl')];ls.forEach(e=>{e.style.width='auto'});const w=Math.max(40,...ls.map(e=>Math.ceil(e.scrollWidth)));ls.forEach(e=>{e.style.width=w+'px'})}
+ const z=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--z'))||1,ph=$('phase').getBoundingClientRect(),trEl=document.querySelector('.tr'),tr=trEl.getBoundingClientRect(),mm=$('mm');
  if(window.innerWidth-14*z-tr.width<ph.right+8){const top=ph.bottom/z+8;trEl.style.top=top+'px';mm.style.top=(top+tr.height/z+8)+'px'}else{trEl.style.top='';mm.style.top=''}}
 const hc={};
 function setTxt(id,v){if(hc[id]!==v){hc[id]=v;$(id).textContent=v}}
 function setW(id,p){const v=Math.round(clamp(p,0,1)*1000)/10+'%';if(hc[id]!==v){hc[id]=v;$(id).style.width=v}}
-function hud(){{const ms=$('msn'),q=QUESTS[S.quest],show=mode==='play'&&S.tut<0&&!!q;ms.classList.toggle('hidden',!show);if(show){const v=Math.min(q.n,q.v());setTxt('msnT',q.t[LANG==='id'?'id':'en']);setTxt('msnN',v+' / '+q.n);setW('msnBar',v/q.n)}}{const nb=$('nightBtn');const show=mode==='play'&&S.phase==='day'&&!(S.tut>=0&&S.tut<5);nb.classList.toggle('hidden',!show);if(show&&nb.dataset.l!==LANG){nb.dataset.l=LANG;nb.textContent=T('nb')}}
+function hud(){{const ms=$('msn'),q=QUESTS[S.quest],show=mode==='play'&&S.tut<0&&!!q;ms.classList.toggle('hidden',!show);if(show){const v=Math.min(q.n,q.v());setTxt('msnT',T(q.k));setTxt('msnN',v+' / '+q.n);setW('msnBar',v/q.n)}}{const nb=$('nightBtn');const show=mode==='play'&&S.phase==='day'&&!(S.tut>=0&&S.tut<5);nb.classList.toggle('hidden',!show);if(show&&nb.dataset.l!==LANG){nb.dataset.l=LANG;nb.textContent=T('nb')}}
  if(!(mode==='play'||mode==='shop'||mode==='paused'||mode==='perk'||mode==='intro'))return;
  setW('coreBar',core.hp/core.maxHp);setTxt('coreTxt',Math.ceil(core.hp)+' / '+core.maxHp);
  setW('hpBar',P.hp/P.maxHp);setTxt('hpTxt',P.dead?F('h_down',{s:Math.ceil(P.respawnT)}):Math.ceil(P.hp)+' / '+P.maxHp);
@@ -2026,18 +2271,18 @@ function hud(){{const ms=$('msn'),q=QUESTS[S.quest],show=mode==='play'&&S.tut<0&
  for(const k of ['c','i','x','b']){const v=S.ore[k],o=hc['o'+k];if(o!==undefined&&o!==v)rekick($('chip-'+k),v>o?'gain':'spend');hc['o'+k]=v}
  setTxt('rc',String(S.ore.c));setTxt('ri',String(S.ore.i));setTxt('rx',String(S.ore.x));setTxt('rb',String(S.ore.b));setTxt('blkCnt',String(S.ore.b));
  const ph=$('phase');
- if(S.phase==='day'){setTxt('phT',T('day')+' '+S.day);setTxt('phS',S.tut>=0&&S.tut<4?T('ph_paused'):S.cozy?T('ph_ready'):F('ph_until',{s:Math.ceil(S.t)}));setW('phBar',S.cozy?1:S.t/DAY_LEN);setTxt('phW',T('ph_tonight')+waveTxt(S.cozy?cozyWave(S.nextWave):S.nextWave));setTxt('phH',S.tut>=0&&S.tut<4||S.cozy?'':F('ph_n',{n:Math.floor(S.t/5)}));
+ if(S.phase==='day'){setTxt('phT',F('day_n',{n:S.day}));setTxt('phS',S.tut>=0&&S.tut<4?T('ph_paused'):S.cozy?T('ph_ready'):F('ph_until',{s:Math.ceil(S.t)}));setW('phBar',S.cozy?1:S.t/DAY_LEN);setTxt('phW',T('ph_tonight')+waveTxt(S.cozy?cozyWave(S.nextWave):S.nextWave));setTxt('phH',S.tut>=0&&S.tut<4||S.cozy?'':F('ph_n',{n:Math.floor(S.t/5)}));
   $('phIco').className='ico sun';ph.classList.toggle('warn',S.t<10);ph.classList.remove('night')}
- else{const left=S.spawnQ.length+enemies.filter(e=>!e.cave).length;setTxt('phT',T('night')+' '+S.day+(S.endless?T('ph_endless'):S.day===FINAL_NIGHT?T('ph_final'):''));setTxt('phS',F('ph_left',{n:left}));setW('phBar',S.nightTotal?left/S.nightTotal:0);setTxt('phW','');setTxt('phH',T('ph_hold'));
+ else{const left=S.spawnQ.length+enemies.filter(e=>!e.cave).length;setTxt('phT',F('night_n',{n:S.day})+(S.endless?T('ph_endless'):S.day===FINAL_NIGHT?T('ph_final'):''));setTxt('phS',F('ph_left',{n:left}));setW('phBar',S.nightTotal?left/S.nightTotal:0);setTxt('phW','');setTxt('phH',T('ph_hold'));
   $('phIco').className='ico moon';ph.classList.remove('warn');ph.classList.add('night')}
- const boss=enemies.find(e=>e.boss);$('boss').classList.toggle('hidden',!boss);if(boss){setW('bossBar',boss.hp/boss.maxHp);setTxt('bossName',boss.name.toUpperCase())}
+ const boss=enemies.find(e=>e.boss);$('boss').classList.toggle('hidden',!boss);if(boss){setW('bossBar',boss.hp/boss.maxHp);setTxt('bossName',eName(boss.type).toUpperCase())}
  slotEls.forEach((el,i)=>{el.classList.toggle('on',P.tool===i);el.classList.toggle('tp',S.tut===3&&i===2&&P.tool!==2)});
- const wk=S.weapons[S.wi]+(S.weapons.length>1?'+':'');if(hc.wpn!==wk){hc.wpn=wk;const d=WDEF[S.weapons[S.wi]];$('slot0').innerHTML=`<kbd>1</kbd>${S.weapons.length>1?'<em class="cnt">Q</em>':''}<img class="pix" src="${ICON[d.ic]}" alt=""><span>${d.name}</span>`}
- const pk=JSON.stringify(S.perks);if(hc.perks!==pk){hc.perks=pk;$('perkRow').innerHTML=PERKS.filter(p=>S.perks[p.id]).map(p=>`<span class="pp" style="--c:${p.c}">${p.n}${S.perks[p.id]>1?' ×'+S.perks[p.id]:''}</span>`).join('')}
+ const wk=S.weapons[S.wi]+(S.weapons.length>1?'+':'');if(hc.wpn!==wk){hc.wpn=wk;const d=WDEF[S.weapons[S.wi]];$('slot0').innerHTML=`<kbd>1</kbd>${S.weapons.length>1?'<em class="cnt">Q</em>':''}<img class="pix" src="${ICON[d.ic]}" alt=""><span>${wName(S.weapons[S.wi])}</span>`}
+ const pk=JSON.stringify(S.perks);if(hc.perks!==pk){hc.perks=pk;$('perkRow').innerHTML=PERKS.filter(p=>S.perks[p.id]).map(p=>`<span class="pp" style="--c:${p.c}">${pName(p)}${S.perks[p.id]>1?' ×'+S.perks[p.id]:''}</span>`).join('')}
  const depth=Math.floor((P.y+P.h)/TS)-SURF;setTxt('depthTxt',depth<=1?T('h_surface'):F('h_depth',{n:depth}));
  const q=$('quest');
- if(S.tut>=0&&S.tut<TUT.length&&mode!=='perk'&&mode!=='intro'){q.classList.remove('hidden','tip');setTxt('qStep',F('q_step',{n:S.tut+1,t:TUT.length}));setTxt('qSkip',T('q_skip'));if(hc.qT!=='t'+S.tut+LANG){hc.qT='t'+S.tut+LANG;$('qText').innerHTML=TUT[S.tut].t[LANG]||TUT[S.tut].t.en;popQuest()}setW('qBar',TUT[S.tut].p())}
- else if(S.tip&&mode!=='perk'&&mode!=='intro'){q.classList.remove('hidden');q.classList.add('tip');setTxt('qStep',T('q_tip'));setTxt('qSkip',T('q_hide'));const tt=S.tip.t[LANG]||S.tip.t.en;if(hc.qT!==tt){hc.qT=tt;$('qText').innerHTML=tt;popQuest()}setW('qBar',S.tip.life/S.tip.max)}
+ if(S.tut>=0&&S.tut<TUT.length&&mode!=='perk'&&mode!=='intro'){q.classList.remove('hidden','tip');setTxt('qStep',F('q_step',{n:S.tut+1,t:TUT.length}));setTxt('qSkip',T('q_skip'));if(hc.qT!=='t'+S.tut+LANG){hc.qT='t'+S.tut+LANG;$('qText').innerHTML=T('tu_'+S.tut);popQuest()}setW('qBar',TUT[S.tut].p())}
+ else if(S.tip&&mode!=='perk'&&mode!=='intro'){q.classList.remove('hidden');q.classList.add('tip');setTxt('qStep',T('q_tip'));setTxt('qSkip',T('q_hide'));const tt=S.tip.k?T(S.tip.k):'';if(hc.qT!==tt){hc.qT=tt;$('qText').innerHTML=tt;popQuest()}setW('qBar',S.tip.life/S.tip.max)}
  else q.classList.add('hidden');
  const rc=$('recall');if(P.recall>0){rc.classList.remove('hidden');setW('rcBar',P.recall/1.3)}else rc.classList.add('hidden');
  const hurtO=Math.max(P.hurtFx*.9,!P.dead&&P.hp<P.maxHp*.3?.35+.15*Math.sin(S.time*6):0);$('hurt').style.opacity=hurtO.toFixed(2);

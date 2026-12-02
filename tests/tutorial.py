@@ -24,6 +24,8 @@ async def main():
         pg.on('pageerror',lambda e: errs.append('PAGEERROR: '+str(e)))
         pg.on('console',lambda m: errs.append('CONSOLE: '+m.text) if m.type=='error' else None)
         await pg.goto(URL); await pg.wait_for_timeout(500)
+        print('default lang',await ev(pg,"()=>document.documentElement.lang"))  # English is the main language
+        await pg.click('#langSw [data-lang="id"]'); await pg.wait_for_timeout(300)
         await pg.screenshot(path=str(OUT/'v4_00_menu_id.png'))
         await pg.click('#startBtn');await pg.wait_for_timeout(150);await pg.click('#mdChal'); await pg.wait_for_timeout(500)
         print('mode after start',await ev(pg,"()=>__DH.mode"))
@@ -55,7 +57,10 @@ async def main():
         await pg.keyboard.press('1'); await pg.wait_for_timeout(400)
         # switch to english via pause
         await pg.keyboard.press('Escape'); await pg.wait_for_timeout(200)
-        await pg.click('#langBtn2'); await pg.wait_for_timeout(200)
+        for _ in range(8):  # the pause button cycles through the languages
+            if await ev(pg,"()=>document.documentElement.lang")=='en': break
+            await pg.click('#langBtn2'); await pg.wait_for_timeout(200)
+        print('lang after cycling',await ev(pg,"()=>document.documentElement.lang"))
         await pg.screenshot(path=str(OUT/'v4_06_pause_en.png'))
         await pg.keyboard.press('Escape'); await pg.wait_for_timeout(300)
         await pg.screenshot(path=str(OUT/'v4_07_day2_en.png'))

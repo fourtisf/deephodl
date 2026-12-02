@@ -20,7 +20,7 @@ DEEPHOLD (working title) is a 2D pixel-art dig-and-defend game for **Steam**:
   - **Cozy** (default): no timer, the Core goes dormant instead of game over, adaptive difficulty, a village with NPCs, quests and a journal.
   - **Challenge**: the original 10-night roguelite.
 - **Meta-progression:** Rift Shards, 4 characters, permanent upgrades, 6 difficulty levels, 21 achievements.
-- **Languages:** English (default) and Indonesian. Every UI string lives in `L.en` / `L.id`.
+- **Languages:** English is the main language (default and fallback). Indonesian, Spanish and Simplified Chinese are selectable. Every string lives in `L.<lang>` (`L.en`, `L.id`, `L.es`, `L.zh`).
 
 ## Repo layout
 
@@ -50,10 +50,15 @@ python tests/run_all.py --soak   # + 13-night soak in both modes
 ## Rules
 1. **Keep tests green.** Run `python tests/run_all.py` after every change to `game/index.html`. If you change a flow the tests drive (start button, mode picker, tutorial), update the test in the same commit.
 2. **Do not change gameplay numbers** (costs, HP, damage, wave sizes, shard rewards) unless ALFA asks. They live in `TDEF`, `WDEF`, `EDEF`, `waveFor()`, `PERKS`, `UPS`, `PERM`, `QUESTS`, `NSV` and `DECO_DEF`.
-3. **Every new UI string goes in both `L.en` and `L.id`.** Use `T(key)` or `F(key,{vars})`. Never hard-code visible text in markup or code (`tests/i18n.py` checks this).
+3. **Every new string goes in every language table** (`L.en`, `L.id`, `L.es`, `L.zh`). Use `T(key)` or `F(key,{vars})`. Never hard-code visible text in markup or code, and never branch on `LANG` (`tests/i18n.py` checks key parity, placeholders and left-over English).
+   - English is the main language: it is the default for new players (no browser-language detection) and the fallback for a missing key. Do not change that without ALFA.
+   - Languages are listed in `LANGS`. To add one, add a row there and a full table in `L`.
+   - Item text is keyed, not stored in the data tables: `d_t_*` turrets, `d_w_*` weapons, `d_p_*` perks, `d_u_*` shop upgrades, `d_c_*` characters, `d_f_*` difficulty, `d_m_*` permanent upgrades, `d_a_*` achievements, `d_d_*` decorations, `qs_N` quests, `nt_*`/`nd_*` villager services, `vr_*`/`vl_*` villager roles and lines, `tu_N` tutorial, `tp_N` tips.
+   - Names: the English name stays in the data table (`name` / `n`). A language may translate it with an optional `n_*` key, read through `NM(key, fallback)` or the helpers `tName`, `wName`, `eName`, `pName`, `cName`. Indonesian keeps English item names; Spanish and Chinese translate them.
    - Write plain words that players know from other games. Glossary: Shop / Toko (not "Forge"), perk / bonus (not "boon"), monsters / monster (not "hostiles"), game / permainan (not "run"), return to Core / pulang ke Core (not "recall").
    - Resource names come from `rn(k)` (`r_c`, `r_i`, `r_x`, `r_b`): Copper, Iron, Crystal, Blocks / Tembaga, Besi, Kristal, Balok.
-   - Item, perk, enemy and achievement names stay as they are (achievement names match `docs/ACHIEVEMENTS.md`). Item descriptions live next to the data (`desc` / `di`, `PERK_ID`, `UPS_ID`, `UPS_NI`), with short tags in `tg` (`tg_*` keys).
+   - Do not rename the English item, perk, enemy or achievement names (achievement names match `docs/ACHIEVEMENTS.md`). Short item tags are in `tg` (`tg_*` keys).
+   - Text gets longer in other languages: check new UI in Spanish (long words) and Chinese (needs larger small print, see the `:lang(zh)` rules).
 4. **Visual style:** premium dark UI with teal `#3ef0c3` and violet `#8f7bff` accents.
    - No black-and-gold schemes.
    - No white or light backgrounds.
@@ -96,7 +101,7 @@ Sections are marked with `/* ===== NAME` or `/* ----- name ----- */` comments.
 | Area | What to search for |
 |---|---|
 | Data tables | `CONSTANTS` |
-| i18n, settings, keybinds, sfx, music sequencer | `L={en:`, `SET`, `KB`, `TRK` |
+| i18n, settings, keybinds, sfx, music sequencer | `L={en:`, `LANGS`, `T()`, `NM()`, `SET`, `KB`, `TRK` |
 | World generation | `gen()`, `genBiomes()`, `genChests()` |
 | Procedural art | `ART` |
 | Run setup | `newRun()`, `applyRunSetup()` (mode, character, difficulty, permanent upgrades) |

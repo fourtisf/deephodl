@@ -26,4 +26,4 @@ Create these in Steamworks (App Admin → Stats & Achievements). Use the **API n
 | 20 | `chars` | Full Crew | Unlock every character. |
 | 21 | `endless15` | Night Owl | Reach night 15 in endless mode. |
 
-Indonesian names and descriptions are in the game source (`const ACH`) if you localise the achievements on Steam.
+Translated names and descriptions for Steam's achievement localisation are in the game's language tables in `game/index.html`: keys `n_a_<api name>` (name) and `d_a_<api name>` (description) in `L.id`, `L.es` and `L.zh`.
