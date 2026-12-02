@@ -1500,7 +1500,7 @@ function groundAI(e,dt){
   if(e.bestD===undefined||dc<e.bestD-8){e.bestD=dc;e.noProg=0}else if(!tgt&&S.time-(e.lastBrick||-9)>2)e.noProg=(e.noProg||0)+1;
   if(e.noProg>=7){e.noProg=0;e.bestD=undefined;burrow(e)}}}
 let FF=null,ffDirty=true,ffT=-9;
-function buildFF(){const N=W*H;if(!FF)FF=new Float32Array(N);FF.fill(1e9);const C=new Float32Array(N);
+function buildFF(){const N=W*H;if(!FF)FF=new Float64Array(N);FF.fill(1e9);const C=new Float32Array(N);
  for(let i=0;i<N;i++){const t=tiles[i];if(t===BEDROCK||t===FOUND){C[i]=-1;continue}
   if(t===AIR){const x=i%W,y=(i/W)|0;let tch=false;for(let dy=-1;dy<=1&&!tch;dy++)for(let dx=-1;dx<=1;dx++){if(!dx&&!dy)continue;const xx=x+dx,yy=y+dy;if(xx<0||xx>=W||yy>=H||(yy>=0&&tiles[yy*W+xx])){tch=true;break}}C[i]=tch?1:18}
   else C[i]=1+Math.ceil(tileHP(t)/20)*1.6}

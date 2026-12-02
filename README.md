@@ -108,7 +108,7 @@ npm run dist:win       # unpacked Windows build in dist/win-unpacked (DEEPHOLD.e
 
 ## Tests
 
-Run `python tests/run_all.py` (smoke, tutorial, cozy, gamepad). Add `--soak` for 13 nights in both modes.
+Run `python tests/run_all.py` (smoke, tutorial, cozy, gamepad, flowfield). Add `--soak` for 13 nights in both modes.
 
 After `npm install`, `run_all.py` also runs `tests/electron_app.js` (or run `npm run test:electron`). It starts the real Electron app three times with a throwaway save folder and checks: the game loads, saves survive a restart and a "fresh machine" restore from `saves/deephold.json`, and the Settings fullscreen toggle. To check a packaged build, run `node tests/electron_app.js --exe dist/linux-unpacked/deephold` (`__DH` must be hidden) or add `--dh-debug`.
 

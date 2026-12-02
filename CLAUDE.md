@@ -42,7 +42,7 @@ npm install                 # electron, electron-builder, steamworks.js
 npm start                   # run in Electron
 npm run dist:win            # Windows build -> dist/
 pip install playwright && python -m playwright install chromium
-python tests/run_all.py     # fast suite (smoke, tutorial, cozy, gamepad) + Electron shell test
+python tests/run_all.py     # fast suite (smoke, tutorial, cozy, gamepad, flowfield) + Electron shell test
 npm run test:electron       # Electron shell test only (saves, fullscreen, __DH hidden when packaged)
 python tests/run_all.py --soak   # + 13-night soak in both modes
 ```
@@ -81,7 +81,8 @@ python tests/run_all.py --soak   # + 13-night soak in both modes
 4. **Steam Deck / controller:** test the Gamepad API with Steam Input on and off. Every menu must be navigable with D-pad + A/B.
 5. **Performance:**
    - Profile on a low-end laptop.
-   - Hot spots: `buildFF()` (a flow-field rebuild of about 11 ms, throttled to 0.8 s), the lighting pass and particle counts.
+   - Hot spots: `buildFF()` (a flow-field rebuild of about 6-8 ms on a desktop since the float64 fix, throttled to 0.8 s; a typed-array heap would speed it up), the lighting pass and particle counts.
+   - `buildFF()` distances must stay in a `Float64Array`: with float32, rounding made the Dijkstra skip most of the map and sometimes grow its heap until `RangeError: Invalid array length`. `tests/flowfield.py` guards this.
    - Target 60 fps at 1080p.
 6. **Optional, only if ALFA approves:** split `game/index.html` into modules (for example with Vite) while keeping one bundled HTML output and identical behaviour.
 
