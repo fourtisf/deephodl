@@ -17,7 +17,8 @@ async def main():
         pg.on('console',lambda m: errs.append('CONSOLE: '+m.text) if m.type=='error' else None)
         await pg.goto(GAME);await pg.wait_for_timeout(300)
         for k,mode in enumerate(['#mdChal','#mdCozy','#mdChal']):
-            await pg.evaluate("()=>{localStorage.clear();localStorage.setItem('deephold_tut','1')}");await pg.reload();await pg.wait_for_timeout(300)
+            # leave the current game first: the game autosaves when the page closes, which would bring the cleared save back
+            await pg.evaluate("()=>{__DH.setModeRaw('menu');localStorage.clear();localStorage.setItem('deephold_tut','1')}");await pg.reload();await pg.wait_for_timeout(300)
             await pg.click('#startBtn');await pg.wait_for_timeout(150);await pg.click(mode);await pg.wait_for_timeout(300)
             r=await pg.evaluate(CHECK);print('world',k,r)
             if r['ratio']<0.97: errs.append(f'flow field reaches only {r["ratio"]:.0%} of open tiles')

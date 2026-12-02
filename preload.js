@@ -1,4 +1,4 @@
-// Bridges the game page to Steam, to on-disk saves and to the window (fullscreen).
+// Bridges the game page to Steam, to on-disk saves, to the window (fullscreen, quit) and to the error log.
 const { contextBridge, ipcRenderer } = require('electron');
 
 // 1) Restore saved progress into localStorage before the game boots.
@@ -27,5 +27,9 @@ contextBridge.exposeInMainWorld('steamBridge', {
   isSteam: () => ipcRenderer.sendSync('steam:ok'),
   isFullscreen: () => ipcRenderer.sendSync('win:isFullscreen'),
   setFullscreen: (on) => ipcRenderer.invoke('win:setFullscreen', !!on),
-  onFullscreen: (cb) => { ipcRenderer.on('win:fullscreen', (_e, on) => { try { cb(!!on); } catch (e) {} }); }
+  onFullscreen: (cb) => { ipcRenderer.on('win:fullscreen', (_e, on) => { try { cb(!!on); } catch (e) {} }); },
+  // The game calls flush() right after it saves (pause, leaving, quitting), so the file never lags behind.
+  flush: () => { try { return ipcRenderer.sendSync('store:saveSync', collect()); } catch (e) { return false; } },
+  quit: () => ipcRenderer.send('app:quit'),
+  logError: (text) => ipcRenderer.send('log:error', String(text).slice(0, 4000))
 });

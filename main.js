@@ -44,6 +44,22 @@ ipcMain.on('store:save', (_e, data) => { writeSaves(data); });
 // Synchronous variant for the final flush on quit, so the last seconds of progress are not lost.
 ipcMain.on('store:saveSync', (e, data) => { e.returnValue = writeSaves(data); });
 
+// ---------- Error log (userData/logs/errors.log) ----------
+// Nothing is sent anywhere. The player can attach this file, or use "Copy error report" in Settings.
+const logFile = () => path.join(app.getPath('userData'), 'logs', 'errors.log');
+function logError(text) {
+  try {
+    const f = logFile();
+    fs.mkdirSync(path.dirname(f), { recursive: true });
+    try { if (fs.statSync(f).size > 512 * 1024) fs.renameSync(f, f + '.old'); } catch {}
+    fs.appendFileSync(f, `[${new Date().toISOString()}] v${app.getVersion()} ${String(text).slice(0, 4000)}\n`);
+  } catch {}
+}
+ipcMain.on('log:error', (_e, text) => logError('game: ' + text));
+process.on('uncaughtException', (err) => { console.error(err); logError('main: ' + (err && err.stack || err)); });
+app.on('render-process-gone', (_e, _wc, details) => logError('renderer gone: ' + (details && details.reason)));
+ipcMain.on('app:quit', () => app.quit());
+
 // ---------- Steam ----------
 ipcMain.on('steam:ok', (e) => { e.returnValue = !!steam; });
 ipcMain.handle('steam:achieve', (_e, id) => {

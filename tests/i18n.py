@@ -40,7 +40,7 @@ async def main():
             if lo: errs.append(f'{lg} {name}: left-over English or raw keys: {lo}')
             return 'ok' if not lo else 'BAD'
         for lg in [l for l in langs if l!='en']:
-            await pg.evaluate("()=>{localStorage.clear();localStorage.setItem('deephold_tut','1')}");await pg.reload();await pg.wait_for_timeout(500)
+            await pg.evaluate("()=>{__DH.setModeRaw('menu');localStorage.clear();localStorage.setItem('deephold_tut','1')}");await pg.reload();await pg.wait_for_timeout(500)
             await pg.click(f'#langSw [data-lang="{lg}"]');await pg.wait_for_timeout(300)
             r=[];em=await pg.evaluate(EMPTY)
             if em: errs.append(f'{lg}: empty data-i18n elements: {em}')

@@ -42,7 +42,7 @@ npm install                 # electron, electron-builder, steamworks.js
 npm start                   # run in Electron
 npm run dist:win            # Windows build -> dist/
 pip install playwright && python -m playwright install chromium
-python tests/run_all.py     # fast suite (smoke, tutorial, cozy, gamepad, flowfield, i18n) + Electron shell test
+python tests/run_all.py     # fast suite (smoke, tutorial, cozy, gamepad, flowfield, i18n, save, touch) + Electron shell test
 npm run test:electron       # Electron shell test only (saves, fullscreen, __DH hidden when packaged)
 python tests/run_all.py --soak   # + 13-night soak in both modes
 ```
@@ -67,9 +67,13 @@ python tests/run_all.py --soak   # + 13-night soak in both modes
 5. **Saves:** the game uses the localStorage keys `deephold_save`, `deephold_meta`, `deephold_set`, `deephold_best`, `deephold_won` and `deephold_tut`. `preload.js` mirrors them to `userData/saves/deephold.json`.
    - Never break old saves.
    - `load()` fills in defaults for missing fields. Follow that pattern when you add a field, and add it to `SAVE_KEYS`.
+   - The game autosaves by day only (`canSave()` / `autoSave()`): at night start, every 20 s, on pause, and before leaving, quitting or closing. A night is always replayed from its start. The day timer `S.t` is saved so a reload cannot reset the day.
+   - The game also saves when the page closes. A test that wipes `localStorage` in the middle of a game must leave the game first (`__DH.setModeRaw('menu')`), or the save comes back.
+   - Anything that deletes a game must go through `ask()` (confirm dialog, Cancel is the default).
 6. **Test hook:** `window.__DH` exists for automated tests. It is exposed only when the page is a local file or on localhost without `window.steamBridge` (as the Python tests use), or when the URL has `?debug`. It stays hidden on the public website. `main.js` adds `?debug` in dev runs (`npm start`) and when the packaged app is launched with `--dh-debug` (not `--debug`, which Electron reserves).
-7. **Robustness:** the frame loop wraps each subsystem in `safe()`, and `reportErr()` shows a red box bottom-left. Keep that pattern for new systems.
-8. Do not rename the game until ALFA confirms a name. "Deephold" is already taken on Steam; candidates are in `docs/STEAM_LAUNCH_KIT.md`. When he decides:
+7. **Robustness:** the frame loop wraps each subsystem in `safe()`, and `reportErr()` shows a small box, keeps the error in `dh_errlog` and (in the app) in `userData/logs/errors.log`. Keep that pattern for new systems. Do not add anything that sends player data to a server without ALFA's decision.
+8. **Touch:** on-screen buttons call `tkey()` / `onPress()` with the same keys as the keyboard, and a finger on the canvas goes through `pressL()` like the left mouse button. A new action needs a key first; then it can get a touch button. Check new HUD elements on a phone-sized landscape screen (`tests/touch.py` uses 844×390).
+9. Do not rename the game until ALFA confirms a name. "Deephold" is already taken on Steam; candidates are in `docs/STEAM_LAUNCH_KIT.md`. When he decides:
    - Replace the visible strings: search `DEEPHOLD`, `Deephold`, `<title>`.
    - Update `productName` in `package.json`.
    - Regenerate the capsules.
@@ -81,6 +85,7 @@ python tests/run_all.py --soak   # + 13-night soak in both modes
    - Fullscreen uses Electron's `win.setFullScreen` through the bridge (`steamBridge.setFullscreen` / `isFullscreen` / `onFullscreen`) and is remembered in `userData/window.json`.
    - Dependency versions are pinned exactly (electron 45.6.0, electron-builder 26.18.0, steamworks.js 0.4.0).
    - The Steamworks redistributable is copied next to the exe (`extraFiles`).
+   - The exe has an icon (`build/icon.png`, a placeholder made from the Core sprite) and the company name from `author` in `package.json` ("Fourtis", taken from the app id; change it if ALFA wants another publisher name).
 3. **Steam integration** (once ALFA has created the app in Steamworks):
    - Set the App ID.
    - Create the 21 achievements from `docs/ACHIEVEMENTS.md`.
@@ -110,6 +115,7 @@ Sections are marked with `/* ===== NAME` or `/* ----- name ----- */` comments.
 | Quests and journal | `QUESTS`, `questTick()`, `openJournal()` |
 | Enemy AI | `groundAI`, `flyAI`, `burrowAI` + `buildFF` (Dijkstra flow field toward the Core) |
 | Turrets and projectiles | `updateTurrets` (7 defense types), bullets, shells, rockets |
-| Input | smart tool and auto-shoot in `updatePlayer()` / `autoShoot()` / `aimAssist()`, gamepad in `pollPad()` / `padNav()` |
+| Input | smart tool and auto-shoot in `updatePlayer()` / `autoShoot()` / `aimAssist()`, gamepad in `pollPad()` / `padNav()`, touch in `pressL()` / `tkey()` / `touchVis()` |
+| Saving and confirm | `canSave()`, `autoSave()`, `autoTick()`, `ask()`, `leaveRun()` |
 | Meta | `META` (localStorage `deephold_meta`), `renderLab()`, `achv()` (calls `window.steamBridge.achieve(id)`) |
 | Render | chunk-cached tiles, lighting, glow, overlay. `GZ` scales the world with resolution. |

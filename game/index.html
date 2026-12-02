@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>DEEPHOLD · Dig by day. Hold by night.</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' shape-rendering='crispEdges'%3E%3Crect width='16' height='16' rx='3' fill='%23060918'/%3E%3Cpath d='M8 2l5 6-5 6-5-6z' fill='%238f7bff'/%3E%3Cpath d='M8 5l2.5 3L8 11 5.5 8z' fill='%233ef0c3'/%3E%3C/svg%3E">
 <style>
@@ -345,6 +345,36 @@ canvas{display:block}
 :lang(zh) .slot span{max-width:70px}:lang(zh) .h3n{letter-spacing:.04em}
 .x{white-space:nowrap;flex:none}.labr{flex:none}.sheet header>div:first-child{min-width:0}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-delay:0s!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+/* ================= SAFETY PASS: confirm dialog, saved tag, touch controls ================= */
+.askcard{width:min(460px,calc(92vw / var(--z,1)));text-align:left}.askcard .mtitle{font-size:24px;margin-top:0}
+.btn.danger{border-color:rgba(255,93,115,.6);color:#ffd6dc;background:rgba(255,93,115,.12)}
+.btn.danger:hover{background:rgba(255,93,115,.26);border-color:#ff5d73;box-shadow:0 8px 22px rgba(255,93,115,.25)}
+#savedTag{position:fixed;left:14px;bottom:14px;display:flex;align-items:center;gap:8px;padding:7px 12px;border-radius:99px;background:rgba(12,16,38,.85);border:1px solid rgba(62,240,195,.4);font-size:11.5px;color:#bdfcea;letter-spacing:.06em;opacity:0;transform:translateY(8px);transition:opacity .3s,transform .3s;pointer-events:none;z-index:5}
+#savedTag i{width:8px;height:8px;border-radius:50%;background:var(--teal);box-shadow:0 0 10px rgba(62,240,195,.8)}
+#savedTag.show{opacity:1;transform:none}
+body.touch #savedTag{left:50%;bottom:auto;top:8px;transform:translate(-50%,-8px)}body.touch #savedTag.show{transform:translate(-50%,0)}
+#game,#touch,#touch *{touch-action:none}button{touch-action:manipulation}
+html,body{overscroll-behavior:none;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none}
+#touch{position:fixed;inset:0;pointer-events:none;z-index:4}
+#touch.hidden{display:none}
+.tb{pointer-events:auto;display:flex;align-items:center;justify-content:center;font:inherit;font-weight:800;color:#dffcf5;background:rgba(12,16,38,.62);border:1px solid rgba(62,240,195,.45);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);box-shadow:0 6px 18px rgba(0,0,0,.35);user-select:none;-webkit-user-select:none}
+.tb.on,.tb:active{background:rgba(62,240,195,.3);border-color:#3ef0c3;box-shadow:0 0 22px rgba(62,240,195,.45)}
+.tmove{position:absolute;left:calc(14px + env(safe-area-inset-left,0px));bottom:calc(14px + env(safe-area-inset-bottom,0px));display:flex;gap:8px;pointer-events:auto;padding:6px}
+.tmove .tb{width:66px;height:66px;border-radius:18px;font-size:22px;pointer-events:none}
+.tact{position:absolute;right:calc(14px + env(safe-area-inset-right,0px));bottom:calc(14px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;align-items:flex-end;gap:8px}
+.trow{display:flex;gap:8px;align-items:flex-end}
+.tb.sm{width:48px;height:48px;border-radius:14px;font-size:14px;letter-spacing:.04em}
+.tb.big{width:74px;height:74px;border-radius:22px;font-size:26px}
+.tb.hidden{display:none}
+#tbEsc{position:absolute;left:calc(260px * var(--z,1));top:calc(14px * var(--z,1));border-color:rgba(143,123,255,.5)}
+#tbUp{border-color:rgba(62,240,195,.8)}#tbSell{border-color:rgba(201,184,255,.8)}#tbTalk{border-color:rgba(255,211,106,.8)}
+body.touch .quest{width:min(480px,56%)}body.touch .keys{display:none}
+#rot{display:none;position:fixed;inset:0;z-index:50;align-items:center;justify-content:center;text-align:center;background:rgba(6,9,24,.96);padding:24px}
+#rot b{display:block;font-size:64px;color:var(--teal);margin-bottom:14px}#rot span{font-size:18px;color:#d3d8f7;line-height:1.5}
+@media (orientation:portrait) and (max-width:700px) and (pointer:coarse){#rot{display:flex}}
+#errBox{position:fixed;left:12px;bottom:12px;max-width:min(560px,90vw);z-index:9999;background:rgba(40,8,18,.96);border:1px solid #ff5d73;color:#ffd6dc;padding:10px 12px;border-radius:12px;box-shadow:0 12px 30px rgba(0,0,0,.5)}
+#errBox b{display:block;font-size:13px;margin-bottom:6px}#errBox pre{font:11.5px/1.45 ui-monospace,Consolas,monospace;white-space:pre-wrap;margin:0 0 8px;opacity:.85;max-height:90px;overflow:auto}
+#errBox button{font:inherit;font-size:11.5px;font-weight:700;padding:6px 10px;border-radius:8px;border:1px solid rgba(255,93,115,.6);background:rgba(255,93,115,.14);color:#ffd6dc;cursor:pointer;margin-right:6px}
 @media (max-width:1240px){.keys{display:none}}
 @media (max-width:520px){.hero h1{font-size:60px}.pgrid,.ctrl{grid-template-columns:1fr}}
 </style>
@@ -387,6 +417,23 @@ canvas{display:block}
   <div id="toast"></div>
 </div>
 
+<div id="savedTag"><i></i><span data-i18n="saved"></span></div>
+<div id="touch" class="hidden">
+  <div class="tmove" id="tMove"><span class="tb" id="tbL">◀</span><span class="tb" id="tbRt">▶</span></div>
+  <div class="tact">
+    <div class="trow"><button class="tb sm hidden" id="tbUp" data-a="up"></button><button class="tb sm hidden" id="tbSell" data-a="sell"></button><button class="tb sm hidden" id="tbTalk" data-a="talk"></button></div>
+    <div class="trow"><button class="tb sm" id="tbRecall" data-a="recall"></button><button class="tb sm hidden" id="tbSwap" data-a="swap"></button><button class="tb big" id="tbJump">▲</button></div>
+  </div>
+  <button class="tb sm" id="tbEsc" data-a="esc">II</button>
+</div>
+<div id="rot"><div><b>⟳</b><span data-i18n="rot"></span></div></div>
+<div id="ask" class="modal hidden">
+  <div class="mcard askcard">
+    <h2 class="mtitle" id="askT"></h2>
+    <p class="mgoal" id="askS"></p>
+    <div class="btns mbtns"><button class="btn primary" id="askNo"></button><button class="btn danger" id="askYes"></button></div>
+  </div>
+</div>
 <div id="achT"><img class="pix" id="achIc" alt=""><div><b data-i18n="a_unl"></b><span id="achName"></span></div></div>
 <div id="menu" class="modal">
   <div class="lang" id="langSw"></div>
@@ -395,7 +442,7 @@ canvas{display:block}
     <h1>DEEPHOLD</h1>
     <div class="tagline" data-i18n="m_tagline"></div>
     <div class="btns"><button class="btn primary hidden" id="contBtn"></button><button class="btn primary" id="startBtn"></button><button class="btn" id="labBtn"></button></div>
-    <div class="btns sub"><button class="btn sm" id="setBtn" data-i18n="m_set"></button><button class="btn sm" id="howBtn" data-i18n="m_how"></button><button class="btn sm" id="tutBtn" data-i18n="m_tut"></button></div>
+    <div class="btns sub"><button class="btn sm" id="setBtn" data-i18n="m_set"></button><button class="btn sm" id="howBtn" data-i18n="m_how"></button><button class="btn sm" id="tutBtn" data-i18n="m_tut"></button><button class="btn sm hidden" id="mQuitBtn" data-i18n="x_quit"></button></div>
     <div class="runline" id="runLine"></div>
     <div class="how hidden" id="how" style="display:none"><div data-i18n="m_how1"></div><div data-i18n="m_how2"></div><div data-i18n="m_how3"></div></div>
     <div class="best" id="bestTxt"></div>
@@ -483,6 +530,8 @@ canvas{display:block}
     <div class="btns" style="justify-content:flex-start;margin-top:12px"><button class="btn sm" id="kReset" data-i18n="g_reset"></button></div>
     <h3 data-i18n="g_pad"></h3>
     <div class="padstat" id="padStat"></div><div class="padmap" id="padMap"></div>
+    <h3 data-i18n="g_support"></h3>
+    <div class="btns" style="justify-content:flex-start;margin-top:0"><button class="btn sm" id="repBtn" data-i18n="g_report"></button></div>
   </div>
 </div>
 
@@ -499,8 +548,8 @@ canvas{display:block}
 
 <div id="pause" class="modal hidden">
   <div class="hero"><div class="tag" data-i18n="x_paused"></div><h1 style="font-size:64px">DEEPHOLD</h1>
-    <div class="btns"><button class="btn primary" id="resumeBtn" data-i18n="x_resume"></button><button class="btn" id="restartBtn" data-i18n="x_new"></button></div>
-    <div class="btns" style="margin-top:12px"><button class="btn sm" id="pJBtn" data-i18n="act_journal"></button><button class="btn sm" id="pSetBtn" data-i18n="m_set"></button><button class="btn sm" id="sndBtn"></button><button class="btn sm" id="shkBtn"></button><button class="btn sm" id="langBtn2"></button></div>
+    <div class="btns"><button class="btn primary" id="resumeBtn" data-i18n="x_resume"></button><button class="btn" id="pMenuBtn" data-i18n="x_menu"></button><button class="btn hidden" id="pQuitBtn" data-i18n="x_quit"></button></div>
+    <div class="btns" style="margin-top:12px"><button class="btn sm" id="restartBtn" data-i18n="x_new"></button><button class="btn sm" id="pJBtn" data-i18n="act_journal"></button><button class="btn sm" id="pSetBtn" data-i18n="m_set"></button><button class="btn sm" id="sndBtn"></button><button class="btn sm" id="shkBtn"></button><button class="btn sm" id="langBtn2"></button></div>
     <div class="ctrl"></div>
   </div>
 </div>
@@ -539,6 +588,7 @@ canvas{display:block}
 
 <script>
 (()=>{'use strict';
+const VER='1.1';
 const $=id=>document.getElementById(id);
 const cvs=$('game'),ctx=cvs.getContext('2d');
 const lcv=document.createElement('canvas'),lctx=lcv.getContext('2d');
@@ -729,7 +779,8 @@ const L={en:{
  tp_6:'<b class="ir">Crystal</b> glows in the <b class="ir">Frost Caves</b>, 50m down. Even deeper are the <b class="co">Magma Depths</b> — watch out for lava.',
  tp_7:'The <b class="cu">Burrow Queen</b> comes tonight. Defeat her fast — she keeps calling more Burrowers.',tp_8:'Point at any turret: <kbd>E</kbd> to upgrade, <kbd>X</kbd> to sell. Press <kbd>M</kbd> to open the map.',
  tp_10:'Last night! Defeat the <b class="vi">Rift Colossus</b> to win.',jd_surface:'Surface',jd_caves:'Caves',jd_frost:'Frost Caves',jd_magma:'Magma Depths',jd_chests:'Chests {n} / {m}',jd_vil:'Villagers {n} / 3',
- jd_comf:'Comfort {n}',b_boss_s:'A boss is here! Protect the Core',b_final_s:'The final boss is here',day_n:'DAY {n}',night_n:'NIGHT {n}',tt_lv:'LV {l}'
+ jd_comf:'Comfort {n}',b_boss_s:'A boss is here! Protect the Core',b_final_s:'The final boss is here',day_n:'DAY {n}',night_n:'NIGHT {n}',tt_lv:'LV {l}',
+ ask_no:'Cancel',ask_new_t:'Start a new game?',ask_new_s:'Your current game (Day {n}) will be deleted.',ask_leave_t:'Leave during the night?',ask_leave_s:'This night will start over when you come back.',ask_leave_y:'Leave',x_menu:'Main menu',x_quit:'Quit game',saved:'Game saved',rot:'Turn your phone sideways to play',err_title:'Something went wrong. You can keep playing.',err_copy:'Copy report',err_hide:'Hide',err_copied:'Report copied. Paste it in a message to the developer.',g_support:'Support',g_report:'Copy error report',t_noerr:'No errors recorded'
 },id:{
  m_tag:'GALI · BANGUN · BERTAHAN',m_tagline:'Gali di siang hari. Bertahan di malam hari. Lewati 10 malam untuk menang.',m_how:'Cara bermain',m_tut:'Tutorial',m_start:'Mulai Main',m_new:'Main Baru',m_cont:'Lanjutkan · Hari {n}',
  m_how1:'<h4>SIANG HARI</h4>Gali <b style="color:var(--copper)">Tembaga</b>, <b style="color:var(--iron)">Besi</b> dan <b style="color:var(--crystal)">Kristal</b>. Makin dalam, makin banyak. Pakai jetpack untuk terbang naik lagi.',
@@ -821,7 +872,8 @@ const L={en:{
  n_m_reroll:'Ganti Pilihan',n_f_m1:'Mudah',n_f_1:'Kedalaman 1',n_f_2:'Kedalaman 2',n_f_3:'Kedalaman 3',n_f_4:'Kedalaman 4',n_f_5:'Kedalaman 5',n_a_night1:'Cahaya Pertama',n_a_night5:'Setengah Jalan',n_a_win:'Rift Tertutup',
  n_a_win3:'Makin Dalam',n_a_win5:'Penjelajah Jurang',n_a_titan:'Pembunuh Titan',n_a_queen:'Jatuhnya Sang Ratu',n_a_colossus:'Colossus Tumbang',n_a_k100:'Centurion',n_a_k1000:'Pembasmi',n_a_bur50:'Basmi Hama',
  n_a_chest:'Pemburu Harta',n_a_chest8:'Penimbun',n_a_relic:'Pembawa Relic',n_a_crystal:'Berkilau',n_a_deep:'Penyelam Magma',n_a_lava:'Kaki Panas',n_a_t10:'Benteng',n_a_rail:'Senjata Besar',n_a_chars:'Kru Lengkap',
- n_a_endless15:'Burung Hantu'
+ n_a_endless15:'Burung Hantu',
+ ask_no:'Batal',ask_new_t:'Mulai permainan baru?',ask_new_s:'Permainanmu saat ini (Hari {n}) akan dihapus.',ask_leave_t:'Keluar di tengah malam?',ask_leave_s:'Malam ini akan diulang dari awal saat kamu kembali.',ask_leave_y:'Keluar',x_menu:'Menu utama',x_quit:'Keluar dari game',saved:'Permainan tersimpan',rot:'Putar HP-mu ke posisi mendatar untuk bermain',err_title:'Ada yang salah. Kamu tetap bisa bermain.',err_copy:'Salin laporan',err_hide:'Tutup',err_copied:'Laporan disalin. Tempel di pesan untuk developer.',g_support:'Bantuan teknis',g_report:'Salin laporan error',t_noerr:'Tidak ada error tercatat'
 },es:{
  m_tag:'CAVA · CONSTRUYE · DEFIENDE',m_tagline:'Cava de día. Defiende de noche. Sobrevive 10 noches para ganar.',m_how:'Cómo jugar',m_tut:'Tutorial',m_start:'Jugar',m_new:'Nueva partida',m_cont:'Continuar · Día {n}',
  m_how1:'<h4>DE DÍA</h4>Cava para conseguir <b style="color:var(--copper)">Cobre</b>, <b style="color:var(--iron)">Hierro</b> y <b style="color:var(--crystal)">Cristal</b>. Cuanto más profundo, más encuentras. Usa tu jetpack para volver a subir.',
@@ -924,7 +976,8 @@ const L={en:{
  n_m_luck:'Pico de la Suerte',n_m_reroll:'Opciones Extra',n_f_m1:'Fácil',n_f_0:'Normal',n_f_1:'Profundidad 1',n_f_2:'Profundidad 2',n_f_3:'Profundidad 3',n_f_4:'Profundidad 4',n_f_5:'Profundidad 5',n_a_night1:'Primera Luz',
  n_a_night5:'A Medio Camino',n_a_win:'Grieta Sellada',n_a_win3:'Aún Más Profundo',n_a_win5:'Caminante del Abismo',n_a_titan:'Matatitanes',n_a_queen:'Regicidio',n_a_colossus:'Coloso Derribado',n_a_k100:'Centurión',
  n_a_k1000:'Exterminador',n_a_bur50:'Control de Plagas',n_a_chest:'Cazatesoros',n_a_chest8:'Acaparador',n_a_relic:'Portador de Reliquias',n_a_crystal:'Brillante',n_a_deep:'Buzo de Magma',n_a_lava:'Pies Calientes',
- n_a_t10:'Fortaleza',n_a_rail:'Arma Grande',n_a_chars:'Equipo Completo',n_a_endless15:'Búho Nocturno'
+ n_a_t10:'Fortaleza',n_a_rail:'Arma Grande',n_a_chars:'Equipo Completo',n_a_endless15:'Búho Nocturno',
+ ask_no:'Cancelar',ask_new_t:'¿Empezar una nueva partida?',ask_new_s:'Tu partida actual (Día {n}) se borrará.',ask_leave_t:'¿Salir durante la noche?',ask_leave_s:'Esta noche empezará de nuevo cuando vuelvas.',ask_leave_y:'Salir',x_menu:'Menú principal',x_quit:'Salir del juego',saved:'Partida guardada',rot:'Gira tu teléfono para jugar',err_title:'Algo salió mal. Puedes seguir jugando.',err_copy:'Copiar informe',err_hide:'Ocultar',err_copied:'Informe copiado. Pégalo en un mensaje para el desarrollador.',g_support:'Soporte',g_report:'Copiar informe de errores',t_noerr:'No hay errores registrados'
 },zh:{
  m_tag:'挖掘 · 建造 · 防守',m_tagline:'白天挖矿，夜晚防守。撑过 10 个夜晚即可获胜。',m_how:'玩法说明',m_tut:'新手教程',m_start:'开始游戏',m_new:'新游戏',m_cont:'继续 · 第 {n} 天',
  m_how1:'<h4>白天</h4>挖掘<b style="color:var(--copper)">铜</b>、<b style="color:var(--iron)">铁</b>和<b style="color:var(--crystal)">水晶</b>。挖得越深，收获越多。用喷气背包飞回地面。',m_how2:'<h4>商店</h4>建造炮塔，购买武器和升级。每天早上可以从 3 个增益中选 1 个。',
@@ -978,7 +1031,8 @@ const L={en:{
  n_c_miner:'矿工',n_c_engineer:'工程师',n_c_gunner:'枪手',n_c_scout:'侦察兵',n_u_blaster:'武器强化',n_u_pick:'快速镐',n_u_jet:'喷气燃料',n_u_vit:'更多生命',n_u_walls:'坚固墙壁',n_u_plate:'核心护甲',n_u_repair:'修复核心',n_d_fire:'篝火',n_d_lamp:'灯笼小路',n_d_garden:'花园',
  n_d_farm:'蘑菇农场',n_d_pet:'光狐',n_m_kit:'新手礼包',n_m_bricks:'额外方块',n_m_core:'更强核心',n_m_luck:'幸运镐',n_m_reroll:'额外选择',n_f_m1:'简单',n_f_0:'普通',n_f_1:'深度 1',n_f_2:'深度 2',n_f_3:'深度 3',n_f_4:'深度 4',n_f_5:'深度 5',n_a_night1:'第一缕光',
  n_a_night5:'半程',n_a_win:'裂隙封印',n_a_win3:'更深一层',n_a_win5:'深渊行者',n_a_titan:'泰坦杀手',n_a_queen:'弑君者',n_a_colossus:'巨像倒下',n_a_k100:'百夫长',n_a_k1000:'灭绝者',n_a_bur50:'害虫防治',n_a_chest:'寻宝者',n_a_chest8:'囤积者',n_a_relic:'圣物持有者',
- n_a_crystal:'闪闪发光',n_a_deep:'岩浆潜水员',n_a_lava:'烫脚',n_a_t10:'堡垒',n_a_rail:'大家伙',n_a_chars:'全员集结',n_a_endless15:'夜猫子'
+ n_a_crystal:'闪闪发光',n_a_deep:'岩浆潜水员',n_a_lava:'烫脚',n_a_t10:'堡垒',n_a_rail:'大家伙',n_a_chars:'全员集结',n_a_endless15:'夜猫子',
+ ask_no:'取消',ask_new_t:'开始新游戏？',ask_new_s:'当前的游戏（第 {n} 天）将被删除。',ask_leave_t:'要在夜晚中途离开吗？',ask_leave_s:'回来时这个夜晚会重新开始。',ask_leave_y:'离开',x_menu:'主菜单',x_quit:'退出游戏',saved:'游戏已保存',rot:'请将手机横过来游玩',err_title:'出了点问题。你可以继续游玩。',err_copy:'复制报告',err_hide:'隐藏',err_copied:'报告已复制。请粘贴到给开发者的消息中。',g_support:'技术支持',g_report:'复制错误报告',t_noerr:'没有记录到错误'
 }};
 // Languages: [code, own name, short label, html lang]. To add one: add a row here and a table with the same keys in L.
 const LANGS=[['en','English','EN','en'],['id','Bahasa Indonesia','ID','id'],['es','Español','ES','es'],['zh','简体中文','中文','zh-CN']];
@@ -1240,6 +1294,7 @@ let S,P,core,enemies=[],turrets=[],bullets=[],shells=[],eshots=[],arcs=[],parts=
 const lights=[],glows=[];
 let mode='menu',menuT=0;
 const cam={x:0,y:0};const keys={};const mouse={x:0,y:0,l:false,r:false};
+let TOUCH=false,wTouch=null;function touchVis(){const el=document.getElementById('touch');if(el)el.classList.toggle('hidden',!(TOUCH&&mode==='play'))}
 const STARS=Array.from({length:160},()=>({x:Math.random()*2400,y:Math.random()*560,s:Math.random()<.15?2:1,tw:Math.random()*6}));
 function waveFor(n){const w={crawler:5+n*3,brute:n>=2?Math.floor(n*.9):0,flyer:n>=3?Math.floor(n*1.1):0,spitter:n>=3?Math.floor((n-1)*.7):0,bomber:n>=4?Math.floor((n-2)*.8):0,burrower:n>=2?Math.round(n*.75):0,titan:0,colossus:0,queen:0};
  if(n%10===0)w.colossus=1;else if(n%5===0)w.titan=1;else if(n%10===7)w.queen=1;return w}
@@ -1262,16 +1317,25 @@ function newRun(){
 }
 
 /* ================= SAVE / LOAD ================= */
-const SAVE_KEYS=['iMined','blocksPlaced','cozy','ease','vil','deco','kt','quest','weather','maxD','npcUse','burK','xMined','torchN','day','kills','mined','cMined','ore','blaster','pick','vit','plate','repair','jet','walls','owned','weapons','wi','fuelMax','wallMul','perks','mods','endless','char','diff','dm','rerolls','bossK','chestsOpened','awN','awK','awB','counted','burWarn','lavaWarn'];
+const SAVE_KEYS=['t','iMined','blocksPlaced','cozy','ease','vil','deco','kt','quest','weather','maxD','npcUse','burK','xMined','torchN','day','kills','mined','cMined','ore','blaster','pick','vit','plate','repair','jet','walls','owned','weapons','wi','fuelMax','wallMul','perks','mods','endless','char','diff','dm','rerolls','bossK','chestsOpened','awN','awK','awB','counted','burWarn','lavaWarn'];
 function save(){try{const s={};for(const k of SAVE_KEYS)s[k]=S[k];
- localStorage.setItem('deephold_save',JSON.stringify({v:3,WS,S:s,core:{hp:core.hp,maxHp:core.maxHp},P:{hp:P.hp,maxHp:P.maxHp},
+ localStorage.setItem('deephold_save',JSON.stringify({v:3,WS,S:s,core:{hp:core.hp,maxHp:core.maxHp},P:{hp:Math.max(1,P.hp),maxHp:P.maxHp},
   turrets:turrets.map(t=>({type:t.type,tx:t.tx,ty:t.ty,lvl:t.lvl,hp:t.hp,spent:t.spent})),torches:[...torches],surf:Array.from(surf),tiles:u8ToB64(tiles),exp:u8ToB64(explored),lava:u8ToB64(lava),chests}))}catch(e){}}
+// Autosave. The game can only be saved by day (a night is always replayed from its start). It saves when the night
+// starts, every 20 s by day, when the game is paused, and before leaving to the menu, quitting or closing the tab.
+function canSave(){return !!S&&S.phase==='day'&&S.tut<0&&!P.dead&&(mode==='play'||mode==='paused'||mode==='shop'||mode==='npc'||mode==='journal'||(mode==='settings'&&setBack==='paused'))}
+let savedT=0;function autoSave(full,quiet){if(!canSave())return false;if(S.placing){if(!full)return false;cancelPlace()}save();
+ if(full){try{if(window.steamBridge&&window.steamBridge.flush)window.steamBridge.flush()}catch(e){}}
+ const el=$('savedTag');if(el&&!quiet){el.classList.add('show');clearTimeout(savedT);savedT=setTimeout(()=>el.classList.remove('show'),1500)}return true}
+let asT=0;function autoTick(dt){if(mode!=='play'){return}asT+=dt;if(asT>=20){asT=0;autoSave(false,true)}}
+window.addEventListener('pagehide',()=>{autoSave(true,true)});window.addEventListener('beforeunload',()=>{autoSave(true,true)});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)autoSave(true,true)});
 function readSave(){try{const d=JSON.parse(localStorage.getItem('deephold_save')||'null');return d&&d.v===3?d:null}catch(e){return null}}
 function clearSave(){try{localStorage.removeItem('deephold_save')}catch(e){}}
 function load(){const d=readSave();if(!d)return false;
  newRun();WS=d.WS;tiles=b64ToU8(d.tiles);explored=b64ToU8(d.exp);surf=Int16Array.from(d.surf);dmg=new Float32Array(W*H);torches=new Set(d.torches);lava=d.lava?b64ToU8(d.lava):new Uint8Array(W*H);chests=d.chests||[];
  for(let y=0;y<H;y++)for(let x=0;x<W;x++)vari[y*W+x]=(hash(x,y)*256)|0;initChunks();genDeco();
- Object.assign(S,JSON.parse(JSON.stringify(d.S)));S.phase='day';S.t=dayLen();S.nextWave=waveFor(S.day);Object.assign(CHAR,CHARSETS[S.char]||CHARSETS.miner);S.cozy=!!S.cozy;S.vil=S.vil||{};S.deco=S.deco||{};S.kt=S.kt||{};S.quest=S.quest||0;S.npcUse=S.npcUse||{};S.ease=S.ease||0;S.dawnT=0;S.duskT=0;
+ Object.assign(S,JSON.parse(JSON.stringify(d.S)));S.phase='day';S.t=typeof d.S.t==='number'?clamp(d.S.t,3,dayLen()):dayLen();S.nextWave=waveFor(S.day);Object.assign(CHAR,CHARSETS[S.char]||CHARSETS.miner);S.cozy=!!S.cozy;S.vil=S.vil||{};S.deco=S.deco||{};S.kt=S.kt||{};S.quest=S.quest||0;S.npcUse=S.npcUse||{};S.ease=S.ease||0;S.dawnT=0;S.duskT=0;
  core.hp=d.core.hp;core.maxHp=d.core.maxHp;P.hp=d.P.hp;P.maxHp=d.P.maxHp;P.fuel=S.fuelMax;
  for(const k in TDEF)if(S.owned[k]===undefined)S.owned[k]=0;
  turrets=d.turrets.map(t=>makeTurret(t.type,t.tx,t.ty,t.lvl,t.spent,t.hp));return true}
@@ -1286,13 +1350,26 @@ function fresh(id){const el=$(id);el.classList.remove('fresh');void el.offsetWid
 function rekick(el,cls){el.classList.remove('gain','spend','flash');void el.offsetWidth;el.classList.add(cls)}
 function countUp(id,n){const el=$(id);n=+n;if(!isFinite(n)||n<=0){el.textContent=String(n||0);return}const t0=performance.now(),D=Math.min(1200,500+n*5);el.textContent='0';(function st(now){const p=Math.min(1,Math.max(0,(now-t0)/D)),e=1-Math.pow(1-p,3);el.textContent=String(Math.round(n*e));if(p<1)requestAnimationFrame(st)})(t0)}
 document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('.btn,.x,.tgl,.kb,.lang button,.mapchip,.qskip'))sfx('ui')},true);
-function setMode(m){mode=m;
- for(const [id,mm] of [['menu','menu'],['pause','paused'],['over','over'],['shop','shop'],['perk','perk'],['win','win'],['intro','intro'],['lab','lab'],['settings','settings'],['modes','modes'],['npc','npc'],['journal','journal']])$(id).classList.toggle('hidden',m!==mm);
+function setMode(m){const was=mode;mode=m;
+ for(const [id,mm] of [['menu','menu'],['pause','paused'],['over','over'],['shop','shop'],['perk','perk'],['win','win'],['intro','intro'],['lab','lab'],['settings','settings'],['modes','modes'],['npc','npc'],['journal','journal'],['ask','ask']])$(id).classList.toggle('hidden',m!==mm);
  $('hud').classList.toggle('hidden',!(m==='play'||m==='shop'||m==='paused'||m==='perk'||m==='intro'));
- if(m!=='play'){mouse.l=false;mouse.r=false}}
-const ERRS=new Set();function reportErr(e,tag){const m=(tag?tag+': ':'')+((e&&e.message)||String(e));if(ERRS.has(m))return;ERRS.add(m);try{console.error('[DEEPHOLD]',m,e&&e.stack)}catch(_){}
- let el=document.getElementById('errBox');if(!el){el=document.createElement('div');el.id='errBox';el.style.cssText='position:fixed;left:12px;bottom:12px;max-width:min(560px,90vw);z-index:9999;background:rgba(40,8,18,.95);border:1px solid #ff5d73;color:#ffd6dc;font:12px/1.45 ui-monospace,Consolas,monospace;padding:10px 12px;border-radius:10px;white-space:pre-wrap;pointer-events:auto';el.onclick=()=>el.remove();document.body.appendChild(el)}
- el.textContent='Error (click to hide) · v1.1\n'+[...ERRS].slice(-4).join('\n')}
+ if(m!=='play'){mouse.l=false;mouse.r=false;wTouch=null}
+ touchVis();if(m==='paused'&&was==='play'&&!S.placing)autoSave(true)}
+// Errors: shown in a small box, kept in localStorage (dh_errlog, last 20) and, in the app, appended to userData/logs/errors.log.
+// Nothing is sent anywhere; the player can copy the report and send it.
+const ERRS=new Set();
+function errLog(){try{return JSON.parse(localStorage.getItem('dh_errlog')||'[]')}catch(e){return[]}}
+function errReport(){return['DEEPHOLD v'+VER+' error report',new Date().toISOString(),(window.steamBridge?'app':'web')+' · lang '+LANG+' · screen '+innerWidth+'x'+innerHeight,navigator.userAgent,''].concat(errLog().map(x=>x.t+' ['+x.w+'] '+x.m+(x.s?'\n'+x.s:''))).join('\n')}
+function copyText(t){const fb=()=>{try{const ta=document.createElement('textarea');ta.value=t;ta.style.cssText='position:fixed;left:-9999px;top:0';document.body.appendChild(ta);ta.select();document.execCommand('copy');ta.remove()}catch(e){}};
+ try{if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).catch(fb);else fb()}catch(e){fb()}}
+function reportErr(e,tag){const m=(tag?tag+': ':'')+((e&&e.message)||String(e));if(ERRS.has(m))return;ERRS.add(m);try{console.error('[DEEPHOLD]',m,e&&e.stack)}catch(_){}
+ let w='?';try{w=mode+(S?' day'+S.day+' '+S.phase:'')}catch(_){}
+ const rec={t:new Date().toISOString(),w,m,s:String((e&&e.stack)||'').split('\n').slice(0,6).join('\n')};
+ try{const st=errLog();st.push(rec);localStorage.setItem('dh_errlog',JSON.stringify(st.slice(-20)))}catch(_){}
+ try{if(window.steamBridge&&window.steamBridge.logError)window.steamBridge.logError(rec.t+' ['+w+'] '+m+(rec.s?'\n'+rec.s:''))}catch(_){}
+ try{let el=document.getElementById('errBox');if(!el){el=document.createElement('div');el.id='errBox';el.innerHTML='<b></b><pre></pre><button data-e="copy"></button><button data-e="hide"></button>';document.body.appendChild(el);
+   el.addEventListener('click',ev=>{const k=ev.target&&ev.target.dataset?ev.target.dataset.e:'';if(k==='copy'){copyText(errReport());ev.target.textContent=T('err_copied')}else if(k==='hide')el.remove()})}
+  el.querySelector('b').textContent=T('err_title');el.querySelector('pre').textContent=[...ERRS].slice(-4).join('\n');el.querySelector('[data-e=copy]').textContent=T('err_copy');el.querySelector('[data-e=hide]').textContent=T('err_hide')}catch(_){}}
 window.addEventListener('error',ev=>reportErr(ev.error||ev.message,'js'));window.addEventListener('unhandledrejection',ev=>{const r=ev.reason;if(r&&/fullscreen|play\(\)|interact/i.test(String(r.message||r)))return;reportErr(r,'promise')});
 let toastT=0;function toast(msg){const t=$('toast');t.textContent=msg;t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),2600)}
 let bnTm=0;function banner(a,b,c){const el=$('banner');$('bnT').textContent=a;$('bnS').textContent=b;el.classList.toggle('red',c==='red');el.classList.add('show');clearTimeout(bnTm);bnTm=setTimeout(()=>el.classList.remove('show'),3200)}
@@ -1312,10 +1389,22 @@ function openIntro(help){introHelp=help;$('introGo').textContent=help==='menu'?T
 function introGo(){if(introHelp==='menu'){setMode('menu');return}setMode('play');if(!introHelp)banner(F('day_n',{n:1}),T('b_day1a'),'teal')}
 function openHelp(){if(mode==='play')openIntro(true)}
 function cont(){if(load()){S.tut=-1;setMode('play');sfx('buy');banner(F('day_n',{n:S.day}),T('b_cont'),'teal')}}
-$('startBtn').onclick=openModes;$('contBtn').onclick=cont;$('againBtn').onclick=()=>{refreshMenu();start()};$('restartBtn').onclick=start;$('winNewBtn').onclick=start;
+$('startBtn').onclick=()=>{const d=readSave();if(d)askNew(d.S.day,openModes);else openModes()};$('contBtn').onclick=cont;$('againBtn').onclick=()=>{refreshMenu();start()};$('restartBtn').onclick=()=>askNew(S.day,start);$('winNewBtn').onclick=start;
 $('resumeBtn').onclick=()=>setMode('play');
+// Confirm dialog: Cancel is the default button, Esc cancels.
+let askCb=null,askBack='menu';
+function ask(title,text,yes,cb){askCb=cb;askBack=mode;const hudOn=!$('hud').classList.contains('hidden');$('askT').textContent=title;$('askS').textContent=text;$('askYes').textContent=yes;$('askNo').textContent=T('ask_no');setMode('ask');$('hud').classList.toggle('hidden',!hudOn)}
+function askClose(){askCb=null;setMode(askBack)}
+function askNew(day,cb){ask(T('ask_new_t'),F('ask_new_s',{n:day}),T('x_new'),cb)}
+$('askNo').onclick=askClose;$('askYes').onclick=()=>{const cb=askCb;askCb=null;setMode(askBack);if(cb)cb()};
+// Leaving a game: by day it is saved first; at night the player is told the night will be replayed.
+const canQuit=()=>!!(window.steamBridge&&window.steamBridge.quit);
+function quitApp(){try{window.steamBridge.quit()}catch(e){}}
+function leaveRun(quit){const go=()=>{autoSave(true);if(quit)quitApp();else{setMode('menu');refreshMenu()}};if(S.phase==='night'&&S.tut<0)ask(T('ask_leave_t'),T('ask_leave_s'),T('ask_leave_y'),go);else go()}
+$('pMenuBtn').onclick=()=>leaveRun(false);$('pQuitBtn').onclick=()=>leaveRun(true);$('mQuitBtn').onclick=quitApp;
+$('pQuitBtn').classList.toggle('hidden',!canQuit());$('mQuitBtn').classList.toggle('hidden',!canQuit());
 $('howBtn').onclick=()=>openIntro('menu');
-$('tutBtn').onclick=()=>{try{localStorage.removeItem('deephold_tut')}catch(e){}start()};
+$('tutBtn').onclick=()=>{const go=()=>{try{localStorage.removeItem('deephold_tut')}catch(e){}start()},d=readSave();if(d)askNew(d.S.day,go);else go()};
 $('introGo').onclick=introGo;$('miA').src=ICON.pick;$('miB').src=ICON.bolt;$('miC').src=ICON.enemy;
 $('introSkip').onclick=()=>{S.tut=-1;setTutDone();setMode('play');banner(F('day_n',{n:1}),T('b_day1b'),'teal');showTip(1)};
 $('helpChip').addEventListener('click',()=>openHelp());
@@ -1328,7 +1417,7 @@ function applyLang(){document.documentElement.lang=(LANGS.find(l=>l[0]===LANG)||
  $('ikeys').innerHTML=[['A / D','k_move'],[T('key_space'),'k_jump'],['B','k_shop'],['N','k_night'],['H','k_help']].map(c=>`<span><kbd>${c[0]}</kbd> ${T(c[1])}</span>`).join('');
  document.querySelectorAll('#langSw [data-lang]').forEach(b=>b.classList.toggle('on',b.dataset.lang===LANG));
  $('introGo').textContent=introHelp==='menu'?T('i_menu'):introHelp?T('i_back'):T('i_go');$('introSkip').textContent=T('i_skip');
- TOOLS.forEach((t,i)=>{const el=$('slotL'+i);if(el)el.textContent=T(t[1])});$('forgeL').textContent=T('tl_s');
+ touchLabels();TOOLS.forEach((t,i)=>{const el=$('slotL'+i);if(el)el.textContent=T(t[1])});$('forgeL').textContent=T('tl_s');
  for(const k in hc)delete hc[k];saveSet();refreshMenu();if(mode==='shop')renderShop()}
 function setLang(l){LANG=l;SET.lang=l;applyLang()}
 $('shopClose').onclick=()=>closeShop();
@@ -1458,10 +1547,11 @@ if(winBridge()&&window.steamBridge.onFullscreen)window.steamBridge.onFullscreen(
 $('tSmart').onclick=()=>{SET.smart=SET.smart===false;saveSet();renderSettings()};$('tAuto').onclick=()=>{SET.auto=SET.auto===false;saveSet();renderSettings()};$('tShake').onclick=()=>{SET.shake=!SET.shake;saveSet();renderSettings()};$('tMap').onclick=()=>{SET.map=!SET.map;saveSet();renderSettings()};$('tLang').onclick=()=>{setLang(nextLang());renderSettings()};
 $('kgrid').addEventListener('click',e=>{const b=e.target.closest('[data-kb]');if(!b)return;rebind=b.dataset.kb;renderSettings()});
 $('kReset').onclick=()=>{Object.assign(KB,DEF_KB);SET.kb={};saveSet();renderSettings();applyLang()};
+$('repBtn').onclick=()=>{const b=$('repBtn'),n=errLog().length;if(n)copyText(errReport());b.textContent=T(n?'err_copied':'t_noerr');setTimeout(()=>{b.textContent=T('g_report')},2600)};
 $('setClose').onclick=closeSettings;$('setBtn').onclick=openSettings;$('pSetBtn').onclick=openSettings;
 /* ----- gamepad ----- */
 const PAD={on:false,prev:[],ax:0,jump:false,id:'',rt:false,lt:false,held:false,sx:false,sy:false};
-const MODAL_OF={menu:'menu',paused:'pause',over:'over',shop:'shop',perk:'perk',win:'win',intro:'intro',lab:'lab',settings:'settings',modes:'modes',npc:'npc',journal:'journal'};
+const MODAL_OF={ask:'ask',menu:'menu',paused:'pause',over:'over',shop:'shop',perk:'perk',win:'win',intro:'intro',lab:'lab',settings:'settings',modes:'modes',npc:'npc',journal:'journal'};
 function padItems(){const el=$(MODAL_OF[mode]);if(!el)return[];return[...el.querySelectorAll('button:not([disabled]),input[type=range]')].filter(x=>x.offsetParent!==null&&!x.classList.contains('hidden'))}
 function padFocus(x){document.querySelectorAll('.pf').forEach(o=>o.classList.remove('pf'));if(x){x.classList.add('pf');try{x.focus()}catch(e){}x.scrollIntoView({block:'nearest'})}}
 function padNav(dir){const it=padItems();if(!it.length)return;const cur=document.activeElement;if(!it.includes(cur)){padFocus(it.find(x=>x.classList.contains('primary'))||it.find(x=>x.classList.contains('buy'))||it.find(x=>x.classList.contains('mode'))||it[0]);return}
@@ -1693,10 +1783,28 @@ function drawTutMarker(){const tg=tutTarget();if(!tg)return;let x,y,w,h;if(tg.co
 /* ================= INPUT ================= */
 window.addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(k==='tab'||k===' '||k==='arrowup'||k==='arrowdown')e.preventDefault();if(!keys[k])onPress(k);keys[k]=true});
 window.addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false});
+function pressL(){if(S.placing){tryPlace();return}mouse.l=true;if(!P.dead){const m=mw();if(P.tool===0)fire();else if(P.tool===2)placeBlock(m);else if(P.tool===3)placeTorch(m)}}
 cvs.addEventListener('mousedown',e=>{mouse.x=e.clientX/GZ;mouse.y=e.clientY/GZ;if(mode!=='play')return;
  const bt=(e.button===0&&e.ctrlKey)?2:e.button;if(bt===2&&e.button===0)mouse.ctrlR=true;
  if(S.placing){if(bt===0)tryPlace();else if(bt===2)cancelPlace();return}
- if(bt===0){mouse.l=true;if(!P.dead){const m=mw();if(P.tool===0)fire();else if(P.tool===2)placeBlock(m);else if(P.tool===3)placeTorch(m)}}if(bt===2)mouse.r=true});
+ if(bt===0)pressL();if(bt===2)mouse.r=true});
+/* ----- touch (phones and tablets) -----
+   A finger on the world acts like the left mouse button (dig, shoot, place). On-screen buttons press the same keys as
+   the keyboard, so they carry the same letters that the tips and tooltips mention. The layer appears after the first touch. */
+function tkey(k,on){if(on){if(!keys[k])onPress(k);keys[k]=true}else keys[k]=false}
+function touchLabels(){for(const [id,a] of [['tbUp','up'],['tbSell','sell'],['tbTalk','talk'],['tbRecall','recall'],['tbSwap','swap']])$(id).textContent=kn(KB[a])}
+cvs.addEventListener('touchstart',e=>{e.preventDefault();ensureAC();if(wTouch!==null)return;const t=e.changedTouches[0];wTouch=t.identifier;mouse.x=t.clientX/GZ;mouse.y=t.clientY/GZ;if(mode==='play')pressL()},{passive:false});
+cvs.addEventListener('touchmove',e=>{e.preventDefault();for(const t of e.changedTouches)if(t.identifier===wTouch){mouse.x=t.clientX/GZ;mouse.y=t.clientY/GZ}},{passive:false});
+{const end=e=>{for(const t of e.changedTouches)if(t.identifier===wTouch){wTouch=null;mouse.l=false}};cvs.addEventListener('touchend',end);cvs.addEventListener('touchcancel',end)}
+{const pad=$('tMove');let id=null;const set=t=>{const r=pad.getBoundingClientRect(),right=t.clientX>r.left+r.width/2;tkey(KB.left,!right);tkey(KB.right,right);$('tbL').classList.toggle('on',!right);$('tbRt').classList.toggle('on',right)},
+  off=()=>{id=null;tkey(KB.left,false);tkey(KB.right,false);$('tbL').classList.remove('on');$('tbRt').classList.remove('on')};
+ pad.addEventListener('touchstart',e=>{e.preventDefault();if(id!==null)return;const t=e.changedTouches[0];id=t.identifier;set(t)},{passive:false});
+ pad.addEventListener('touchmove',e=>{e.preventDefault();for(const t of e.changedTouches)if(t.identifier===id)set(t)},{passive:false});
+ const end=e=>{for(const t of e.changedTouches)if(t.identifier===id)off()};pad.addEventListener('touchend',end);pad.addEventListener('touchcancel',end);
+ const jb=$('tbJump'),jd=e=>{e.preventDefault();jb.classList.add('on');tkey(KB.jump,true)},ju=e=>{e.preventDefault();jb.classList.remove('on');tkey(KB.jump,false)};
+ jb.addEventListener('touchstart',jd,{passive:false});jb.addEventListener('touchend',ju,{passive:false});jb.addEventListener('touchcancel',ju,{passive:false});
+ for(const b of document.querySelectorAll('#touch [data-a]'))b.addEventListener('touchstart',e=>{e.preventDefault();const a=b.dataset.a;onPress(a==='esc'?'escape':KB[a])},{passive:false})}
+window.addEventListener('touchstart',()=>{if(!TOUCH){TOUCH=true;document.body.classList.add('touch');touchLabels();touchVis()}},{passive:true,capture:true});
 window.addEventListener('mouseup',e=>{if(e.button===0){mouse.l=false;if(mouse.ctrlR){mouse.r=false;mouse.ctrlR=false}}if(e.button===2)mouse.r=false});
 cvs.addEventListener('contextmenu',e=>e.preventDefault());
 window.addEventListener('mousemove',e=>{mouse.x=e.clientX/GZ;mouse.y=e.clientY/GZ});
@@ -1704,6 +1812,7 @@ cvs.addEventListener('wheel',e=>{if(mode!=='play')return;e.preventDefault();P.to
 window.addEventListener('blur',()=>{for(const k in keys)keys[k]=false;mouse.l=mouse.r=false;if(mode==='play')setMode('paused')});
 function onPress(k){
  if(mode==='settings'){if(rebind){if(k!=='escape'&&k.length<=10){for(const a in KB)if(KB[a]===k&&a!==rebind)KB[a]=KB[rebind];KB[rebind]=k;SET.kb=Object.assign({},KB);saveSet()}rebind=null;renderSettings();return}if(k==='escape')closeSettings();return}
+ if(mode==='ask'){if(k==='escape')askClose();return}
  if(mode==='lab'){if(k==='escape')setMode('menu');return}
  if(mode==='modes'){if(k==='escape')setMode('menu');return}
  if(mode==='npc'){if(k==='escape'||k===KB.talk)setMode('play');return}
@@ -2012,6 +2121,7 @@ function updateFx(dt){
 /* ================= DAY / NIGHT ================= */
 function startNight(early){
  if(S.phase!=='day')return;
+ if(mode==='play'&&!S.placing)autoSave(false);
  S.coreStart=core.hp;if(S.cozy)S.duskT=2.2;
  if(early&&!S.cozy){const bonus=Math.floor(S.t/5);if(bonus>0){S.ore.c+=bonus;ftext(cxOf(P),P.y-14,F('f_early',{n:bonus}),RES.c.col,13);pulseChip('c')}}
  for(const e of enemies)e.cave=false;
@@ -2267,6 +2377,7 @@ function hud(){{const ms=$('msn'),q=QUESTS[S.quest],show=mode==='play'&&S.tut<0&
  setW('coreBar',core.hp/core.maxHp);setTxt('coreTxt',Math.ceil(core.hp)+' / '+core.maxHp);
  setW('hpBar',P.hp/P.maxHp);setTxt('hpTxt',P.dead?F('h_down',{s:Math.ceil(P.respawnT)}):Math.ceil(P.hp)+' / '+P.maxHp);
  setW('jetBar',P.fuel/S.fuelMax);setTxt('jetTxt',P.jetting?T('h_boost'):P.fuel<S.fuelMax-.01?T('h_rech'):T('h_hold'));
+ if(TOUCH){const hv=!!S.hover&&mode==='play';$('tbUp').classList.toggle('hidden',!hv||S.hover.lvl>=3);$('tbSell').classList.toggle('hidden',!hv);$('tbTalk').classList.toggle('hidden',!(mode==='play'&&nearNpc()));$('tbSwap').classList.toggle('hidden',S.weapons.length<2)}
  $('tl').classList.toggle('alert',S.time-S.coreHitT<.3);$('tl').classList.toggle('low',!P.dead&&P.hp<P.maxHp*.3);$('tl').classList.toggle('corelow',core.hp<core.maxHp*.3);
  for(const k of ['c','i','x','b']){const v=S.ore[k],o=hc['o'+k];if(o!==undefined&&o!==v)rekick($('chip-'+k),v>o?'gain':'spend');hc['o'+k]=v}
  setTxt('rc',String(S.ore.c));setTxt('ri',String(S.ore.i));setTxt('rx',String(S.ore.x));setTxt('rb',String(S.ore.b));setTxt('blkCnt',String(S.ore.b));
@@ -2296,7 +2407,7 @@ function safe(fn,tag){try{fn()}catch(e){reportErr(e,tag)}}
 function frame(now){requestAnimationFrame(frame);const dt=Math.min(.033,Math.max(0,(now-last)/1000));last=now;
  safe(pollPad,'pad');safe(musicTick,'music');safe(()=>ambTick(dt),'amb');
  safe(()=>{if(mode==='play')update(dt);else if(mode==='menu'){menuT+=dt;cam.x=clamp(W*TS/2-VW/2+Math.sin(menuT*.07)*760,0,Math.max(0,W*TS-VW));cam.y=clamp(SURF*TS-VH*.6,0,H*TS-VH);if(S)S.time+=dt}},'update');
- safe(render,'render');safe(hud,'hud')}
+ safe(()=>autoTick(dt),'save');safe(render,'render');safe(hud,'hud')}
 buildVillageArt();newRun();applyLang();setMode('menu');requestAnimationFrame(frame);
 // Test hook for the automated tests: exposed for local files / localhost (the Python tests) or with ?debug.
 // Hidden on a public website and in the Electron/Steam build (main.js adds ?debug for npm start and --dh-debug).

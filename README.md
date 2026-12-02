@@ -38,7 +38,8 @@ cd /opt/deephold && bash deploy/web.sh --port 8080
 |---|---|---|
 | Achievements | `preload.js` → `window.steamBridge.achieve(id)` → `main.js` → `steam.achievement.activate(id)` | The game calls this whenever an achievement unlocks. The 21 API names are listed in `docs/ACHIEVEMENTS.md`. |
 | Overlay | end of `main.js` | `electronEnableSteamOverlay()` |
-| Saves | `preload.js` | Restores the `deephold_*` localStorage keys from `userData/saves/deephold.json` at startup and writes them back every 10 seconds and on quit (synchronously, so nothing is lost). Writes go to a temp file first, then replace the save. |
+| Saves | `preload.js` | Restores the `deephold_*` localStorage keys from `userData/saves/deephold.json` at startup and writes them back every 10 seconds, on quit, and whenever the game asks (`steamBridge.flush()` right after a pause / leave / quit save). Writes go to a temp file first, then replace the save. |
+| Quit and error log | `main.js` + `preload.js` | `steamBridge.quit()` closes the app. `steamBridge.logError(text)` appends to `userData/logs/errors.log` (main-process crashes are logged there too). |
 | Fullscreen | `main.js` + `preload.js` | F11, Alt+Enter and the in-game Settings toggle all use `win.setFullScreen` (the toggle goes through `window.steamBridge.setFullscreen`). The choice is remembered per machine in `userData/window.json`, outside the cloud-synced `saves` folder. |
 | Test hook | `main.js` | `window.__DH` is only exposed in dev runs (`npm start`) or when the packaged game is launched with `--dh-debug`. |
 
@@ -54,6 +55,23 @@ cd /opt/deephold && bash deploy/web.sh --port 8080
 | `deephold_best` | Best run |
 | `deephold_won` | Whether the game has been beaten |
 | `deephold_tut` | Tutorial completed |
+
+## Saving, leaving and errors
+
+- **Autosave.** The game can be saved by day only; a night is always replayed from its start. It saves when the night starts, every 20 seconds by day, when the game is paused, and before leaving to the menu, quitting or closing the window or tab. The day timer is part of the save, so reloading does not reset the day. A turret that was bought but not yet placed is refunded first. Saves from before this change still load.
+- **Nothing is deleted without asking.** "New Game" (pause screen and main menu) and "Tutorial" ask for confirmation when a game exists. Cancel is the default button.
+- **Main menu and Quit.** The pause screen has "Main menu"; the desktop app also shows "Quit game" there and on the main menu. Leaving during a night warns that the night will be replayed.
+- **Error reports.** When something breaks the player sees a small box and can keep playing. The last 20 errors are kept in `localStorage` under `dh_errlog` (not a `deephold_*` key, so it is not part of the cloud save) and, in the desktop app, appended to `userData/logs/errors.log`. "Copy report" in the box, or Settings → Support, copies a text report to paste into a message. Nothing is sent anywhere automatically.
+
+## Touch (phones and tablets)
+
+The web version is playable on a touch screen in landscape. The controls appear after the first touch:
+
+- A finger on the world acts like the left mouse button: touch and hold to dig, tap to place a block, a torch or a bought turret.
+- Bottom left: move left / right (slide between them). Bottom right: jump / jetpack, `R` return to the Core, `Q` switch weapon when you own more than one.
+- Tap a turret to select it: `E` upgrade and `X` sell appear. `F` appears next to a villager. The pause button is beside the health panel; it also cancels a turret placement.
+- The buttons press the same keys as the keyboard, so they carry the same letters that the tutorial, tips and tooltips mention. A phone held upright is asked to rotate.
+- Tested with Chromium's phone emulation (`tests/touch.py`), not yet on real phones.
 
 ## Languages
 
@@ -143,7 +161,7 @@ No gameplay numbers changed.
 
 ## Tests
 
-Run `python tests/run_all.py` (smoke, tutorial, cozy, gamepad, flowfield, i18n). Add `--soak` for 13 nights in both modes.
+Run `python tests/run_all.py` (smoke, tutorial, cozy, gamepad, flowfield, i18n, save, touch). Add `--soak` for 13 nights in both modes.
 
 After `npm install`, `run_all.py` also runs `tests/electron_app.js` (or run `npm run test:electron`). It starts the real Electron app three times with a throwaway save folder and checks: the game loads, saves survive a restart and a "fresh machine" restore from `saves/deephold.json`, and the Settings fullscreen toggle. To check a packaged build, run `node tests/electron_app.js --exe dist/linux-unpacked/deephold` (`__DH` must be hidden) or add `--dh-debug`.
 

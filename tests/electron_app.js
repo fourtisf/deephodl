@@ -1,6 +1,7 @@
 // Electron shell test: the game loads in Electron, saves survive restarts (including a
 // "fresh machine" restore from the Steam Cloud file), the Settings fullscreen toggle drives
-// win.setFullScreen, and the window.__DH test hook is hidden unless debugging.
+// win.setFullScreen, the window.__DH test hook is hidden unless debugging, the Quit button
+// closes the app, and game errors are written to userData/logs/errors.log.
 //
 //   npm run test:electron                          # dev run (electron .)
 //   node tests/electron_app.js --exe <path-to-exe> # packaged build, __DH must be hidden
@@ -40,7 +41,7 @@ async function launch(label) {
   });
   const win = await app.firstWindow();
   win.on('pageerror', (e) => errors.push(`[${label}] PAGEERROR: ${e.message}`));
-  win.on('console', (m) => { if (m.type() === 'error') errors.push(`[${label}] CONSOLE: ${m.text()}`); });
+  win.on('console', (m) => { if (m.type() === 'error' && !m.text().includes('elec-err-test')) errors.push(`[${label}] CONSOLE: ${m.text()}`); });
   await win.waitForLoadState('load');
   await win.waitForTimeout(1000);
   return { app, win };
@@ -62,6 +63,7 @@ async function closeSettings(win) { await win.click('#setClose'); await win.wait
   check('steamBridge exposed', await win.evaluate(() => typeof window.steamBridge === 'object'));
   check(`__DH ${expectHook ? 'available' : 'hidden'}`, (await win.evaluate(() => typeof window.__DH)) === (expectHook ? 'object' : 'undefined'));
   check('menu visible', await win.isVisible('#startBtn'));
+  check('Quit button shown in the app', await win.isVisible('#mQuitBtn'));
 
   await openSettings(win);
   check('fullscreen off at first launch', !(await isFull(app)));
@@ -103,7 +105,9 @@ async function closeSettings(win) { await win.click('#setClose'); await win.wait
     await win.click('#contBtn'); await win.waitForTimeout(600);
     check('continued run on day 3', (await win.evaluate(() => window.__DH.S.day)) === 3);
     check('copper kept', (await win.evaluate(() => window.__DH.S.ore.c)) === 123);
+    await win.evaluate(() => { window.__DH.S.ore.c = 456; });   // pausing must save this and push it to the save file
     await win.keyboard.press('Escape'); await win.waitForTimeout(300);
+    check('pause wrote the save file', JSON.parse((readFile('saves/deephold.json') || {}).deephold_save || '{"S":{"ore":{}}}').S.ore.c === 456);
     await win.click('#pSetBtn'); await win.waitForTimeout(300);
   } else {
     await openSettings(win);
@@ -120,10 +124,34 @@ async function closeSettings(win) { await win.click('#setClose'); await win.wait
   fs.rmSync(path.join(userData, 'Local Storage'), { recursive: true, force: true });
   ({ app, win } = await launch('run3'));
   check('localStorage restored from save file', (await win.evaluate(() => localStorage.getItem('deephold_probe'))) === probe);
-  if (expectHook) check('Continue button shown after cloud restore', await win.isVisible('#contBtn'));
-  await openSettings(win);
-  check('settings restored from save file', (await hasClass(win, '#tShake', 'on')) === shake1);
-  await app.close();
+  const closed = new Promise((res) => app.on('close', () => res(true)));
+  const boom = () => window.dispatchEvent(new ErrorEvent('error', { message: 'elec-err-test', error: new Error('elec-err-test') }));
+  if (expectHook) {
+    check('Continue button shown after cloud restore', await win.isVisible('#contBtn'));
+    await win.click('#contBtn'); await win.waitForTimeout(600);
+    check('paused game restored from the save file', (await win.evaluate(() => window.__DH.S.ore.c)) === 456);
+    await win.evaluate(boom); await win.waitForTimeout(300);
+    check('error box shown', await win.isVisible('#errBox'));
+    await win.evaluate(() => { window.__DH.S.ore.c = 789; });
+    await win.keyboard.press('Escape'); await win.waitForTimeout(300);
+    await win.click('#pSetBtn'); await win.waitForTimeout(300);
+    check('settings restored from save file', (await hasClass(win, '#tShake', 'on')) === shake1);
+    await win.click('#setClose'); await win.waitForTimeout(300);
+    check('Quit button on the pause screen', await win.isVisible('#pQuitBtn'));
+    await win.click('#pQuitBtn');
+  } else {
+    await openSettings(win);
+    check('settings restored from save file', (await hasClass(win, '#tShake', 'on')) === shake1);
+    await closeSettings(win);
+    await win.evaluate(boom); await win.waitForTimeout(300);
+    check('error box shown', await win.isVisible('#errBox'));
+    await win.click('#mQuitBtn');
+  }
+  check('Quit button closes the app', await Promise.race([closed, new Promise((res) => setTimeout(() => res(false), 8000))]));
+  await app.close().catch(() => {});
+  let log = ''; try { log = fs.readFileSync(path.join(userData, 'logs', 'errors.log'), 'utf8'); } catch {}
+  check('error written to logs/errors.log', log.includes('elec-err-test'));
+  if (expectHook) check('quitting saved the game', JSON.parse((readFile('saves/deephold.json') || {}).deephold_save || '{"S":{"ore":{}}}').S.ore.c === 789);
 
   fs.rmSync(userData, { recursive: true, force: true });
   if (errors.length) console.log(errors.join('\n'));

@@ -3,6 +3,7 @@
   "productName": "DEEPHOLD",
   "version": "1.1.0",
   "description": "Dig by day, hold by night. A 2D dig-and-defend roguelite.",
+  "author": "Fourtis",
   "main": "main.js",
   "scripts": {
     "start": "electron .",
@@ -38,7 +39,8 @@
           "from": "node_modules/steamworks.js/dist/win64/steam_api64.dll",
           "to": "steam_api64.dll"
         }
-      ]
+      ],
+      "icon": "build/icon.png"
     },
     "linux": {
       "target": "dir",
@@ -47,7 +49,8 @@
           "from": "node_modules/steamworks.js/dist/linux64/libsteam_api.so",
           "to": "libsteam_api.so"
         }
-      ]
+      ],
+      "icon": "build/icon.png"
     },
     "mac": {
       "target": "dir"
