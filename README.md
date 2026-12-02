@@ -21,16 +21,16 @@ npm run dist:win       # unpacked Windows build in dist/win-unpacked (DEEPHOLD.e
 
 The same `game/index.html` runs on any web server. Saves stay in each visitor's browser (localStorage), and `window.__DH` is hidden unless the URL has `?debug`.
 
-On a server with nginx, as root:
+DEEPHOLD gets its own nginx site (`/var/www/deephold`), separate from any other site on the server. On a server with nginx, as root:
 
 ```bash
 git clone https://github.com/fourtisf/deephodl.git /opt/deephold
-cd /opt/deephold && bash deploy/web.sh play.example.com
+cd /opt/deephold && bash deploy/web.sh --port 8080
 ```
 
-- Domain mode serves `/var/www/deephold` on that domain and turns on HTTPS with certbot when it is installed. The domain needs a DNS `A` record that points to the server first.
-- `bash deploy/web.sh --folder /var/www/<site>/deephold` copies the game into a folder that an existing site already serves (no DNS or nginx change).
-- To update the site: `cd /opt/deephold && git pull && bash deploy/web.sh <same argument as before>`.
+- `--port 8080` needs no domain: the game is at `http://<server-ip>:8080/`. The script opens the port in `ufw` if it is active; a VPS provider's own firewall panel may also need that port allowed.
+- `bash deploy/web.sh play.example.com` serves the game on its own domain and turns on HTTPS with certbot when it is installed. The domain needs a DNS `A` record that points to the server first. Both modes can run side by side.
+- To update: `cd /opt/deephold && git pull && bash deploy/web.sh <same argument as before>`.
 
 ## How the Steam hooks work
 
