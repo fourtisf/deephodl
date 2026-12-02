@@ -55,6 +55,16 @@ cd /opt/deephold && bash deploy/web.sh --port 8080
 | `deephold_won` | Whether the game has been beaten |
 | `deephold_tut` | Tutorial completed |
 
+## Plain-language and motion pass (after v1.1)
+
+1. **Simpler words, one glossary.** The in-game shop is called the **Shop / Toko** (it was "The Forge"), "boons" are **perks / bonus**, "hostiles" are **monsters**, a "run" is a **game / permainan**. Indonesian uses Tembaga, Besi, Kristal and Balok for the resources. Item, perk and achievement *names* are unchanged.
+2. **Nothing hard-coded in English.** Every button, toast, banner, tooltip and hotbar label now comes from `L.en` / `L.id` (293 keys each). `tests/i18n.py` fails if the two tables drift apart or English words show up in the Indonesian UI.
+3. **Clearer shop cards.** One short sentence per item, quick tags (for example "Ground + Air", "Trap", "One use"), level pips on upgrades, and a red "Need 3 Iron more" line when you cannot afford something.
+4. **Motion.** Screens fade and rise in, cards and perk cards enter one after another, buttons lift and press, a bought card flashes, resource numbers pop when they change, the day/night panel and banners animate, and end-screen stats count up. `prefers-reduced-motion` turns it all off. The CSS lives under `MOTION & POLISH` in `game/index.html`.
+5. Perk cards show an icon instead of a letter, and the dark scrollbar matches the UI.
+
+No gameplay numbers changed.
+
 ## What's new in v1.1 (Cozy update)
 
 1. **Mode picker on Start.** Cozy is the default; Challenge is the v1.0 roguelite. Stored in `META.sel.mode`, applied as `S.cozy` in `applyRunSetup()`.
@@ -69,7 +79,7 @@ cd /opt/deephold && bash deploy/web.sh --port 8080
    - The blaster auto-fires at the nearest visible enemy.
 4. **Village.**
    - 3 villagers (`VIL`): Mira the merchant, Brann the smith and Pip the gardener. Each arrives at dawn when its condition is met, gets a house, wanders in the daytime and has daily services (`NSV`). Talk with F, or click the left stick on a gamepad.
-   - 5 decorations in Forge → Village (`DECO_DEF`): campfire (heals), lanterns, garden with butterflies, mushroom farm (copper every morning) and a pet fox (lights caves and pulls in ore from further away).
+   - 5 decorations in Shop → Village (`DECO_DEF`): campfire (heals), lanterns, garden with butterflies, mushroom farm (copper every morning) and a pet fox (lights caves and pulls in ore from further away).
    - Comfort = decorations + villagers. Each point gives +4% mining speed.
 5. **Quests and Journal.**
    - 21 chained quests with rewards (`QUESTS`), shown in a compact tracker under the health bars.
@@ -123,7 +133,7 @@ cd /opt/deephold && bash deploy/web.sh --port 8080
 
 ## Tests
 
-Run `python tests/run_all.py` (smoke, tutorial, cozy, gamepad, flowfield). Add `--soak` for 13 nights in both modes.
+Run `python tests/run_all.py` (smoke, tutorial, cozy, gamepad, flowfield, i18n). Add `--soak` for 13 nights in both modes.
 
 After `npm install`, `run_all.py` also runs `tests/electron_app.js` (or run `npm run test:electron`). It starts the real Electron app three times with a throwaway save folder and checks: the game loads, saves survive a restart and a "fresh machine" restore from `saves/deephold.json`, and the Settings fullscreen toggle. To check a packaged build, run `node tests/electron_app.js --exe dist/linux-unpacked/deephold` (`__DH` must be hidden) or add `--dh-debug`.
 

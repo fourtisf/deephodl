@@ -5,19 +5,19 @@ Create these in Steamworks (App Admin → Stats & Achievements). Use the **API n
 | # | API name | Display name | Description |
 |---|---|---|---|
 | 1 | `night1` | First Light | Survive your first night. |
-| 2 | `night5` | Halfway Down | Survive 5 nights in one run. |
-| 3 | `win` | Rift Sealed | Win a run. |
+| 2 | `night5` | Halfway Down | Survive 5 nights in one game. |
+| 3 | `win` | Rift Sealed | Win a game. |
 | 4 | `win3` | Deeper Still | Win at Depth 3 or higher. |
 | 5 | `win5` | Abyss Walker | Win at Depth 5. |
 | 6 | `titan` | Titan Slayer | Defeat a Titan. |
 | 7 | `queen` | Regicide | Defeat the Burrow Queen. |
 | 8 | `colossus` | Colossus Down | Defeat the Rift Colossus. |
-| 9 | `k100` | Centurion | Kill 100 monsters in one run. |
-| 10 | `k1000` | Exterminator | Kill 1,000 monsters in total. |
-| 11 | `bur50` | Pest Control | Kill 50 Burrowers in total. |
+| 9 | `k100` | Centurion | Defeat 100 monsters in one game. |
+| 10 | `k1000` | Exterminator | Defeat 1,000 monsters in total. |
+| 11 | `bur50` | Pest Control | Defeat 50 Burrowers in total. |
 | 12 | `chest` | Treasure Hunter | Open a chest. |
-| 13 | `chest8` | Hoarder | Open 8 chests in one run. |
-| 14 | `relic` | Relic Bearer | Find a relic in a chest. |
+| 13 | `chest8` | Hoarder | Open 8 chests in one game. |
+| 14 | `relic` | Relic Bearer | Find a perk in a chest. |
 | 15 | `crystal` | Shiny | Mine your first Crystal. |
 | 16 | `deep` | Magma Diver | Reach the Magma Depths. |
 | 17 | `lava` | Hot Feet | Step in lava. |

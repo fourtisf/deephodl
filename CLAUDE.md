@@ -42,7 +42,7 @@ npm install                 # electron, electron-builder, steamworks.js
 npm start                   # run in Electron
 npm run dist:win            # Windows build -> dist/
 pip install playwright && python -m playwright install chromium
-python tests/run_all.py     # fast suite (smoke, tutorial, cozy, gamepad, flowfield) + Electron shell test
+python tests/run_all.py     # fast suite (smoke, tutorial, cozy, gamepad, flowfield, i18n) + Electron shell test
 npm run test:electron       # Electron shell test only (saves, fullscreen, __DH hidden when packaged)
 python tests/run_all.py --soak   # + 13-night soak in both modes
 ```
@@ -50,11 +50,15 @@ python tests/run_all.py --soak   # + 13-night soak in both modes
 ## Rules
 1. **Keep tests green.** Run `python tests/run_all.py` after every change to `game/index.html`. If you change a flow the tests drive (start button, mode picker, tutorial), update the test in the same commit.
 2. **Do not change gameplay numbers** (costs, HP, damage, wave sizes, shard rewards) unless ALFA asks. They live in `TDEF`, `WDEF`, `EDEF`, `waveFor()`, `PERKS`, `UPS`, `PERM`, `QUESTS`, `NSV` and `DECO_DEF`.
-3. **Every new UI string goes in both `L.en` and `L.id`.** Use `T(key)` or `F(key,{vars})`.
+3. **Every new UI string goes in both `L.en` and `L.id`.** Use `T(key)` or `F(key,{vars})`. Never hard-code visible text in markup or code (`tests/i18n.py` checks this).
+   - Write plain words that players know from other games. Glossary: Shop / Toko (not "Forge"), perk / bonus (not "boon"), monsters / monster (not "hostiles"), game / permainan (not "run"), return to Core / pulang ke Core (not "recall").
+   - Resource names come from `rn(k)` (`r_c`, `r_i`, `r_x`, `r_b`): Copper, Iron, Crystal, Blocks / Tembaga, Besi, Kristal, Balok.
+   - Item, perk, enemy and achievement names stay as they are (achievement names match `docs/ACHIEVEMENTS.md`). Item descriptions live next to the data (`desc` / `di`, `PERK_ID`, `UPS_ID`, `UPS_NI`), with short tags in `tg` (`tg_*` keys).
 4. **Visual style:** premium dark UI with teal `#3ef0c3` and violet `#8f7bff` accents.
    - No black-and-gold schemes.
    - No white or light backgrounds.
    - Sprites are pixel art drawn in code (`buildTiles`, `buildActors`, `buildExtraArt`, `buildVillageArt`). Keep `image-rendering: pixelated`.
+   - Motion is CSS under `MOTION & POLISH`. Entrance animations use `animation-fill-mode: backwards` so hover and press transforms still work afterwards. Lists that re-render (shop, lab, perks, villager) animate only while their screen has the `.fresh` class: call `fresh(id)` when the screen opens, not on re-render. Keep the `prefers-reduced-motion` rule.
 5. **Saves:** the game uses the localStorage keys `deephold_save`, `deephold_meta`, `deephold_set`, `deephold_best`, `deephold_won` and `deephold_tut`. `preload.js` mirrors them to `userData/saves/deephold.json`.
    - Never break old saves.
    - `load()` fills in defaults for missing fields. Follow that pattern when you add a field, and add it to `SAVE_KEYS`.
