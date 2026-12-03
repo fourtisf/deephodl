@@ -1,7 +1,7 @@
 {
   "name": "deephold",
   "productName": "DEEPHOLD",
-  "version": "1.3.1",
+  "version": "1.3.2",
   "description": "Dig by day, hold by night. A 2D dig-and-defend roguelite.",
   "author": "Fourtis",
   "main": "main.js",

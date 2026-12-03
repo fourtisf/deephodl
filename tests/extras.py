@@ -75,6 +75,12 @@ async def main():
         await ev("()=>{__DH.S.bombs=2}")
         sh=await ev("()=>{const D=__DH;D.S.ore.c=99;D.S.ore.i=99;D.openShop();D.buy('u:bomb');const o={b:D.S.bombs,c:D.S.ore.c,i:D.S.ore.i};return o}")
         check('the Shop sells bombs (3 for 9 Copper + 3 Iron)',sh=={'b':5,'c':90,'i':96},sh)
+        tb=await ev("""()=>{const D=__DH,vis=()=>[...document.querySelectorAll('#shop [data-pane]')].filter(p=>p.offsetParent!==null).map(p=>p.dataset.pane);
+          const o={start:vis()};document.querySelector('#shopTabs [data-stab="up"]').click();o.click=vis();o.badgeUp=document.getElementById('sbUp').textContent;
+          o.canUp=document.querySelectorAll('#gridUp .card.can .buy:not([disabled])').length;return o}""")
+        await pg.keyboard.press('e');await pg.wait_for_timeout(80);tb['e']=await ev("()=>document.querySelector('#shopTabs .on').dataset.stab")
+        await pg.keyboard.press('q');await pg.keyboard.press('q');await pg.wait_for_timeout(80);tb['qq']=await ev("()=>document.querySelector('#shopTabs .on').dataset.stab")
+        check('shop tabs: one section at a time, Q / E switch, badge counts what can be bought',len(tb['start'])==1 and tb['click']==['up'] and tb['e']=='vil' and tb['qq']=='arm' and tb['badgeUp']==(str(tb['canUp']) if tb['canUp'] else ''),tb)
         await pg.keyboard.press('Escape');await pg.wait_for_timeout(200)
         await pg.keyboard.press('5');await pg.wait_for_timeout(100)
         check('key 5 selects the bomb',await ev("()=>__DH.P.tool")==4 and (await pg.inner_text('#bmbCnt')).strip()=='5')
