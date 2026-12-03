@@ -187,6 +187,46 @@ async def main():
         pl=await ev("""()=>{const D=__DH;D.S.ore.c=50;const o0=D.S.owned.bolt||0;D.openShop();D.buy('t:bolt');const c1=D.S.ore.c;D.save();const s=D.readSave('cz').S;
           return {inHand:!!D.S.placing,paid:50-c1,savedC:s.ore.c,savedOwned:s.owned.bolt||0,o0}}""")
         check('a save made with a turret in hand keeps its price',pl['inHand'] and pl['paid']>0 and pl['savedC']==50 and pl['savedOwned']==pl['o0'],pl)
+        # ---- save audit (v1.3.5)
+        # an old Cozy save without the 'peace' field stays Cozy even when Peaceful was picked last, and saves into its own slot
+        await fresh()
+        await ev("()=>{const D=__DH;D.META.sel.mode='cozy';D.start();D.S.ore.c=77;D.S.day=4;D.save();const d=JSON.parse(localStorage.getItem('deephold_save'));delete d.S.peace;localStorage.setItem('deephold_save',JSON.stringify(d));D.setModeRaw('menu');D.META.sel.mode='peace';D.start();D.S.ore.c=11;D.S.day=9;D.save();D.setModeRaw('menu')}")
+        os_=await ev("()=>{const D=__DH;D.cont('cz');const o={peace:D.S.peace,cozy:D.S.cozy,c:D.S.ore.c};D.save();o.pc=D.readSave('pc').S.ore.c;o.cz=D.readSave('cz').S.ore.c;D.setModeRaw('menu');return o}")
+        check('an old save keeps its own mode and does not overwrite another mode\'s save',os_=={'peace':False,'cozy':True,'c':77,'pc':11,'cz':77},os_)
+        # a daily played past midnight is not paid from the pause screen and then paid again when leaving
+        await fresh()
+        await pg.click('#startBtn');await pg.wait_for_timeout(400);await pg.click('#mdDaily');await pg.wait_for_timeout(800)
+        await ev("()=>{const S=__DH.S;S.daily='2000-01-01';S.day=6;S.kills=50}")
+        await pg.keyboard.press('Escape');await pg.wait_for_timeout(300);s0=await ev("()=>__DH.META.shards")
+        await pg.click('#langBtn2');await pg.wait_for_timeout(300);s1=await ev("()=>__DH.META.shards")
+        await pg.keyboard.press('Escape');await pg.wait_for_timeout(200);await pg.keyboard.press('Escape');await pg.wait_for_timeout(300)
+        await pg.click('#pMenuBtn');await pg.wait_for_timeout(500);s2=await ev("()=>__DH.META.shards")
+        dy={'pause':s1-s0,'leave':s2-s0,'save':await ev("()=>!!localStorage.getItem('deephold_save_dy')")}
+        check("yesterday's daily is paid once, when it is left, not from the pause screen",dy['pause']==0 and dy['leave']>0 and not dy['save'],dy)
+        # Tutorial with Peaceful picked runs in Cozy and keeps the Peaceful game
+        await fresh()
+        await ev("()=>{const D=__DH;D.META.sel.mode='peace';D.start();D.S.day=5;D.save();D.setModeRaw('menu')}");await pg.reload();await pg.wait_for_timeout(500)
+        await ev("()=>{__DH.META.sel.mode='peace'}");await pg.click('#tutBtn');await pg.wait_for_timeout(600)
+        tu=await ev("()=>({mode:__DH.mode,tut:__DH.S.tut,peace:__DH.S.peace,pc:!!__DH.readSave('pc')})")
+        check('Tutorial with Peaceful picked starts a Cozy tutorial and keeps the Peaceful game',tu['tut']>=0 and not tu['peace'] and tu['pc'],tu)
+        # closing the game on the win screen keeps the night-10 perk
+        await fresh()
+        await ev("()=>{const D=__DH;D.META.sel.mode='challenge';D.start();D.S.day=10;D.S.phase='night';D.S.spawnQ=[];D.enemies.length=0;D.endNight()}");await pg.wait_for_timeout(200)
+        await ev("()=>__DH.setModeRaw('menu')");await pg.reload();await pg.wait_for_timeout(500)
+        wp=await ev("()=>{const D=__DH;D.cont('ch');const m=D.mode;if(m==='perk')D.pickPerk(0);const s=D.readSave('ch');return {first:m,then:D.mode,perks:Object.values(D.S.perks).reduce((a,b)=>a+b,0),due:s&&s.S.perkDue}}")
+        check('closing the game on the win screen keeps the night-10 perk',wp['first']=='perk' and wp['then']=='play' and wp['perks']==1 and not wp['due'],wp)
+        # a night that is left and replayed is not counted twice in the lifetime records; Peaceful bombs do not count
+        await fresh()
+        await ev("()=>{const D=__DH;D.META.sel.mode='challenge';D.start();D.save();D.startNight(false);D.S.spawnQ=[];D.enemies.length=0;for(let k=0;k<3;k++)D.spawnEdge('crawler',1,false);const e0=D.enemies[0];D.P.x=e0.x-40;D.P.y=e0.y-20;D.mouse.x=e0.x+8-D.cam.x;D.mouse.y=e0.y+8-D.cam.y;for(const e of D.enemies)e.hp=.01;const g=D.spawnEdge('brute',1,false);g.x=e0.x<D.core.x?D.core.x+2000:D.core.x-2000;g.hp=g.maxHp=1e9;D.tick(120)}")
+        rp=await ev("()=>({phase:__DH.S.phase,kills:__DH.S.kills,meta:__DH.META.st.kills||0})")
+        await ev("()=>{const D=__DH;D.setModeRaw('menu');D.cont('ch')}")
+        rp2=await ev("()=>({phase:__DH.S.phase,meta:__DH.META.st.kills||0})")
+        rp3=await ev("()=>{const D=__DH;D.startNight(false);D.S.spawnQ=[];D.enemies.length=0;for(let k=0;k<2;k++)D.spawnEdge('crawler',1,false);const e0=D.enemies[0];D.P.x=e0.x-40;D.P.y=e0.y-20;D.mouse.x=e0.x+8-D.cam.x;D.mouse.y=e0.y+8-D.cam.y;for(const e of D.enemies)e.hp=.01;D.tick(120);D.enemies.length=0;D.S.spawnQ=[];D.tick(30);return {kills:D.S.kills,meta:D.META.st.kills||0,phase:D.S.phase}}")
+        check('kills from a night that is left are not counted; a finished night adds its own',rp['kills']>=1 and rp['meta']==0 and rp2['meta']==0 and rp3['kills']>=1 and rp3['meta']==rp3['kills'],[rp,rp2,rp3])
+        await fresh()
+        bt=await ev("()=>{const D=__DH;D.META.sel.mode='peace';D.start();const x=Math.floor(D.core.x/20)+8;let y=0;while(!D.tiles[y*240+x])y++;D.bombs.push({x:x*20+10,y:(y+3)*20+10,vy:0,t:.01,st:true});D.tick(10);return D.META.st.bombT||0}")
+        check('bombs in Peaceful do not count toward Demolition Crew',bt==0,bt)
+        await ev("()=>__DH.setModeRaw('menu')")
         # ---- facing: walking faces the walking direction, shooting faces the aim
         await ev("()=>{const D=__DH;D.setModeRaw('menu');D.META.sel.mode='cozy';D.start();D.S.tip=null;D.S.placing=null;D.enemies.length=0}")
         await pg.mouse.move(60,380);await pg.wait_for_timeout(150);fc={}

@@ -1549,7 +1549,8 @@ function waveFor(n){const w={crawler:5+n*3,brute:n>=2?Math.floor(n*.9):0,flyer:n
  if(n>FINAL_NIGHT){if(n%10===3)w.warden=1;else if(n%10===8)w.tyrant=1}return w}
 function waveTxt(w){return Object.keys(w).filter(k=>w[k]>0).map(k=>(EDEF[k].boss?eName(k).toUpperCase():eName(k)+' ×'+w[k])).join(' · ')}
 
-function newRun(seed){
+let NST={};// lifetime records from the night in progress (see stAdd)
+function newRun(seed){NST={};
  gen(META.sel.mode==='daily'?daySeed(dayKey()):seed);
  const cx=W>>1;
  S={phase:'day',day:1,t:DAY_LEN,time:0,kills:0,mined:0,cMined:0,ore:{c:6,i:0,x:0,b:24},spawnQ:[],spawnT:0,nightTotal:0,
@@ -1567,7 +1568,7 @@ function newRun(seed){
 }
 
 /* ================= SAVE / LOAD ================= */
-const SAVE_KEYS=['t','peace','bombs','bombN','daily','eliteWarn','tboost','iMined','blocksPlaced','cozy','ease','vil','deco','kt','quest','weather','maxD','npcUse','burK','xMined','torchN','day','kills','mined','cMined','ore','blaster','pick','vit','plate','repair','jet','walls','owned','weapons','wi','fuelMax','wallMul','perks','mods','endless','char','diff','dm','rerolls','bossK','chestsOpened','awN','awK','awB','counted','burWarn','lavaWarn'];
+const SAVE_KEYS=['t','peace','bombs','bombN','daily','eliteWarn','tboost','iMined','blocksPlaced','cozy','ease','vil','deco','kt','quest','weather','maxD','npcUse','burK','xMined','torchN','day','kills','mined','cMined','ore','blaster','pick','vit','plate','repair','jet','walls','owned','weapons','wi','fuelMax','wallMul','perks','mods','endless','char','diff','dm','rerolls','bossK','chestsOpened','awN','awK','awB','counted','burWarn','lavaWarn','perkDue'];
 function save(){try{const s={};for(const k of SAVE_KEYS)s[k]=S[k];s.bombs=(S.bombs||0)+bombs.length;
  if(S.placing){s.ore=Object.assign({},S.ore);for(const r in S.placing.cost)s.ore[r]=(s.ore[r]||0)+S.placing.cost[r];s.owned=Object.assign({},S.owned);s.owned[S.placing.type]=Math.max(0,(s.owned[S.placing.type]||0)-1)}
  META.last=slotOf();saveMeta();
@@ -1596,7 +1597,7 @@ function load(sl){try{return loadRaw(sl)}catch(e){reportErr(e);newRun();return f
 function loadRaw(sl){const d=readSave(sl);if(!d)return false;
  newRun();WS=d.WS;tiles=b64ToU8(d.tiles);explored=b64ToU8(d.exp);surf=Int16Array.from(d.surf);dmg=new Float32Array(W*H);torches=new Set(d.torches);lava=d.lava?b64ToU8(d.lava):new Uint8Array(W*H);chests=d.chests||[];if(Array.isArray(d.finds))finds=d.finds;else genFinds();
  for(let y=0;y<H;y++)for(let x=0;x<W;x++)vari[y*W+x]=(hash(x,y)*256)|0;initChunks();genDeco();
- Object.assign(S,JSON.parse(JSON.stringify(d.S)));S.phase='day';S.t=typeof d.S.t==='number'?clamp(d.S.t,3,dayLen()):dayLen();S.nextWave=waveFor(S.day);setLook(S.char);S.cozy=!!S.cozy;S.peace=!!S.peace;S.daily=S.daily||'';S.vil=S.vil||{};S.deco=S.deco||{};S.kt=S.kt||{};S.quest=S.quest||0;S.npcUse=S.npcUse||{};S.ease=S.ease||0;S.dawnT=0;S.duskT=0;
+ Object.assign(S,JSON.parse(JSON.stringify(d.S)));S.phase='day';S.t=typeof d.S.t==='number'?clamp(d.S.t,3,dayLen()):dayLen();S.nextWave=waveFor(S.day);setLook(S.char);S.cozy=!!d.S.cozy;S.peace=!!d.S.peace;S.daily=d.S.daily||'';S.perkDue=S.perkDue|0;S.vil=S.vil||{};S.deco=S.deco||{};S.kt=S.kt||{};S.quest=S.quest||0;S.npcUse=S.npcUse||{};S.ease=S.ease||0;S.dawnT=0;S.duskT=0;
  core.hp=d.core.hp;core.maxHp=d.core.maxHp;P.hp=d.P.hp;P.maxHp=d.P.maxHp;P.fuel=S.fuelMax;
  for(const k in TDEF)if(S.owned[k]===undefined)S.owned[k]=0;
  turrets=(d.turrets||[]).filter(t=>t&&TDEF[t.type]).map(t=>Object.assign(makeTurret(t.type,t.tx,t.ty,t.lvl,t.spent,t.hp,t.m),t.f?{free:true}:{}));return true}
@@ -1663,8 +1664,8 @@ let introHelp=false;
 function openIntro(help){introHelp=help;$('introGo').textContent=help==='menu'?T('i_menu'):help?T('i_back'):T('i_go');$('introSkip').textContent=T('i_skip');$('introSkip').classList.toggle('hidden',help);setMode('intro')}
 function introGo(){if(introHelp==='menu'){setMode('menu');return}setMode('play');if(!introHelp)banner(F('day_n',{n:1}),T('b_day1a'),'teal')}
 function openHelp(){if(mode==='play')openIntro(true)}
-function cont(slot){const sl=SLOT_KEY[slot]?slot:lastSlot();if(load(sl)){META.last=sl;META.sel.mode=SLOT_MODE[sl];saveMeta();S.tut=-1;setMode('play');sfx('buy');banner(F('day_n',{n:S.day}),T('b_cont'),'teal')}}
-$('startBtn').onclick=openModes;$('contBtn').onclick=()=>cont();$('againBtn').onclick=()=>{refreshMenu();start()};$('restartBtn').onclick=()=>askNew(S.day,start);$('winNewBtn').onclick=start;
+function cont(slot){const sl=SLOT_KEY[slot]?slot:lastSlot();if(load(sl)){META.last=sl;META.sel.mode=SLOT_MODE[sl];saveMeta();S.tut=-1;sfx('buy');if(S.perkDue)openPerks(S.perkDue);else{setMode('play');banner(F('day_n',{n:S.day}),T('b_cont'),'teal')}}}
+$('startBtn').onclick=openModes;$('contBtn').onclick=()=>cont();$('againBtn').onclick=()=>{refreshMenu();start()};$('restartBtn').onclick=()=>askNew(S.day,()=>{if(S.daily&&S.tut<0)dailyScore(S.day-1);start()});$('winNewBtn').onclick=()=>askNew(S.day,start);
 $('resumeBtn').onclick=()=>setMode('play');
 $('seedCopy').onclick=()=>{copyText(seedCode(WS));$('seedCopy').textContent=T('x_copied')};
 // Confirm dialog: Cancel is the default button, Esc cancels.
@@ -1676,11 +1677,11 @@ $('askNo').onclick=askClose;$('askYes').onclick=()=>{const cb=askCb;askCb=null;s
 // Leaving a game: by day it is saved first; at night the player is told the night will be replayed.
 const canQuit=()=>!!(window.steamBridge&&window.steamBridge.quit);
 function quitApp(){try{window.steamBridge.quit()}catch(e){}}
-function leaveRun(quit){const go=()=>{if(S.daily&&S.phase==='day'&&S.tut<0)dailyScore(S.day-1);autoSave(true);if(quit)quitApp();else{setMode('menu');refreshMenu()}};if(S.phase==='night'&&S.tut<0)ask(T('ask_leave_t'),T('ask_leave_s'),T('ask_leave_y'),go);else go()}
+function leaveRun(quit){const go=()=>{if(S.daily&&S.tut<0)dailyScore(S.day-1);autoSave(true);if(quit)quitApp();else{setMode('menu');refreshMenu()}};if(S.phase==='night'&&S.tut<0)ask(T('ask_leave_t'),T('ask_leave_s'),T('ask_leave_y'),go);else go()}
 $('pMenuBtn').onclick=()=>leaveRun(false);$('pQuitBtn').onclick=()=>leaveRun(true);$('mQuitBtn').onclick=quitApp;
 $('pQuitBtn').classList.toggle('hidden',!canQuit());$('mQuitBtn').classList.toggle('hidden',!canQuit());
 $('howBtn').onclick=()=>openIntro('menu');
-$('tutBtn').onclick=()=>{const go=()=>{try{localStorage.removeItem('deephold_tut')}catch(e){}start()},d=readSave(selSlot());if(d)askNew(d.S.day,go);else go()};
+$('tutBtn').onclick=()=>{if(META.sel.mode==='peace'){META.sel.mode='cozy';saveMeta()}const go=()=>{try{localStorage.removeItem('deephold_tut')}catch(e){}start()},d=readSave(selSlot());if(d)askNew(d.S.day,go);else go()};
 $('introGo').onclick=introGo;$('miA').src=ICON.pick;$('miB').src=ICON.bolt;$('miC').src=ICON.enemy;
 $('introSkip').onclick=()=>{S.tut=-1;setTutDone();placeFreeBolt();setMode('play');banner(F('day_n',{n:1}),T('b_day1b'),'teal');showTip(1)};
 $('helpChip').addEventListener('click',()=>openHelp());
@@ -1932,7 +1933,7 @@ function parseSeed(t){t=String(t||'').trim().toLowerCase();if(!t)return undefine
 function daySeed(k){let h=2166136261;for(let i=0;i<k.length;i++){h^=k.charCodeAt(i);h=Math.imul(h,16777619)}return(h>>>1)||1}
 function dailyScore(nights){const k=S.daily||dayKey();if(META.daily.k!==k)META.daily={k,n:0,kills:0};if(nights>META.daily.n||(nights===META.daily.n&&S.kills>META.daily.kills)){META.daily.n=nights;META.daily.kills=S.kills}saveMeta()}
 // A daily game belongs to its day: once the date changes it can no longer be continued.
-function expireDaily(){const old=readSave('dy');if(!old||old.S.daily===dayKey())return;const s=old.S;
+function expireDaily(){const old=readSave('dy');if(!old||old.S.daily===dayKey())return;if(S&&S.daily===old.S.daily&&wantTrack()!=='menu')return;const s=old.S;
  const n=Math.max(0,(s.day||1)-1-(s.awN||0)),k=Math.max(0,(s.kills||0)-(s.awK||0)),b=Math.max(0,(s.bossK||0)-(s.awB||0)),m=s.diff<0?.5:1+.3*Math.max(0,s.diff|0),a=Math.round((n*3+Math.floor(k/10)+b*5)*m);
  META.shards+=a;META.earned+=a;if(!s.counted)META.st.runs++;saveMeta();clearSave('dy')}
 function perkPool(){return PERKS.filter(p=>(S.perks[p.id]||0)<p.max&&(!p.lock||META.unl[p.id]))}
@@ -2125,7 +2126,7 @@ function perkRec(opts){if(!opts.length)return null;const nt=turrets.filter(t=>!T
  return {k:bi,why,n}}
 function pickPerk(k){const p=perkOpts[k];if(!p)return;p.a();S.perks[p.id]=(S.perks[p.id]||0)+1;perkOpts=[];dawnDone(p)}
 // End of the dawn: the Cozy shards for the night are paid in the same step as the save, so a reload cannot pay them twice.
-function dawnDone(p){if(S.cozy&&!S.peace){const a=calcShards(false);if(a>0){META.shards+=a;META.earned+=a;saveMeta();qtoast(F('o_shards',{n:a}))}}
+function dawnDone(p){S.perkDue=0;if(S.cozy&&!S.peace){const a=calcShards(false);if(a>0){META.shards+=a;META.earned+=a;saveMeta();qtoast(F('o_shards',{n:a}))}}
  setMode('play');banner(F('day_n',{n:S.day}),p?F('b_dawn',{p:pName(p),r:S.lastReward}):F('b_dawn0',{r:S.lastReward}),'teal');sfx('dawn');showTip(S.day);save()}
 
 /* ----- tutorial & tips ----- */
@@ -2277,7 +2278,7 @@ function damageTile(tx,ty,amt,byPlayer){
  if(t===FOUND)return false;dmg[i]+=amt;markDirty(tx,ty);if(dmg[i]>=tileHP(t)){breakTile(tx,ty,byPlayer);return true}return false}
 function breakTile(tx,ty,byPlayer){
  const i=ty*W+tx,t=tiles[i];tiles[i]=AIR;dmg[i]=0;markDirty(tx,ty);burst(tx*TS+10,ty*TS+10,tileCol(t),8,110);
- if(byPlayer){S.mined++;META.st.mined=(META.st.mined||0)+1;sfx('brk');const cx=tx*TS+10,cy=ty*TS,n=1+(Math.random()<S.mods.dbl?1:0);
+ if(byPlayer){S.mined++;stAdd('mined');sfx('brk');const cx=tx*TS+10,cy=ty*TS,n=1+(Math.random()<S.mods.dbl?1:0);
   for(let k=0;k<7;k++)parts.push({x:tx*TS+3+Math.random()*14,y:ty*TS+3+Math.random()*14,vx:(Math.random()-.5)*170,vy:-60-Math.random()*170,life:.8+Math.random()*.6,max:1.4,col:tileCol(t),sz:3+Math.random()*3,g:1000,b:1});
   parts.push({x:cx,y:cy+10,vx:0,vy:-16,life:.7,max:.7,col:'rgba(214,196,176,.3)',sz:10,g:0,gr:20});
   const rk=t===COPPER?'c':t===IRON?'i':t===CRYSTAL?'x':null;
@@ -2364,7 +2365,7 @@ function throwBomb(m){if(P.useCd>0)return;const sp=bombSpot(m);if(!sp)return;
 function updateBombs(dt){if(!bombs.length)return;for(const b of bombs){b.t-=dt;if(b.st){const bx=Math.floor(b.x/TS),by=Math.floor(b.y/TS);if(solid(bx-1,by)||solid(bx+1,by)||solid(bx,by-1)||solid(bx,by+1)){if(b.t<=0)bombBoom(b);continue}b.st=false}b.vy=Math.min(600,b.vy+G*.6*dt);const ny=b.y+b.vy*dt,fy=Math.floor((ny+6)/TS);if(solid(Math.floor(b.x/TS),fy)){b.vy=0;b.y=Math.min(b.y,fy*TS-6.01)}else b.y=ny;if(b.t<=0)bombBoom(b)}bombs=bombs.filter(b=>b.t>0)}
 function bombBoom(b){const R=2.3*TS,tx0=Math.floor(b.x/TS),ty0=Math.floor(b.y/TS);let n=0;
  for(let ty=ty0-3;ty<=ty0+3;ty++)for(let tx=tx0-3;tx<=tx0+3;tx++){if(tx<0||tx>=W||ty<0||ty>=H)continue;const t=tiles[ty*W+tx];if(!t||t===BRICK)continue;if(Math.hypot(tx*TS+10-b.x,ty*TS+10-b.y)<=R&&damageTile(tx,ty,tileHP(t),true))n++}
- explode(b.x,b.y,R,60,true);if(n){META.st.bombT=(META.st.bombT||0)+n;if(META.st.bombT>=150)achv('bomb')}}
+ explode(b.x,b.y,R,60,true);if(n&&!S.peace){stAdd('bombT',n);if(stV('bombT')>=150)achv('bomb')}}
 function drawBombs(){for(const b of bombs){ctx.drawImage(TSPR.bomb,Math.round(b.x-7),Math.round(b.y-8),14,14);const bl=Math.sin(b.t*(b.t<.6?44:16))>0;glows.push([b.x+3,b.y-7,bl?10:5,'255,176,103',bl?.9:.4]);lights.push({x:b.x,y:b.y,r:2.2*TS,i:.7})}}
 function hurtPlayer(d,kd){if(P.inv>0||P.dead)return;P.hp-=d*(1-(S.mods.armor||0));if(S.phase==='night')S.nHurt=(S.nHurt||0)+d*(1-(S.mods.armor||0));P.inv=.6;P.vx=kd*240;P.vy=-220;P.lastHurt=S.time;P.hurtFx=1;shake(4);P.recall=0;sfx('hurt');
  burst(P.x+7,P.y+17,'#ff5d73',8,120);if(P.hp<=0){P.hp=0;P.dead=true;P.respawnT=5;if(S.phase==='night')S.nDown=(S.nDown||0)+1;burst(P.x+7,P.y+17,'#8f7bff',26,180);toast(T('t_down'))}}
@@ -2380,8 +2381,11 @@ function hurtEnemy(e,amt,kx,crit,quiet){if(e.dead)return;e.hp-=amt;e.flash=.08;i
  if(crit)ftext(cxOf(e)+(Math.random()-.5)*8,e.y-2,F('f_crit',{n:Math.round(amt)}),'#ffd08a',13);if(!quiet)sfx('hit');if(e.hp<=0){e.dead=true;onKill(e)}}
 function give(k,n,e){S.ore[k]+=n;pickupText(k,n,cxOf(e),e.y-14);pulseChip(k);sfx('coin')}
 function pickupText(k,n,x,y){for(const t of texts){if(t.key===k&&S.time-t.born<.9&&Math.abs(t.x-x)<90&&Math.abs(t.y-y)<90){t.n+=n;t.txt='+'+t.n+' '+rn(k);t.life=t.max;t.born=S.time;return}}texts.push({x,y,txt:'+'+n+' '+rn(k),col:RES[k].col,sz:12,life:1,max:1,key:k,n,born:S.time});if(texts.length>60)texts.shift()}
-function onKill(e){burst(cxOf(e),cyOf(e),e.col,e.boss?70:14,e.boss?280:150);burst(cxOf(e),cyOf(e),e.dark,e.boss?30:6,120);S.kills++;sfx('die');META.st.kills++;if(S.kt)S.kt[e.type]=(S.kt[e.type]||0)+1;if(e.type==='burrower'){META.st.bur++;if(META.st.bur>=50)achv('bur50')}if(e.boss){S.bossK=(S.bossK||0)+1;META.st.boss=(META.st.boss||0)+1;achv(e.type)}if(S.kills>=100)achv('k100');if(META.st.kills>=1000)achv('k1000');
- if(e.elite){S.kt.elite=(S.kt.elite||0)+1;META.st.elite=(META.st.elite||0)+1;if(META.st.elite>=10)achv('elite10');give('c',3,e);give('i',1,e);rings.push({x:cxOf(e),y:cyOf(e),r:2.2*TS,life:.4,max:.4,col:'255,211,106'})}
+// Lifetime records earned during a night wait in NST until the night is over (a left or closed night is replayed).
+function stAdd(k,n){n=n||1;if(S&&S.phase==='night')NST[k]=(NST[k]||0)+n;else META.st[k]=(META.st[k]||0)+n}
+function stV(k){return(META.st[k]||0)+(NST[k]||0)}function stCommit(){for(const k in NST)META.st[k]=(META.st[k]||0)+NST[k];NST={}}
+function onKill(e){burst(cxOf(e),cyOf(e),e.col,e.boss?70:14,e.boss?280:150);burst(cxOf(e),cyOf(e),e.dark,e.boss?30:6,120);S.kills++;sfx('die');stAdd('kills');if(S.kt)S.kt[e.type]=(S.kt[e.type]||0)+1;if(e.type==='burrower'){stAdd('bur');if(stV('bur')>=50)achv('bur50')}if(e.boss){S.bossK=(S.bossK||0)+1;stAdd('boss');achv(e.type)}if(S.kills>=100)achv('k100');if(stV('kills')>=1000)achv('k1000');
+ if(e.elite){S.kt.elite=(S.kt.elite||0)+1;stAdd('elite');if(stV('elite')>=10)achv('elite10');give('c',3,e);give('i',1,e);rings.push({x:cxOf(e),y:cyOf(e),r:2.2*TS,life:.4,max:.4,col:'255,211,106'})}
  if(e.type==='crawler'){if(Math.random()<.45)give('c',1,e)}
  else if(e.type==='brute'){give('c',2,e);if(Math.random()<.35)give('i',1,e)}
  else if(e.type==='flyer'||e.type==='spitter'){if(Math.random()<.4)give('c',1,e);if(e.type==='spitter'&&Math.random()<.25)give('i',1,e)}
@@ -2560,7 +2564,7 @@ function updateFx(dt){
 
 /* ================= DAY / NIGHT ================= */
 const ELITE_OK={crawler:1,brute:1,spitter:1,flyer:1,burrower:1},ELITE_OPT={elite:true,hpMul:2};
-function startNight(early){
+function startNight(early){NST={};
  if(S.phase!=='day')return;
  if(S.peace){peaceDawn();return}
  if(mode==='play')autoSave(false);
@@ -2585,7 +2589,7 @@ function peaceDawn(){if(S.dawnT>4)return;S.day++;S.t=dayLen();S.dawnT=6;S.caveT=
 function coreDormant(){core.hp=1;S.dormantNight=true;for(const e of enemies)burst(cxOf(e),cyOf(e),e.col,10,140);enemies=[];S.spawnQ=[];eshots=[];
  const lc=Math.floor(S.ore.c*.25),li=Math.floor(S.ore.i*.25);S.ore.c-=lc;S.ore.i-=li;S.dormLoss=[lc,li];
  flashes.push({x:cxOf(core),y:cyOf(core),r:420,life:.7,max:.7});shake(10);sfx('night');banner(T('b_dorm'),F('b_dorm_s',{c:lc,i:li}),'red')}
-function endNight(){const lost=S.coreStart?(S.coreStart-core.hp)/core.maxHp:0;S.nLost=S.dormantNight?1:Math.max(0,lost);
+function endNight(){stCommit();const lost=S.coreStart?(S.coreStart-core.hp)/core.maxHp:0;S.nLost=S.dormantNight?1:Math.max(0,lost);
  if(S.cozy){if(S.dormantNight||lost>.45)S.ease=Math.min(3,(S.ease||0)+1);else if(lost<.08)S.ease=Math.max(-1,(S.ease||0)-1)}
  if(S.dormantNight){core.hp=Math.round(core.maxHp*.5);S.dormantNight=false;qtoast(F('t_dorm',{c:S.dormLoss[0],i:S.dormLoss[1]}))}
  S.dawnT=6;
@@ -2597,14 +2601,14 @@ function endNight(){const lost=S.coreStart?(S.coreStart-core.hp)/core.maxHp:0;S.
  achv('night1');if(cleared>=5)achv('night5');if(S.daily&&cleared>=5)achv('daily5');if(S.endless&&cleared>=15)achv('endless15');saveMeta();
  if(DEMO&&cleared>=DEMO_NIGHTS){demoEnd();return}
  if(cleared===FINAL_NIGHT&&!S.endless){try{localStorage.setItem('deephold_won','1')}catch(e){}
-  if(S.daily)dailyScore(cleared);achv('win');if((S.diff|0)>=3)achv('win3');if((S.diff|0)>=5)achv('win5');awardShards(true,'winShards');S.endless=true;save();
+  if(S.daily)dailyScore(cleared);achv('win');if((S.diff|0)>=3)achv('win3');if((S.diff|0)>=5)achv('win5');awardShards(true,'winShards');S.endless=true;S.perkDue=FINAL_NIGHT;save();
   countUp('wK',S.kills);countUp('wM',S.mined);countUp('wT',turrets.length);countUp('wP',Object.values(S.perks).reduce((a,b)=>a+b,0));setMode('win');sfx('perk');return}
  openPerks(cleared)}
 function caveBats(dt){if(P.dead||S.peace)return;const depth=Math.floor((P.y+P.h)/TS)-SURF;if(depth<20)return;S.caveT-=dt;
  if(S.caveT<=0){S.caveT=12+Math.random()*9;if(enemies.filter(e=>e.cave).length<3){const side=Math.random()<.5?-1:1;const tp=depth>=72?(Math.random()<.65?'cinder':'flyer'):depth>=48?(Math.random()<.65?'frostbat':'flyer'):'flyer';spawnAt(tp,P.x+side*13*TS,P.y-3*TS,{cave:true,hpMul:.8})}}}
 function nightFactor(){if(mode==='menu')return .62;if(!S)return 0;if(S.phase==='night')return S.duskT>0?1-S.duskT/2.2:1;if(S.cozy)return S.dawnT>0?S.dawnT/6:0;const el=dayLen()-S.t;if(S.day>1&&el<6)return 1-el/6;if(S.t<15)return(15-S.t)/15*.85;return 0}
 function demoEnd(){clearSave();awardShards(false,'demoShards');countUp('dmN',S.day-1);countUp('dmK',S.kills);countUp('dmM',S.mined);refreshMenu();setMode('demo');sfx('perk')}
-function gameOver(){const nights=S.day-1;let best=bestRun();if(nights>best){best=nights;try{localStorage.setItem('deephold_best',String(nights))}catch(e){}}
+function gameOver(){stCommit();const nights=S.day-1;let best=bestRun();if(nights>best){best=nights;try{localStorage.setItem('deephold_best',String(nights))}catch(e){}}
  if(S.daily)dailyScore(nights);clearSave();awardShards(false,'overShards');countUp('stN',nights);countUp('stK',S.kills);countUp('stM',S.mined);countUp('stB',best);
  $('overSub').textContent=nights===0?T('o_sub0'):F('o_sub',{n:nights});
  refreshMenu();setMode('over');sfx('boom')}
@@ -2677,7 +2681,7 @@ function drawChests(cx,cy){for(const c of chests){const px=c.tx*TS,py=c.ty*TS;if
 function updateChests(){if(P.dead)return;for(const c of chests){if(c.open)continue;if(ov(P,{x:c.tx*TS-2,y:c.ty*TS,w:TS+4,h:TS},2))openChest(c)}}
 function openChest(c){c.open=true;const x=c.tx*TS+10,y=c.ty*TS+6,R=c.tier===1?{c:6+((Math.random()*5)|0)}:c.tier===2?{c:6,i:4+((Math.random()*3)|0)}:{i:6,x:3+((Math.random()*3)|0)};
  for(const k in R)for(let q=0;q<R[k];q++)drops.push({x,y,vx:(Math.random()-.5)*200,vy:-200-Math.random()*150,k,t:0});
- burst(x,y,'#ffd36a',22,180);rings.push({x,y,r:40,life:.4,max:.4,col:'255,211,106'});sfx('perk');S.chestsOpened=(S.chestsOpened||0)+1;META.st.chest=(META.st.chest||0)+1;achv('chest');if(S.chestsOpened>=8)achv('chest8');
+ burst(x,y,'#ffd36a',22,180);rings.push({x,y,r:40,life:.4,max:.4,col:'255,211,106'});sfx('perk');S.chestsOpened=(S.chestsOpened||0)+1;stAdd('chest');achv('chest');if(S.chestsOpened>=8)achv('chest8');
  if(Math.random()<[0,.3,.5,.75][c.tier]){const pool=perkPool();if(pool.length){const p=pool[(Math.random()*pool.length)|0];p.a();S.perks[p.id]=(S.perks[p.id]||0)+1;achv('relic');banner(T('relic')+' · '+pName(p),T('d_p_'+p.id),'teal');return}}
  toast(T('t_chest'))}
 function updateFinds(){if(P.dead)return;for(const f of finds){if(!f.got&&ov(P,{x:f.tx*TS-2,y:f.ty*TS,w:TS+4,h:TS},2))takeFind(f)}}
