@@ -61,6 +61,17 @@ cd /opt/deephold && bash deploy/web.sh --port 8080
 | `deephold_won` | Whether the game has been beaten |
 | `deephold_tut` | Tutorial completed |
 
+## What's new in v1.4
+
+- **New name: Burrowlight** (called DEEPHOLD until v1.3; "Deephold" was taken on Steam). The publisher name in the app is the game name. The desktop app copies saves from the old `DEEPHOLD` folder once; the internal save keys keep their old names.
+- **Prompts follow your controller.** Key names in the tutorial, tips, markers, buttons and tooltips change to the device you last used: keyboard keys (and your own rebinds), controller buttons (Y Shop, B return to Core, X switch weapon, A jump/jetpack, RT/LT fire, LB/RB tools, D-pad up start night, D-pad down upgrade, hold D-pad down sell, View map, L3 talk, R3 journal) or the on-screen buttons on a phone. Strings write keys as `{K_action}`, filled by `KL()`.
+- **Gamepad menus.** Every screen opens with a button focused; after buying something the same card stays focused (before, the next A could buy a different item or spend Rift Shards on something else); long screens (Rift Lab, journal, settings) scroll with the D-pad or the right stick; View, R3 and L3 close the map, journal and villager window they opened; hold D-pad down for 0.7 s to sell a turret.
+- **Game Over and Win screens** have a Main menu button; Esc / B go there too.
+- **Layout:** Shop prices with three resources wrap instead of pushing the button out of the card, and the "Need ..." line is no longer cut; the big map fits without a scrollbar; on phones the pause screen is no longer cut off at the top, the keyboard list is hidden, HUD text is larger (UI zoom at least 0.72), the "Game saved" tag no longer covers the night title, and the pause button and night banner move out of the way on small screens. Changing the language on the pause screen updates the world code line.
+- **Save audit (8 fixes):** an old save without mode fields keeps its own mode; a Daily played past midnight is not paid twice; the tutorial with Peaceful selected keeps the Peaceful game; Win "New game" asks first; closing the game on the win screen keeps the night-10 perk; lifetime records from a night count only when the night ends (a replayed night is not counted twice); the Daily best is kept on "New game" and when leaving during a night.
+- **Combat audit:** monsters on a roof above the Core dig down (a bunker roof could stop the night from ending); upgraded mines only go off when the monster is inside the blast; fast bullets and rockets no longer pass through 1-tile walls; the mortar always fires at the nearest monster it can hit; a turret destroyed by monsters no longer raises the next one's price; a falling turret rests on the turret below.
+- **Faster lighting:** drawn at half resolution and smoothed; a 1080p frame without a fast GPU went from about 63 ms to 21 ms.
+
 ## What's new in v1.3
 
 - **Peaceful mode.** A fourth mode card: no monsters and no nights. Pressing "Start night" begins the next day at once, villagers still move in and quests still run (quests about fighting are skipped). It has its own save (`deephold_save_pc`), gives no Rift Shards and no achievements, and is not in the demo.
@@ -204,7 +215,7 @@ No gameplay numbers changed.
 
 ## Tests
 
-Run `python tests/run_all.py` (smoke, tutorial, cozy, gamepad, flowfield, i18n, save, touch, demo, content, extras). Add `--soak` for 13 nights in both modes. `tests/extras.py` covers the v1.3 features and the audit fixes.
+Run `python tests/run_all.py` (smoke, tutorial, cozy, gamepad, flowfield, i18n, save, touch, demo, content, extras, combat, padui). Add `--soak` for 13 nights in both modes. `tests/extras.py` covers the v1.3 features and the save audit, `tests/combat.py` the combat audit and `tests/padui.py` the gamepad menus and controller prompts.
 
 After `npm install`, `run_all.py` also runs `tests/electron_app.js` (or run `npm run test:electron`). It starts the real Electron app three times with a throwaway save folder and checks: the game loads, saves survive a restart and a "fresh machine" restore from `saves/deephold.json`, and the Settings fullscreen toggle. To check a packaged build, run `node tests/electron_app.js --exe dist/linux-unpacked/deephold` (`__DH` must be hidden) or add `--dh-debug`.
 
@@ -214,7 +225,8 @@ After `npm install`, `run_all.py` also runs `tests/electron_app.js` (or run `npm
 - Tutorial flow in EN and ID.
 - Rift Lab: unlocks, difficulty and shards.
 - Settings and rebinding.
-- Mocked gamepad: movement, aim, fire, tool switching, shop, pause, menu navigation.
+- Mocked gamepad: movement, aim, fire, tool switching, shop, pause, menu navigation, focus after purchases, scrolling, hold-to-sell.
+- Phone sizes 640×360, 667×375 and 844×390 (touch HUD, pause, shop, map) in EN, ES, ID and ZH.
 - Resolutions: 960×740, 1280×760, 1920×1080, 2560×1440.
 
 ## Suggested next steps

@@ -5,10 +5,10 @@ import asyncio
 from playwright.async_api import async_playwright
 # Language checks.
 #  - English is the main language: a fresh install starts in English whatever the browser locale is.
-#  - Every language table has the same keys as L.en (n_* name keys are optional), the same {placeholders} and no empty text.
+#  - Every language table has the same keys as L.en (n_* name keys are optional), the same {placeholders} (including {K_action} key names) and no empty text.
 #  - With each other language selected, the main screens show no left-over English UI words and no missing keys.
 KEYS="""()=>{const s=[...document.scripts].map(x=>x.textContent).join('\\n');const a=s.indexOf('const L={en:{'),b=s.indexOf('\\nlet LANG=',a);
- const L=(new Function(s.slice(a,b).replace(/^[\\s\\S]*?const L=/,'return ')))();const req=k=>k.slice(0,2)!=='n_',en=Object.keys(L.en).filter(req),ph=v=>(String(v).match(/\\{[a-z]\\}/g)||[]).sort().join(''),out={n:en.length,langs:Object.keys(L),bad:[]};
+ const L=(new Function(s.slice(a,b).replace(/^[\\s\\S]*?const L=/,'return ')))();const req=k=>k.slice(0,2)!=='n_',en=Object.keys(L.en).filter(req),ph=v=>(String(v).match(/\\{(?:[a-z]|K_[a-z0-9]+)\\}/g)||[]).sort().join(''),out={n:en.length,langs:Object.keys(L),bad:[]};
  for(const lg of Object.keys(L)){if(lg==='en')continue;const t=L[lg];
   for(const k of en){if(!(k in t))out.bad.push(lg+': missing '+k);else if(!String(t[k]).trim())out.bad.push(lg+': empty '+k);else if(ph(t[k])!==ph(L.en[k]))out.bad.push(lg+': placeholders differ in '+k)}
   for(const k of Object.keys(t))if(req(k)&&!(k in L.en))out.bad.push(lg+': extra '+k)}

@@ -47,7 +47,7 @@ npm install                 # electron, electron-builder, steamworks.js
 npm start                   # run in Electron
 npm run dist:win            # Windows build -> dist/
 pip install playwright && python -m playwright install chromium
-python tests/run_all.py     # fast suite (smoke, tutorial, cozy, gamepad, flowfield, i18n, save, touch, demo, content, extras, combat) + Electron shell test
+python tests/run_all.py     # fast suite (smoke, tutorial, cozy, gamepad, flowfield, i18n, save, touch, demo, content, extras, combat, padui) + Electron shell test
 npm run test:electron       # Electron shell test only (saves, fullscreen, __DH hidden when packaged)
 python tests/run_all.py --soak   # + 13-night soak in both modes
 ```
@@ -65,6 +65,7 @@ python tests/run_all.py --soak   # + 13-night soak in both modes
    - Resource names come from `rn(k)` (`r_c`, `r_i`, `r_x`, `r_b`): Copper, Iron, Crystal, Blocks / Tembaga, Besi, Kristal, Balok.
    - Do not rename the English item, perk, enemy or achievement names (achievement names match `docs/ACHIEVEMENTS.md`). Short item tags are in `tg` (`tg_*` keys).
    - Text gets longer in other languages: check new UI in Spanish (long words) and Chinese (needs larger small print, see the `:lang(zh)` rules).
+   - Never write a key letter in text. Write `{K_action}` (for example `{K_shop}`, `{K_night}`, `{K_lmb}`); `T()` fills it from `KL(action)` for the device used last (`INDEV`: keyboard with the player's rebinds, controller buttons from `PADL`, or the phone's on-screen buttons). `setDev()` refreshes the labels; `tests/i18n.py` checks that every language has the same `{K_*}` placeholders.
 4. **Visual style:** premium dark UI with teal `#3ef0c3` and violet `#8f7bff` accents.
    - No black-and-gold schemes.
    - No white or light backgrounds.
@@ -81,6 +82,7 @@ python tests/run_all.py --soak   # + 13-night soak in both modes
 6. **Test hook:** `window.__DH` exists for automated tests. It is exposed only when the page is a local file or on localhost without `window.steamBridge` (as the Python tests use), or when the URL has `?debug`. It stays hidden on the public website. `main.js` adds `?debug` in dev runs (`npm start`) and when the packaged app is launched with `--dh-debug` (not `--debug`, which Electron reserves).
 7. **Robustness:** the frame loop wraps each subsystem in `safe()`, and `reportErr()` shows a small box, keeps the error in `dh_errlog` and (in the app) in `userData/logs/errors.log`. Keep that pattern for new systems. Do not add anything that sends player data to a server without ALFA's decision.
 8. **Touch:** on-screen buttons call `tkey()` / `onPress()` with the same keys as the keyboard, and a finger on the canvas goes through `pressL()` like the left mouse button. A new action needs a key first; then it can get a touch button. Check new HUD elements on a phone-sized landscape screen (`tests/touch.py` uses 844×390).
+   - Gamepad menus: `padNav()` / `padClick()` remember the focused button by its data key (`padKey()`), so a list that re-renders keeps its focus. Give new list buttons a `data-*` key from `PADK`, and new long screens a `.sheet` so the D-pad can scroll them (`tests/padui.py`).
 9. The game is called **Burrowlight** (ALFA's choice; "Deephold" was taken on Steam). Do not rename it again without ALFA.
    - Visible name: `<title>`, the two `<h1>` titles, `errReport()`, `productName` and `author` (the publisher name is the game name) in `package.json`, the window title in `main.js`.
    - Internal names stay as they were so old saves keep working: the localStorage keys `deephold_*`, the save file `saves/deephold.json`, `DEEPHOLD_USER_DATA`, `window.__DH` and the server folders in `deploy/web.sh`.
