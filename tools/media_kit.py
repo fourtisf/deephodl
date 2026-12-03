@@ -63,11 +63,33 @@ HELP_JS = r"""()=>{const D=__DH,T=D.tiles,W=240,TS=20;
 }"""
 
 
-async def new_game_page(browser, w=1280, h=720, dpr=1, settings=None):
-    """A fresh page of the game with the frozen clock. settings: extra deephold_set fields."""
+# Offline audio in step with the frozen clock: the game's AudioContext is replaced by one OfflineAudioContext
+# of __ALEN seconds. Its time only moves when __aadv(t) is called (rendering runs up to t and pauses there),
+# so every sound the game starts during a frame lands at that frame's time. __afinish() renders the rest
+# and returns the whole recording as a base64 float WAV. The game's own resume() calls are ignored.
+AUDIO_JS = r"""(()=>{const SR=48000,O=window.OfflineAudioContext;let oac=null,started=false,renderP=null;
+ const make=()=>{if(!oac){oac=new O(2,Math.ceil(SR*(window.__ALEN||10)),SR);oac.__res=oac.resume.bind(oac);oac.resume=()=>Promise.resolve()}return oac};
+ window.AudioContext=function(){return make()};window.webkitAudioContext=window.AudioContext;
+ const go=c=>{if(!started){started=true;renderP=c.startRendering()}else c.__res()};
+ window.__aadv=t=>{const c=make();if(t<=c.currentTime+1e-4)return Promise.resolve();return new Promise((r,j)=>{c.suspend(t).then(r,j);go(c)})};
+ window.__afinish=async()=>{const c=make();go(c);const b=await renderP,n=b.length,ch=b.numberOfChannels,L=b.getChannelData(0),R=b.getChannelData(ch>1?1:0);
+  const buf=new ArrayBuffer(44+n*8),v=new DataView(buf),w=(o,s)=>{for(let i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i))};
+  w(0,'RIFF');v.setUint32(4,36+n*8,true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,3,true);v.setUint16(22,2,true);
+  v.setUint32(24,SR,true);v.setUint32(28,SR*8,true);v.setUint16(32,8,true);v.setUint16(34,32,true);w(36,'data');v.setUint32(40,n*8,true);
+  for(let i=0;i<n;i++){v.setFloat32(44+i*8,L[i],true);v.setFloat32(48+i*8,R[i],true)}
+  const u=new Uint8Array(buf);let s='';for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode.apply(null,u.subarray(i,i+32768));return btoa(s)};
+})()"""
+
+
+async def new_game_page(browser, w=1280, h=720, dpr=1, settings=None, audio_len=None):
+    """A fresh page of the game with the frozen clock. settings: extra deephold_set fields.
+    audio_len: seconds of offline audio to record in step with the clock (see AUDIO_JS), or None for none."""
     ctx = await browser.new_context(viewport={'width': w, 'height': h}, device_scale_factor=dpr)
     if settings:
         await ctx.add_init_script('window.__SET=' + json.dumps(settings) + ';')
+    if audio_len:
+        await ctx.add_init_script(f'window.__ALEN={float(audio_len)};')
+        await ctx.add_init_script(AUDIO_JS)
     await ctx.add_init_script(INIT_JS)
     pg = await ctx.new_page()
     pg.on('pageerror', lambda e: print('  page error:', e))
