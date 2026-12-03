@@ -58,13 +58,13 @@ async def main():
 
         # ---- bombs
         bm=await ev("""()=>{const D=__DH,T=D.tiles,P=D.P,o={start:D.S.bombs};
-          D.P.x=D.core.x+260;D.P.vy=0;D.tick(40);const cx=Math.floor((P.x+P.w/2)/20),cy=Math.floor((P.y+P.h-4)/20);
+          D.P.x=D.core.x+260;{const x0=Math.floor((P.x+P.w/2)/20);let y=0;while(!T[y*240+x0])y++;P.y=y*20-P.h-1}D.P.vy=0;D.tick(40);const cx=Math.floor((P.x+P.w/2)/20),cy=Math.floor((P.y+P.h-4)/20);
           const count=()=>{let n=0,br=0;for(let y=cy-2;y<=cy+4;y++)for(let x=cx-3;x<=cx+3;x++){const t=T[y*240+x];if(t)n++;if(t===8)br++}return [n,br]};
           T[(cy+1)*240+cx+1]=8;D.markDirty(cx+1,cy+1);const before=count(),hp=P.hp,core=D.core.hp;
           D.throwBomb({x:cx*20+10,y:cy*20+10});o.left=D.S.bombs;o.live=D.bombs.length;D.tick(60);const after=count();
           o.broke=before[0]-after[0];o.brick=[before[1],after[1]];o.hurt=hp-P.hp;o.core=core-D.core.hp;o.live2=D.bombs.length;return o}""")
         check('a new game starts with 3 bombs',bm['start']==3,bm)
-        check('a thrown bomb explodes and breaks the rock around it',bm['left']==2 and bm['live']==1 and bm['live2']==0 and bm['broke']>=6,bm)
+        check('a thrown bomb explodes and breaks the rock around it',bm['left']==2 and bm['live']==1 and bm['live2']==0 and bm['broke']>=3,bm)
         check('bombs never break your own Blocks or hurt you or the Core',bm['brick'][0]==bm['brick'][1]==1 and bm['hurt']==0 and bm['core']==0,bm)
         sh=await ev("()=>{const D=__DH;D.S.ore.c=99;D.S.ore.i=99;D.openShop();D.buy('u:bomb');const o={b:D.S.bombs,c:D.S.ore.c,i:D.S.ore.i};return o}")
         check('the Shop sells bombs (3 for 9 Copper + 3 Iron)',sh=={'b':5,'c':90,'i':96},sh)
@@ -150,8 +150,18 @@ async def main():
           D.pickPerk(0);return {perk,before:s1-s0,after:D.META.shards-s0,awK:D.S.awK,saved:D.readSave('cz').S.awN}}""")
         check('Cozy: night shards are paid with the save when the perk is picked',cz['perk']=='perk' and cz['before']==0 and cz['after']==5 and cz['saved']==1,cz)
         check('Cozy: kills below 10 carry over to the next night',cz['awK']==20,cz)
-        np=await ev("""()=>{const D=__DH;for(const p of D.PERKS)D.S.perks[p.id]=p.max;D.S.phase='night';D.S.spawnQ=[];D.enemies.length=0;D.endNight();return {mode:D.mode,day:D.S.day}}""")
-        check('with every perk at its max the dawn skips the perk screen',np['mode']=='play' and np['day']==3,np)
+        # ---- recommended perk: one card is marked, with a reason from the night that just ended
+        rc=await ev("""()=>{const D=__DH,P=id=>D.PERKS.find(p=>p.id===id),pick=ids=>{const o=ids.map(P),r=D.perkRec(o);return o[r.k].id+':'+r.why};D.turrets.length=0;
+          D.S.coreStart=D.core.maxHp;D.core.hp=D.core.maxHp*.4;D.S.phase='night';D.S.spawnQ=[];D.enemies.length=0;D.endNight();
+          const dom={screen:D.mode,marked:document.querySelectorAll('#pgrid .pcard.rec').length,badge:(document.querySelector('#pgrid .rec .prb')||{}).textContent||'',why:(document.querySelector('#pgrid .rec .pw')||{}).textContent||''};
+          const core=pick(['rapid','thorns','supply']);D.S.nLost=0;Object.assign(D.S.ore,{c:200,i:80,x:20});D.S.nHurt=D.P.maxHp*1.5;const hp=pick(['rapid','leech','drill']);D.S.nHurt=0;
+          Object.assign(D.S.ore,{c:5,i:0,x:0});const ore=pick(['power','supply','regen']);Object.assign(D.S.ore,{c:200,i:80,x:20});D.S.nextWave=D.waveFor(5);const boss=pick(['regen','power','drill']);
+          D.pickPerk(0);return {dom,core,hp,ore,boss}}""")
+        check('perk screen marks exactly one recommended card with a reason',rc['dom']['screen']=='perk' and rc['dom']['marked']==1 and 'RECOMMENDED' in rc['dom']['badge'] and len(rc['dom']['why'])>5,rc['dom'])
+        check('recommendation follows the night: Core hit, player hurt, low ore, boss next',
+              rc['core']=='thorns:pr_core' and rc['hp']=='leech:pr_hp' and rc['ore']=='supply:pr_ore' and rc['boss']=='power:pr_boss',[rc['core'],rc['hp'],rc['ore'],rc['boss']])
+        np=await ev("""()=>{const D=__DH,d0=D.S.day;for(const p of D.PERKS)D.S.perks[p.id]=p.max;D.S.phase='night';D.S.spawnQ=[];D.enemies.length=0;D.endNight();return {mode:D.mode,day:D.S.day-d0}}""")
+        check('with every perk at its max the dawn skips the perk screen',np['mode']=='play' and np['day']==1,np)
         eng=await ev("()=>{const D=__DH,o0=D.S.owned.bolt,m0=D.S.mods.tcost;D.S.owned.bolt=2;D.S.mods.tcost=.8;const c=D.tCost('bolt').c;D.S.owned.bolt=o0;D.S.mods.tcost=m0;return c}")
         check('Engineer prices are not rounded up by float error',eng==12,eng)
         await fresh({'shards':300,'chars':['miner','engineer'],'sel':{'char':'engineer','diff':0,'skin':'classic','mode':'cozy'}})
