@@ -458,7 +458,8 @@ kbd:empty{display:none}
 /* ----- layout fixes (v1.4) ----- */
 .cf .cost{flex-wrap:wrap;row-gap:4px;min-width:0;flex:1 1 auto}
 .cb>.need{white-space:normal}
-#bigmap{width:min(100%,calc((90vh / var(--z,1) - 215px) * 1.846));margin:0 auto}
+#bigmap{width:calc((90vh / var(--z,1) - 222px) * 1.846);max-width:100%}
+.mapwrap{width:fit-content;max-width:100%;margin-left:auto;margin-right:auto}
 .modal{align-items:safe center}
 body.touch #pause .ctrl{display:none}
 body.touch .slot span{font-size:10.5px;letter-spacing:.02em;max-width:60px}body.touch .slot kbd{font-size:10px}
