@@ -453,6 +453,7 @@ body.touch .quest{width:min(480px,56%)}body.touch .keys{display:none}
 .fresh .spane.on .grid>.card{animation:cardIn .36s cubic-bezier(.2,.8,.2,1) backwards}
 @media (max-height:520px){.stabs{margin:10px 0 2px;padding:4px}.stab{padding:7px 6px;font-size:11px;letter-spacing:.08em}.stk{display:none}.shint{margin:8px 2px 8px}}
 :lang(zh) .stab{font-size:13px;letter-spacing:.1em}
+.card .ic[style*="--icc"]{background:radial-gradient(circle at 50% 35%,rgba(var(--icc),.34),rgba(var(--icc),.06) 70%,rgba(255,255,255,.02));box-shadow:inset 0 0 0 1px rgba(var(--icc),.22)}
 @media (max-width:1240px){.keys{display:none}}
 @media (max-width:520px){.hero h1{font-size:60px}.pgrid,.ctrl{grid-template-columns:1fr}}
 </style>
@@ -871,7 +872,7 @@ const L={en:{
  m_tag:'DIG · BUILD · DEFEND',m_tagline:'Dig by day. Defend by night. Survive 10 nights to win.',m_how:'How to play',m_tut:'Tutorial',m_start:'Play',m_new:'New Game',m_cont:'Continue · Day {n}',
  m_how1:'<h4>BY DAY</h4>Dig for <b style="color:var(--copper)">Copper</b>, <b style="color:var(--iron)">Iron</b> and <b style="color:var(--crystal)">Crystal</b>. The deeper you go, the more you find. Use your jetpack to fly back up.',
  m_how2:'<h4>AT THE SHOP</h4>Build turrets, buy weapons and upgrades. Every morning you pick 1 of 3 perks.',
- m_how3:'<h4>BY NIGHT</h4>Monsters attack the Core from both sides. Fight together with your turrets. Bosses come on nights 5 and 10.',m_foot:'v1.3.3 · Keyboard &amp; mouse or gamepad · Press Enter to play',
+ m_how3:'<h4>BY NIGHT</h4>Monsters attack the Core from both sides. Fight together with your turrets. Bosses come on nights 5 and 10.',m_foot:'v1.3.4 · Keyboard &amp; mouse or gamepad · Press Enter to play',
  m_best:'BEST · {n} NIGHTS SURVIVED',m_won:' · GAME COMPLETED',h_core:'CORE',h_you:'YOU',h_map:'MAP',h_down:'BACK IN {s}s',h_boost:'FLYING',h_rech:'refilling',h_hold:'hold jump',h_surface:'SURFACE',h_depth:'DEPTH {n}m',
  ph_paused:'Timer paused during the tutorial',ph_until:'Night starts in {s}s',ph_tonight:'TONIGHT · ',ph_n:'Press N to start the night now (+{n} Copper)',ph_endless:' · ENDLESS',ph_final:' · FINAL',ph_left:'{n} monsters left',
  ph_hold:'Protect the Core!',b_day1a:'Follow the steps at the bottom of the screen',b_day1b:'Dig. Build turrets. Get ready for the night.',b_night:'{n} monsters are coming from both sides',
@@ -965,7 +966,7 @@ const L={en:{
  m_tag:'GALI · BANGUN · BERTAHAN',m_tagline:'Gali di siang hari. Bertahan di malam hari. Lewati 10 malam untuk menang.',m_how:'Cara bermain',m_tut:'Tutorial',m_start:'Mulai Main',m_new:'Main Baru',m_cont:'Lanjutkan · Hari {n}',
  m_how1:'<h4>SIANG HARI</h4>Gali <b style="color:var(--copper)">Tembaga</b>, <b style="color:var(--iron)">Besi</b> dan <b style="color:var(--crystal)">Kristal</b>. Makin dalam, makin banyak. Pakai jetpack untuk terbang naik lagi.',
  m_how2:'<h4>DI TOKO</h4>Bangun turret, beli senjata dan upgrade. Setiap pagi, pilih 1 dari 3 bonus.',
- m_how3:'<h4>MALAM HARI</h4>Monster menyerang Core dari kiri dan kanan. Bertarunglah bersama turretmu. Bos muncul di malam 5 dan malam 10.',m_foot:'v1.3.3 · Keyboard &amp; mouse atau gamepad · Tekan Enter untuk main',
+ m_how3:'<h4>MALAM HARI</h4>Monster menyerang Core dari kiri dan kanan. Bertarunglah bersama turretmu. Bos muncul di malam 5 dan malam 10.',m_foot:'v1.3.4 · Keyboard &amp; mouse atau gamepad · Tekan Enter untuk main',
  m_best:'REKOR · BERTAHAN {n} MALAM',m_won:' · TAMAT',h_core:'CORE',h_you:'KAMU',h_map:'PETA',h_down:'BANGKIT {s}d',h_boost:'TERBANG',h_rech:'mengisi',h_hold:'tahan lompat',h_surface:'PERMUKAAN',h_depth:'KEDALAMAN {n}m',
  ph_paused:'Waktu berhenti selama tutorial',ph_until:'Malam tiba {s} detik lagi',ph_tonight:'MALAM INI · ',ph_n:'Tekan N untuk mulai malam sekarang (+{n} Tembaga)',ph_endless:' · TANPA AKHIR',ph_final:' · TERAKHIR',
  ph_left:'{n} monster tersisa',ph_hold:'Lindungi Core!',b_day1a:'Ikuti langkah-langkah di bagian bawah layar',b_day1b:'Gali. Bangun turret. Bersiap untuk malam.',b_night:'{n} monster datang dari kiri dan kanan',
@@ -1067,7 +1068,7 @@ const L={en:{
  m_tag:'CAVA · CONSTRUYE · DEFIENDE',m_tagline:'Cava de día. Defiende de noche. Sobrevive 10 noches para ganar.',m_how:'Cómo jugar',m_tut:'Tutorial',m_start:'Jugar',m_new:'Nueva partida',m_cont:'Continuar · Día {n}',
  m_how1:'<h4>DE DÍA</h4>Cava para conseguir <b style="color:var(--copper)">Cobre</b>, <b style="color:var(--iron)">Hierro</b> y <b style="color:var(--crystal)">Cristal</b>. Cuanto más profundo, más encuentras. Usa tu jetpack para volver a subir.',
  m_how2:'<h4>EN LA TIENDA</h4>Construye torretas, compra armas y mejoras. Cada mañana eliges 1 de 3 ventajas.',
- m_how3:'<h4>DE NOCHE</h4>Los monstruos atacan el Núcleo por ambos lados. Lucha junto a tus torretas. Los jefes llegan en las noches 5 y 10.',m_foot:'v1.3.3 · Teclado y ratón o mando · Pulsa Enter para jugar',
+ m_how3:'<h4>DE NOCHE</h4>Los monstruos atacan el Núcleo por ambos lados. Lucha junto a tus torretas. Los jefes llegan en las noches 5 y 10.',m_foot:'v1.3.4 · Teclado y ratón o mando · Pulsa Enter para jugar',
  m_best:'RÉCORD · {n} NOCHES SOBREVIVIDAS',m_won:' · JUEGO COMPLETADO',h_core:'NÚCLEO',h_you:'TÚ',h_map:'MAPA',h_down:'VUELVES EN {s}s',h_boost:'VOLANDO',h_rech:'recargando',h_hold:'mantén salto',h_surface:'SUPERFICIE',
  h_depth:'PROFUNDIDAD {n}m',ph_paused:'Tiempo en pausa durante el tutorial',ph_until:'La noche empieza en {s}s',ph_tonight:'ESTA NOCHE · ',ph_n:'Pulsa N para empezar la noche ya (+{n} Cobre)',ph_endless:' · SIN FIN',
  ph_final:' · FINAL',ph_left:'Quedan {n} monstruos',ph_hold:'¡Protege el Núcleo!',b_day1a:'Sigue los pasos en la parte inferior de la pantalla',b_day1b:'Cava. Construye torretas. Prepárate para la noche.',
@@ -1179,7 +1180,7 @@ const L={en:{
 },zh:{
  m_tag:'挖掘 · 建造 · 防守',m_tagline:'白天挖矿，夜晚防守。撑过 10 个夜晚即可获胜。',m_how:'玩法说明',m_tut:'新手教程',m_start:'开始游戏',m_new:'新游戏',m_cont:'继续 · 第 {n} 天',
  m_how1:'<h4>白天</h4>挖掘<b style="color:var(--copper)">铜</b>、<b style="color:var(--iron)">铁</b>和<b style="color:var(--crystal)">水晶</b>。挖得越深，收获越多。用喷气背包飞回地面。',m_how2:'<h4>商店</h4>建造炮塔，购买武器和升级。每天早上可以从 3 个增益中选 1 个。',
- m_how3:'<h4>夜晚</h4>怪物会从两边进攻核心。和你的炮塔一起战斗。第 5 夜和第 10 夜会出现首领。',m_foot:'v1.3.3 · 键盘鼠标或手柄 · 按回车键开始',m_best:'最佳纪录 · 撑过 {n} 个夜晚',m_won:' · 已通关',h_core:'核心',h_you:'玩家',h_map:'地图',h_down:'{s}秒后复活',h_boost:'飞行中',h_rech:'充能中',h_hold:'按住跳跃',
+ m_how3:'<h4>夜晚</h4>怪物会从两边进攻核心。和你的炮塔一起战斗。第 5 夜和第 10 夜会出现首领。',m_foot:'v1.3.4 · 键盘鼠标或手柄 · 按回车键开始',m_best:'最佳纪录 · 撑过 {n} 个夜晚',m_won:' · 已通关',h_core:'核心',h_you:'玩家',h_map:'地图',h_down:'{s}秒后复活',h_boost:'飞行中',h_rech:'充能中',h_hold:'按住跳跃',
  h_surface:'地面',h_depth:'深度 {n}米',ph_paused:'教程期间计时暂停',ph_until:'{s}秒后入夜',ph_tonight:'今晚 · ',ph_n:'按 N 立即开始夜晚（+{n} 铜）',ph_endless:' · 无尽',ph_final:' · 最终夜',ph_left:'还剩 {n} 只怪物',ph_hold:'保护核心！',b_day1a:'按照屏幕下方的步骤操作',
  b_day1b:'挖矿，建造炮塔，为夜晚做好准备。',b_night:'{n} 只怪物正从两边袭来',b_dawn:'获得 {p} · +{r} 铜 · 炮塔已修复',b_cont:'游戏已读取 · 为夜晚做好准备',t_night_r:'10秒后入夜 · 按 R 返回核心',t_night:'10秒后入夜 · 做好准备',t_noblocks:'方块用完了 · 挖泥土或石头可以获得更多',t_down:'你被击倒了 · 5秒后在核心复活',
  t_core:'核心正遭受攻击！按 R 返回',t_cell:'请放在坚实地面上的空位',t_skip:'已跳过教程',t_buried:'太远或被挡住了——先挖掉你身边的泥土。',q_step:'步骤 {n} / {t}',q_skip:'跳过教程',q_tip:'提示',q_hide:'隐藏',nice:'不错！',t_nofull:'这里无法全屏。请按 F11。',t_burrow:'掘地虫正在挖向核心！它们会沿着你的隧道快速奔跑。',
@@ -1424,9 +1425,16 @@ function buildActors(){
   ESPR.warden=RC(ESPR.titan,ICE);ESPR.tyrant=RC(ESPR.titan,FIRE);
   ESPR.frostbat=RC(ESPR.flyer,{'#4e1f86':'#143a6e','#8a3fd0':'#2a6fc0','#b26bff':'#58b4f0','#dcb8ff':'#c8f0ff'});ESPR.cinder=RC(ESPR.flyer,{'#4e1f86':'#5a1a06','#8a3fd0':'#b8431a','#b26bff':'#ff7a3d','#dcb8ff':'#ffd08a'})}
  for(const k in ESPR)ESPW[k]=ESPR[k].map(whiteOf);
- let c=cv(12,8),g=c.getContext('2d');pxr(g,'#1e2450',1,2,10,5);pxr(g,'#2c3570',1,2,10,1);pxr(g,'#3a4590',2,1,8,1);pxr(g,'#151a3c',1,6,10,1);pxr(g,'#3ef0c3',5,4,2,1);pxr(g,'#5a64a8',2,3);pxr(g,'#5a64a8',9,3);TSPR.base=outl(c,'#0a0c20');
- c=cv(13,8);g=c.getContext('2d');pxr(g,'#1f8a73',1,1,5,6);pxr(g,'#3ef0c3',1,1,4,5);pxr(g,'#b8fff0',2,2);pxr(g,'#8e98c8',5,3,7,3);pxr(g,'#d9e0ff',5,3,7,1);pxr(g,'#3ef0c3',11,4);TSPR.bolt=outl(c,'#0a0c20');
- c=cv(9,12);g=c.getContext('2d');pxr(g,'#1d6f8a',3,1,3,10);pxr(g,'#3fc8e6',2,3,5,6);pxr(g,'#7cf5ff',3,2,2,7);pxr(g,'#eaffff',3,3,1,3);TSPR.frost=outl(c,'#0a1a26');
+ // Turret bases: same shape, a light in each turret's own colour (Frost gets a snowy top).
+ const mkBase=(acc,snow)=>{const c=cv(12,8),g=c.getContext('2d');pxr(g,'#1e2450',1,2,10,5);pxr(g,'#2c3570',1,2,10,1);pxr(g,snow?'#d8f2ff':'#3a4590',2,1,8,1);if(snow){pxr(g,'#ffffff',3,1,3,1);pxr(g,'#b5e3fb',1,2,2,1);pxr(g,'#b5e3fb',8,2,3,1)}
+  pxr(g,'#151a3c',1,6,10,1);pxr(g,acc,4,4,4,1);pxr(g,'#5a64a8',2,3);pxr(g,'#5a64a8',9,3);return outl(c,'#0a0c20')};
+ TSPR.base=mkBase('#3ef0c3');TSPR.baseK={bolt:mkBase('#3ef0c3'),frost:mkBase('#9fdcff',1),mortar:mkBase('#b39dff'),flame:mkBase('#ff9a55'),tesla:mkBase('#ffe680')};
+ // Bolt Turret: steel dome with a teal eye and twin barrels.
+ let c=cv(13,8),g=c.getContext('2d');pxr(g,'#4a5490',2,1,4,1);pxr(g,'#4a5490',1,2,6,4);pxr(g,'#4a5490',2,6,4,1);pxr(g,'#8e98c8',2,1,4,1);pxr(g,'#6c77b4',1,2,6,1);pxr(g,'#333b70',1,5,6,1);pxr(g,'#333b70',2,6,4,1);
+ pxr(g,'#1f8a73',3,3,2,2);pxr(g,'#3ef0c3',3,3,2,1);pxr(g,'#b8fff0',3,3);pxr(g,'#d9e0ff',7,2,5,1);pxr(g,'#7d87bd',7,3,5,1);pxr(g,'#d9e0ff',7,4,5,1);pxr(g,'#7d87bd',7,5,5,1);pxr(g,'#3ef0c3',12,2,1,2);pxr(g,'#3ef0c3',12,4,1,2);TSPR.bolt=outl(c,'#0a0c20');
+ // Frost Pylon: a faceted blue-white ice crystal with two loose ice chips.
+ c=cv(9,12);g=c.getContext('2d');[[4,4],[3,5],[2,6],[2,6],[1,7],[1,7],[1,7],[2,6],[2,6],[3,5],[4,4]].forEach(([a,b],y)=>{for(let x=a;x<=b;x++)pxr(g,x<4?(y<5?'#f2feff':'#bfe6ff'):x>4?(y<5?'#8fd0ff':'#4f97e8'):(y<5?'#ffffff':'#d8f2ff'),x,y)});
+ pxr(g,'#2f6fc4',5,8,2,1);pxr(g,'#2f6fc4',4,10);pxr(g,'#ffffff',2,3);pxr(g,'#d8f6ff',0,2);pxr(g,'#9fdcff',8,7);TSPR.frost=outl(c,'#0a1a3a');
  c=cv(14,9);g=c.getContext('2d');pxr(g,'#4e3fb0',1,1,11,7);pxr(g,'#8f7bff',1,1,11,5);pxr(g,'#c9b8ff',1,1,11,1);pxr(g,'#2a2266',11,1,2,7);TSPR.mortar=outl(c,'#0a0c20');
  c=cv(17,27);g=c.getContext('2d');for(let y=1;y<26;y++){const t=y<10?(y-1)/9:1-(y-10)/16,hw=Math.round(t*7);for(let x=8-hw;x<=8+hw;x++){const left=x<8,top=y<10;let col=left?(top?'#d8fff6':'#7ff7dc'):(top?'#3ef0c3':'#2bb3a0');if(x===8)col=top?'#ffffff':'#bdfcea';if(y>16)col=left?(y>18?'#6b55ff':'#9a8cff'):(y>18?'#4b39c9':'#6f5ce8');pxr(g,col,x,y)}}TSPR.core=outl(c,'#0a1630');TSPR.coreW=whiteOf(TSPR.core);
  c=cv(28,8);g=c.getContext('2d');pxr(g,'#1e2450',1,2,26,5);pxr(g,'#2f3874',1,2,26,1);pxr(g,'#3a4590',3,1,22,1);pxr(g,'#3ef0c3',6,4,4,1);pxr(g,'#3ef0c3',18,4,4,1);pxr(g,'#151a3c',1,6,26,1);TSPR.ped=outl(c,'#0a0c20');
@@ -1447,13 +1455,15 @@ function buildExtraArt(){
  let c=cv(12,10),g=c.getContext('2d');pxr(g,'#5a3a1e',1,3,10,7);pxr(g,'#7a5230',1,3,10,1);pxr(g,'#8a6238',1,0,10,3);pxr(g,'#a87a48',2,0,8,1);pxr(g,'#c9d3ff',1,3,10,1);pxr(g,'#c9d3ff',3,0,1,10);pxr(g,'#c9d3ff',8,0,1,10);pxr(g,'#ffd36a',5,3,2,2);pxr(g,'#3a2412',1,9,10,1);
  const ch0=outl(c,'#140a04');c=cv(12,12);g=c.getContext('2d');pxr(g,'#5a3a1e',1,5,10,7);pxr(g,'#fff1b0',2,5,8,2);pxr(g,'#ffd36a',3,4,6,1);pxr(g,'#8a6238',1,0,10,3);pxr(g,'#a87a48',2,0,8,1);pxr(g,'#c9d3ff',3,0,1,3);pxr(g,'#c9d3ff',8,0,1,3);pxr(g,'#c9d3ff',3,5,1,7);pxr(g,'#c9d3ff',8,5,1,7);pxr(g,'#3a2412',1,11,10,1);TSPR.chest=[ch0,outl(c,'#140a04')];
  c=cv(14,8);g=c.getContext('2d');pxr(g,'#5e2a14',1,2,10,5);pxr(g,'#a8481f',1,2,10,3);pxr(g,'#d4682f',1,2,10,1);pxr(g,'#3a3f66',10,1,3,7);pxr(g,'#ffb067',12,3,1,3);pxr(g,'#ffe1b8',12,4);TSPR.flame=outl(c,'#0a0c20');
- c=cv(9,15);g=c.getContext('2d');pxr(g,'#2f3870',2,10,5,5);for(let k=0;k<4;k++){pxr(g,'#5a4fb0',1,2+k*2,7,1);pxr(g,'#c9b8ff',1,2+k*2,3,1)}pxr(g,'#3a3f66',4,2,1,9);pxr(g,'#eafff9',3,0,3,2);pxr(g,'#c9b8ff',2,1);pxr(g,'#c9b8ff',6,1);TSPR.tesla=outl(c,'#0a0c20');
+ // Tesla Coil: brass coil rings around a pole, a bright orb on top with lavender sparks.
+ c=cv(9,15);g=c.getContext('2d');pxr(g,'#2f3870',2,10,5,5);pxr(g,'#3d478a',2,10,5,1);pxr(g,'#454b78',4,2,1,9);for(let k=0;k<4;k++){const y=2+k*2;pxr(g,'#9a6a1e',1,y,7,1);pxr(g,'#e0b04a',1,y,4,1);pxr(g,'#fff0a8',2,y)}
+ pxr(g,'#fffbe0',3,0,3,2);pxr(g,'#ffe680',3,1,3,1);pxr(g,'#c9b8ff',2,1);pxr(g,'#c9b8ff',6,1);TSPR.tesla=outl(c,'#0a0c20');
  c=cv(12,5);g=c.getContext('2d');pxr(g,'#2c3150',0,3,12,2);pxr(g,'#3e4470',0,3,12,1);for(let k=0;k<4;k++){pxr(g,'#9aa6c0',1+k*3,1,2,2);pxr(g,'#e8eeff',1+k*3+1,0,1,2)}TSPR.spike=outl(c,'#0a0c20');
  c=cv(12,9);g=c.getContext('2d');pxr(g,'#2c3150',0,7,12,2);pxr(g,'#3e4470',0,7,12,1);for(let k=0;k<4;k++){pxr(g,'#9aa6c0',1+k*3,2,2,5);pxr(g,'#e8eeff',1+k*3+1,0,1,6)}TSPR.spikeUp=outl(c,'#0a0c20');
  c=cv(10,5);g=c.getContext('2d');pxr(g,'#2a2f55',1,2,8,3);pxr(g,'#4a5290',1,2,8,1);pxr(g,'#3a3f66',2,1,6,1);pxr(g,'#ff5d73',4,1,2,1);TSPR.mine=outl(c,'#0a0c20');
  const mkI=fn=>{const c=cv(16,16),g=c.getContext('2d');g.imageSmoothingEnabled=false;fn(g);return outl(c,'#0a0c20').toDataURL()};
- ICON.flame=mkI(g=>{g.drawImage(TSPR.base,2,10,12,8);g.drawImage(TSPR.flame,1,4,14,8);pxr(g,'#ffb067',14,5,2,2)});
- ICON.tesla=mkI(g=>{g.drawImage(TSPR.base,2,11,12,6);g.drawImage(TSPR.tesla,4,0,9,15)});
+ ICON.flame=mkI(g=>{g.drawImage(TSPR.baseK.flame,2,10,12,8);g.drawImage(TSPR.flame,1,4,14,8);pxr(g,'#ffb067',14,5,2,2)});
+ ICON.tesla=mkI(g=>{g.drawImage(TSPR.baseK.tesla,2,11,12,6);g.drawImage(TSPR.tesla,4,0,9,15)});
  ICON.spike=mkI(g=>g.drawImage(TSPR.spikeUp,2,4,12,9));
  ICON.mine=mkI(g=>{g.drawImage(TSPR.mine,1,6,14,7);pxr(g,'#ff5d73',7,4,2,2)});
  ICON.rail=mkI(g=>{pxr(g,'#9aa6c0',1,6,13,3);pxr(g,'#e8eeff',1,6,13,1);pxr(g,'#ffe9a0',13,7,3,1);pxr(g,'#5a66a8',4,9,3,4);pxr(g,'#3ef0c3',6,5,5,1)});
@@ -1493,9 +1503,9 @@ function buildIcons(){const mkI=fn=>{const c=cv(16,16),g=c.getContext('2d');g.im
   TSPR.find={};for(const k in FD){const c=cv(14,14),g=c.getContext('2d');FD[k](g);TSPR.find[k]=outl(c,'#0a0c20');ICON['fd_'+k]=mkI(g2=>g2.drawImage(TSPR.find[k],1,1))}}
  ICON.torch=mkI(g=>{pxr(g,'#7a5a3c',7,7,2,7);pxr(g,'#3a2a1e',6,7,4,1);pxr(g,'#ff7a3d',6,2,4,5);pxr(g,'#ffb067',7,3,2,4);pxr(g,'#fff1d6',7,4,1,2)});
  ICON.forge=mkI(g=>g.drawImage(TSPR.core,3,0,10,16));
- ICON.bolt=mkI(g=>{g.drawImage(TSPR.base,2,9,12,8);g.drawImage(TSPR.bolt,2,3,13,8)});
- ICON.frost=mkI(g=>{g.drawImage(TSPR.base,2,10,12,8);g.drawImage(TSPR.frost,4,0,9,12)});
- ICON.mortar=mkI(g=>{g.drawImage(TSPR.base,2,10,12,8);g.save();g.translate(8,10);g.rotate(-1);g.drawImage(TSPR.mortar,-3,-5,14,9);g.restore()});
+ ICON.bolt=mkI(g=>{g.drawImage(TSPR.baseK.bolt,2,9,12,8);g.drawImage(TSPR.bolt,2,3,13,8)});
+ ICON.frost=mkI(g=>{g.drawImage(TSPR.baseK.frost,2,10,12,8);g.drawImage(TSPR.frost,4,0,9,12)});
+ ICON.mortar=mkI(g=>{g.drawImage(TSPR.baseK.mortar,2,10,12,8);g.save();g.translate(8,10);g.rotate(-1);g.drawImage(TSPR.mortar,-3,-5,14,9);g.restore()});
  ICON.enemy=mkI(g=>g.drawImage(ESPR.crawler[0],0,2,15,11));
  ICON.jet=mkI(g=>{pxr(g,'#343e75',5,2,6,9);pxr(g,'#4f5b9c',5,2,2,8);pxr(g,'#3ef0c3',6,4,4,1);pxr(g,'#8f7bff',6,11,4,1);pxr(g,'#ff9a55',6,12,4,2);pxr(g,'#ffe1b8',7,12,2,3)});
  ICON.vit=mkI(g=>{const m=['.##.##.','#######','#######','.#####.','..###..','...#...'];m.forEach((r,y)=>[...r].forEach((c,x)=>{if(c==='#')pxr(g,y<2&&x<3?'#ffb0bd':'#ff5d73',x+4,y+5)}));pxr(g,'#ffffff',5,6)});
@@ -2045,7 +2055,7 @@ let shopPrev=null,shopFlash=null;
 function renderShop(){
  $('shopRes').innerHTML=['c','i','x','b'].map(k=>chipHTML(k,shopPrev&&shopPrev[k]!==S.ore[k]?(S.ore[k]>shopPrev[k]?'gain':'spend'):'')).join('');shopPrev=Object.assign({},S.ore);
  $('gridDef').innerHTML=Object.keys(TDEF).map(k=>{const d=TDEF[k],c=tCost(k),ok=afford(c),n=turrets.filter(t=>t.type===k).length;
-  return `<div class="card ${ok?'can':'cant'} ${S.tut===1&&k==='bolt'?'hl':''}"><div class="ic"><img class="pix" src="${ICON[d.ic]}" alt=""></div><div class="cb"><div class="ct">${tName(k)}<em>${n?F('sh_built',{n}):''}</em></div><div class="cd">${T('d_t_'+k)}</div>${tagHTML(d.tg)}${ok?'':needTxt(c)}<div class="cf"><div class="cost">${costHTML(c)}</div><button class="buy" data-buy="t:${k}" ${ok?'':'disabled'}>${T('sh_build')}</button></div></div></div>`}).join('');
+  return `<div class="card ${ok?'can':'cant'} ${S.tut===1&&k==='bolt'?'hl':''}"><div class="ic" style="--icc:${TIC[k]||'143,123,255'}"><img class="pix" src="${ICON[d.ic]}" alt=""></div><div class="cb"><div class="ct">${tName(k)}<em>${n?F('sh_built',{n}):''}</em></div><div class="cd">${T('d_t_'+k)}</div>${tagHTML(d.tg)}${ok?'':needTxt(c)}<div class="cf"><div class="cost">${costHTML(c)}</div><button class="buy" data-buy="t:${k}" ${ok?'':'disabled'}>${T('sh_build')}</button></div></div></div>`}).join('');
  $('gridArm').innerHTML=Object.keys(WDEF).map(k=>{const d=WDEF[k],own=S.weapons.includes(k),eq=S.weapons[S.wi]===k,ok=own||afford(d.cost);
   return `<div class="card ${eq?'eq':''} ${ok?'can':'cant'}"><div class="ic"><img class="pix" src="${ICON[d.ic]}" alt=""></div><div class="cb"><div class="ct">${wName(k)}<em>${eq?T('sh_inuse'):own?T('sh_have'):''}</em></div><div class="cd">${T('d_w_'+k)}</div>${tagHTML(d.tg)}${ok?'':needTxt(d.cost)}<div class="cf"><div class="cost">${own?'':costHTML(d.cost)}</div><button class="buy" data-buy="w:${k}" ${eq||!ok?'disabled':''}>${eq?T('sh_inuse'):own?T('sh_use'):T('sh_buy')}</button></div></div></div>`}).join('');
  {const cf=comfort();$('comfTxt').textContent=F('comf',{n:cf,p:cf*4});$('gridVil').innerHTML=Object.keys(DECO_DEF).map(k=>{const d=DECO_DEF[k],own=!!S.deco[k],lock=d.need&&!S.vil[d.need],ok=!own&&!lock&&afford(d.cost);
@@ -2056,6 +2066,8 @@ function renderShop(){
  for(const [g,b] of [['gridDef','sbDef'],['gridArm','sbArm'],['gridUp','sbUp'],['gridVil','sbVil']]){const n=$(g).querySelectorAll('.card.can .buy:not([disabled])').length;$(b).textContent=n||''}
  showShopTab()
 }
+// Icon tile colour per turret in the Shop (art only).
+const TIC={bolt:'62,240,195',frost:'110,175,255',mortar:'143,123,255',flame:'255,140,60',tesla:'255,214,110',spike:'200,210,240',mine:'255,93,115'};
 const SHOP_TABS=['def','arm','up','vil'];let shopTab='def';
 function showShopTab(){for(const b of document.querySelectorAll('#shopTabs [data-stab]'))b.classList.toggle('on',b.dataset.stab===shopTab);for(const p of document.querySelectorAll('#shop [data-pane]'))p.classList.toggle('on',p.dataset.pane===shopTab)}
 function setShopTab(t){if(t===shopTab)return;shopTab=t;showShopTab();const sh=document.querySelector('#shop .sheet');if(sh)sh.scrollTop=0;fresh('shop');sfx('ui')}
@@ -2685,7 +2697,7 @@ function drawCore(){const bob=Math.round(Math.sin(S.time*2+(mode==='menu'?menuT*
  lights.push({x:cx,y:cy,r:10*TS,i:1});glows.push([cx,cy,74+Math.sin(S.time*2)*6,'62,240,195',.26]);
  const t=S.time+menuT;for(let k=0;k<3;k++){const a=t*1.6+k*2.094;glows.push([cx+Math.cos(a)*24,cy+Math.sin(a)*9,6,'143,123,255',.9])}}
 function drawTurret(t){const x=t.x,y=t.y,d=TDEF[t.type],lvl=t.lvl||1,ang=t.ang===undefined?-1.57:t.ang;
- if(!d.trap)ctx.drawImage(TSPR.base,x-2,y+4,24,16);
+ if(!d.trap)ctx.drawImage(TSPR.baseK[t.type]||TSPR.base,x-2,y+4,24,16);
  if(t.type==='bolt'){ctx.save();ctx.translate(x+10,y+6);ctx.rotate(ang);if(Math.cos(ang)<0)ctx.scale(1,-1);ctx.drawImage(TSPR.bolt,-6,-8,26,16);if(lvl>=3){ctx.fillStyle='#d9e0ff';ctx.fillRect(10,4,12,2)}ctx.restore()}
  else if(t.type==='frost'){const b=Math.round(Math.sin(S.time*3+x)*2);ctx.drawImage(TSPR.frost,x+1,y-16+b,18,24);glows.push([x+10,y-4+b,16+lvl*2,'124,245,255',.35])}
  else if(t.type==='flame'){ctx.save();ctx.translate(x+10,y+8);ctx.rotate(ang);if(Math.cos(ang)<0)ctx.scale(1,-1);ctx.drawImage(TSPR.flame,-6,-8,28,16);ctx.restore();if(t.fl>0)glows.push([x+10+Math.cos(ang)*24,y+8+Math.sin(ang)*24,28,'255,140,60',.55])}

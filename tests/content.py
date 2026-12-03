@@ -59,9 +59,13 @@ async def main():
         k=await ev("()=>{const D=__DH;for(const e of D.enemies)e.hp=.01;D.tick(120);return {elite:D.S.kt.elite||0,c:D.S.ore.c,i:D.S.ore.i,left:D.enemies.length}}")
         check('defeating an elite gives extra ore',k['elite']>=1 and k['c']>=el['c0']+3 and k['i']>=el['i0']+1,k)
         await ev("()=>{const D=__DH;D.enemies.length=0;D.S.spawnQ=[];D.tick(30)}");await pg.wait_for_timeout(400)
-        if await ev("()=>__DH.mode")=='perk': await ev("()=>__DH.pickPerk(0)");await pg.wait_for_timeout(200)
+        # wait until the morning has really started (the dawn can take longer on a busy machine)
+        for _ in range(40):
+            md=await ev("()=>{const D=__DH;if(D.mode==='perk')D.pickPerk(0);return D.mode+'/'+D.S.phase}")
+            if md=='play/day': break
+            await pg.wait_for_timeout(150)
         # ---- quests go on after the first 21
-        q=await ev("()=>{const D=__DH;if(D.mode==='perk')D.pickPerk(0);D.S.quest=21;D.S.day=13;const x0=D.S.ore.x;D.tick(5);return {n:D.QUESTS.length,quest:D.S.quest,gain:D.S.ore.x-x0}}")
+        q=await ev("()=>{const D=__DH;if(D.mode==='perk')D.pickPerk(0);D.S.quest=21;D.S.day=13;const x0=D.S.ore.x;for(let k=0;k<150&&D.S.quest===21;k++)D.tick(1);return {n:D.QUESTS.length,quest:D.S.quest,gain:D.S.ore.x-x0,mode:D.mode,dead:!!D.P.dead}}")
         check('35 quests, and the chain continues',q['n']==35 and q['quest']>=22 and q['gain']>=6,q)
         # ---- two more villagers and their services
         v=await ev("()=>{const D=__DH;D.S.maxD=40;D.S.cMined=99;D.S.chestsOpened=1;for(const t of D.turrets)D.upgradeTurret(t);for(let k=0;k<6;k++)D.villageDawn();return Object.keys(D.S.vil)}")
