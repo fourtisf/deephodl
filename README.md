@@ -61,6 +61,13 @@ cd /opt/deephold && bash deploy/web.sh --port 8080
 | `deephold_won` | Whether the game has been beaten |
 | `deephold_tut` | Tutorial completed |
 
+## What's new in v1.4.2
+
+- **Death animation.** A killed monster flashes white, is knocked away from the hit, tips over, lands and fades into a puff; flying monsters spin as they fall, bosses shake and flash in place. It is only a picture (`addCorpse()`, `updateCorpses()`, `drawCorpses()`), not a monster, so waves and the night's end are unchanged. Bombers still explode.
+- **Hit-stop.** The game pauses for a few hundredths of a second on a crit (0.035 s), when you are hurt (0.05 s), on an elite kill (0.07 s) and on a boss kill (0.22 s); small stops happen at most once per 0.25 s (`hitStop()`). It runs in `frame()`, not `update()`, so the tests and soaks are not affected.
+- **Monster sounds.** Each kind of monster has its own hit and death sound (`EVOICE`, `VOICE`): a wet squish for Crawlers and Burrowers, a gurgle for Spitters, a heavy thud for Brutes, a shriek for Shades, Frostwings and Cinder Shades. Bosses roar when they arrive (the Burrow Queen with a deep rumble) and when they die. Sounds are panned to where the monster is and get quieter when it is far off screen. Levels were measured offline against the old effects (`VVOL`).
+- **Credits screen** (main menu > Credits): created by, languages, how the art, music and sound are made, the open-source parts of the PC version (Electron, steamworks.js, MIT License) and thanks. The name under "Created by" is `CREDIT_BY`.
+
 ## What's new in v1.4.1
 
 - **Blood.** A hit sprays a few drops away from the shot (more on a crit), a kill splashes, and drops that land leave small stains on the ground; a monster that dies on the ground leaves a pool. Stains fade after about 15-20 s and disappear when the tile under them is dug. Shades and the Colossus bleed violet, ice monsters blue, fire monsters orange. Visual only (`bleed()`, `addStain()`, `drawStains()`); Settings > Blood turns it off, and Low graphics halves it.
@@ -222,7 +229,7 @@ No gameplay numbers changed.
 
 ## Tests
 
-Run `python tests/run_all.py` (smoke, tutorial, cozy, gamepad, flowfield, i18n, save, touch, demo, content, extras, combat, padui). Add `--soak` for 13 nights in both modes. `tests/extras.py` covers the v1.3 features and the save audit, `tests/combat.py` the combat audit and the blood effect and `tests/padui.py` the gamepad menus and controller prompts.
+Run `python tests/run_all.py` (smoke, tutorial, cozy, gamepad, flowfield, i18n, save, touch, demo, content, extras, combat, padui). Add `--soak` for 13 nights in both modes. `tests/extras.py` covers the v1.3 features and the save audit, `tests/combat.py` the combat audit, blood, the death animation, hit-stop and the monster sounds and `tests/padui.py` the gamepad menus and controller prompts.
 
 After `npm install`, `run_all.py` also runs `tests/electron_app.js` (or run `npm run test:electron`). It starts the real Electron app three times with a throwaway save folder and checks: the game loads, saves survive a restart and a "fresh machine" restore from `saves/deephold.json`, and the Settings fullscreen toggle. To check a packaged build, run `node tests/electron_app.js --exe dist/linux-unpacked/deephold` (`__DH` must be hidden) or add `--dh-debug`.
 

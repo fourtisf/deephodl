@@ -468,6 +468,22 @@ body.touch .wave,body.touch .hint{font-size:11.5px}body.touch .sub{font-size:12.
 body.touch #savedTag{left:calc(20px + env(safe-area-inset-left,0px));top:auto;bottom:calc(104px + env(safe-area-inset-bottom,0px));transform:translateY(8px)}
 body.touch #savedTag.show{transform:none}
 @media (max-width:700px){body.touch #hotbar{gap:3px}}
+.credsheet{max-width:760px}
+.crlogo{display:flex;flex-direction:column;align-items:center;gap:6px;margin:12px 0 18px}
+.crlogo img{width:52px;height:52px;filter:drop-shadow(0 0 14px rgba(62,240,195,.55))}
+.crlogo b{font-size:30px;font-weight:900;letter-spacing:.18em;padding-left:.18em;background:linear-gradient(100deg,#e9fffa 0%,#3ef0c3 35%,#8f7bff 75%,#c9b8ff 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.crlogo span{font-size:11px;letter-spacing:.14em;color:var(--muted);text-transform:uppercase}
+.crgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.crc{background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.07);border-radius:14px;padding:14px 16px}
+.crc.wide{grid-column:1/-1}
+.crc small{display:block;font-size:10.5px;letter-spacing:.12em;color:var(--muted);text-transform:uppercase;margin-bottom:6px}
+.crc b{display:block;font-size:17px;font-weight:800;color:#eef1ff;overflow-wrap:anywhere}
+.crc p{margin:4px 0 0;font-size:13px;line-height:1.5;color:#c8cde8}
+.crend{text-align:center;margin:18px 0 2px;font-size:16px;font-weight:800;color:#3ef0c3;text-shadow:0 0 18px rgba(62,240,195,.35)}
+.fresh .crgrid>.crc{animation:cardIn .36s cubic-bezier(.2,.8,.2,1) backwards}
+.fresh .crgrid>.crc:nth-child(2){animation-delay:.05s}.fresh .crgrid>.crc:nth-child(3){animation-delay:.1s}.fresh .crgrid>.crc:nth-child(4){animation-delay:.15s}.fresh .crgrid>.crc:nth-child(5){animation-delay:.2s}
+:lang(zh) :is(.crc small,.crlogo span){font-size:12.5px;letter-spacing:.05em}
+@media (max-width:620px){.crgrid{grid-template-columns:1fr}.crlogo b{font-size:24px}}
 @media (max-width:1240px){.keys{display:none}}
 @media (max-width:520px){.hero h1{font-size:60px}.pgrid,.ctrl{grid-template-columns:1fr}}
 </style>
@@ -535,7 +551,7 @@ body.touch #savedTag.show{transform:none}
     <h1>BURROWLIGHT</h1>
     <div class="tagline" data-i18n="m_tagline"></div>
     <div class="btns"><button class="btn primary hidden" id="contBtn"></button><button class="btn primary" id="startBtn"></button><button class="btn" id="labBtn"></button></div>
-    <div class="btns sub"><button class="btn sm" id="setBtn" data-i18n="m_set"></button><button class="btn sm" id="howBtn" data-i18n="m_how"></button><button class="btn sm" id="tutBtn" data-i18n="m_tut"></button><button class="btn sm" id="recBtn" data-i18n="m_rec"></button><button class="btn sm hidden" id="mQuitBtn" data-i18n="x_quit"></button></div>
+    <div class="btns sub"><button class="btn sm" id="setBtn" data-i18n="m_set"></button><button class="btn sm" id="howBtn" data-i18n="m_how"></button><button class="btn sm" id="tutBtn" data-i18n="m_tut"></button><button class="btn sm" id="recBtn" data-i18n="m_rec"></button><button class="btn sm" id="credBtn" data-i18n="m_cred"></button><button class="btn sm hidden" id="mQuitBtn" data-i18n="x_quit"></button></div>
     <div class="runline" id="runLine"></div>
     <div class="btns sub links"><button class="btn sm link hidden" id="lnkSteam" data-i18n="lk_steam"></button><button class="btn sm link hidden" id="lnkDiscord" data-i18n="lk_discord"></button></div>
     <div class="how hidden" id="how" style="display:none"><div data-i18n="m_how1"></div><div data-i18n="m_how2"></div><div data-i18n="m_how3"></div></div>
@@ -644,6 +660,12 @@ body.touch #savedTag.show{transform:none}
     <div class="recgrid" id="recGrid"></div>
   </div>
 </div>
+<div id="cred" class="modal hidden">
+  <div class="sheet credsheet">
+    <header><div><h2 data-i18n="m_cred"></h2><p data-i18n="cr_sub"></p></div><button class="x" id="credClose" data-i18n="x_close"></button></header>
+    <div id="credBody"></div>
+  </div>
+</div>
 <div id="photoTip"></div>
 
 <div id="settings" class="modal hidden">
@@ -735,7 +757,7 @@ body.touch #savedTag.show{transform:none}
 
 <script>
 (()=>{'use strict';
-const VER='1.4.1';
+const VER='1.4.2';
 // Demo: the game stops after DEMO_NIGHTS nights and shows a thank-you screen. Turned on by `deploy/web.sh --demo` (which sets
 // DEMO_BUILD to true in the published copy), by ?demo in the URL, or by the desktop app's --demo launch option.
 const DEMO_BUILD=false;
@@ -886,7 +908,7 @@ const L={en:{
  m_tag:'DIG · BUILD · DEFEND',m_tagline:'Dig by day. Defend by night. Survive 10 nights to win.',m_how:'How to play',m_tut:'Tutorial',m_start:'Play',m_new:'New Game',m_cont:'Continue · Day {n}',
  m_how1:'<h4>BY DAY</h4>Dig for <b style="color:var(--copper)">Copper</b>, <b style="color:var(--iron)">Iron</b> and <b style="color:var(--crystal)">Crystal</b>. The deeper you go, the more you find. Use your jetpack to fly back up.',
  m_how2:'<h4>AT THE SHOP</h4>Build turrets, buy weapons and upgrades. Every morning you pick 1 of 3 perks.',
- m_how3:'<h4>BY NIGHT</h4>Monsters attack the Core from both sides. Fight together with your turrets. Bosses come on nights 5 and 10.',m_foot:'v1.4.1 · Keyboard &amp; mouse or gamepad · Press {K_enter} to play',
+ m_how3:'<h4>BY NIGHT</h4>Monsters attack the Core from both sides. Fight together with your turrets. Bosses come on nights 5 and 10.',m_foot:'v1.4.2 · Keyboard &amp; mouse or gamepad · Press {K_enter} to play',
  m_best:'BEST · {n} NIGHTS SURVIVED',m_won:' · GAME COMPLETED',h_core:'CORE',h_you:'YOU',h_map:'MAP',h_down:'BACK IN {s}s',h_boost:'FLYING',h_rech:'refilling',h_hold:'hold jump',h_surface:'SURFACE',h_depth:'DEPTH {n}m',
  ph_paused:'Timer paused during the tutorial',ph_until:'Night starts in {s}s',ph_tonight:'TONIGHT · ',ph_n:'Press {K_night} to start the night now (+{n} Copper)',ph_endless:' · ENDLESS',ph_final:' · FINAL',ph_left:'{n} monsters left',
  ph_hold:'Protect the Core!',b_day1a:'Follow the steps at the bottom of the screen',b_day1b:'Dig. Build turrets. Get ready for the night.',b_night:'{n} monsters are coming from both sides',
@@ -977,12 +999,13 @@ const L={en:{
  t_bombhint:'Bomb: click the rock you want to blow up. The circle shows the blast.',
  tb_def:'Defenses',tb_arm:'Weapons',
  key_enter:'Enter',key_tap:'TAP',pad_hold:'HOLD {k}',
- g_blood:'Blood'
+ g_blood:'Blood',
+ m_cred:'Credits',cr_sub:'How Burrowlight was made.',cr_ver:'Version {n}',cr_by:'Created by',cr_lang:'Languages',cr_made:'Art, music and sound',cr_made_v:'Every picture, song and sound effect is made by the game\'s own code. No outside assets.',cr_tech:'Built with',cr_tech_v:'PC version. Both are open source (MIT License).',cr_thanks:'Special thanks',cr_thanks_v:'Everyone who plays, tests and shares feedback.',cr_end:'Thanks for playing!'
 },id:{
  m_tag:'GALI · BANGUN · BERTAHAN',m_tagline:'Gali di siang hari. Bertahan di malam hari. Lewati 10 malam untuk menang.',m_how:'Cara bermain',m_tut:'Tutorial',m_start:'Mulai Main',m_new:'Main Baru',m_cont:'Lanjutkan · Hari {n}',
  m_how1:'<h4>SIANG HARI</h4>Gali <b style="color:var(--copper)">Tembaga</b>, <b style="color:var(--iron)">Besi</b> dan <b style="color:var(--crystal)">Kristal</b>. Makin dalam, makin banyak. Pakai jetpack untuk terbang naik lagi.',
  m_how2:'<h4>DI TOKO</h4>Bangun turret, beli senjata dan upgrade. Setiap pagi, pilih 1 dari 3 bonus.',
- m_how3:'<h4>MALAM HARI</h4>Monster menyerang Core dari kiri dan kanan. Bertarunglah bersama turretmu. Bos muncul di malam 5 dan malam 10.',m_foot:'v1.4.1 · Keyboard &amp; mouse atau gamepad · Tekan {K_enter} untuk main',
+ m_how3:'<h4>MALAM HARI</h4>Monster menyerang Core dari kiri dan kanan. Bertarunglah bersama turretmu. Bos muncul di malam 5 dan malam 10.',m_foot:'v1.4.2 · Keyboard &amp; mouse atau gamepad · Tekan {K_enter} untuk main',
  m_best:'REKOR · BERTAHAN {n} MALAM',m_won:' · TAMAT',h_core:'CORE',h_you:'KAMU',h_map:'PETA',h_down:'BANGKIT {s}d',h_boost:'TERBANG',h_rech:'mengisi',h_hold:'tahan lompat',h_surface:'PERMUKAAN',h_depth:'KEDALAMAN {n}m',
  ph_paused:'Waktu berhenti selama tutorial',ph_until:'Malam tiba {s} detik lagi',ph_tonight:'MALAM INI · ',ph_n:'Tekan {K_night} untuk mulai malam sekarang (+{n} Tembaga)',ph_endless:' · TANPA AKHIR',ph_final:' · TERAKHIR',
  ph_left:'{n} monster tersisa',ph_hold:'Lindungi Core!',b_day1a:'Ikuti langkah-langkah di bagian bawah layar',b_day1b:'Gali. Bangun turret. Bersiap untuk malam.',b_night:'{n} monster datang dari kiri dan kanan',
@@ -1081,12 +1104,13 @@ const L={en:{
  t_bombhint:'Bom: klik batu yang ingin diledakkan. Lingkaran menunjukkan area ledakan.',
  tb_def:'Pertahanan',tb_arm:'Senjata',
  key_enter:'Enter',key_tap:'KETUK',pad_hold:'TAHAN {k}',
- g_blood:'Darah'
+ g_blood:'Darah',
+ m_cred:'Kredit',cr_sub:'Bagaimana Burrowlight dibuat.',cr_ver:'Versi {n}',cr_by:'Dibuat oleh',cr_lang:'Bahasa',cr_made:'Gambar, musik dan suara',cr_made_v:'Semua gambar, lagu dan efek suara dibuat oleh kode game itu sendiri. Tanpa aset dari luar.',cr_tech:'Dibuat dengan',cr_tech_v:'Versi PC. Keduanya open source (lisensi MIT).',cr_thanks:'Terima kasih khusus',cr_thanks_v:'Semua yang bermain, mencoba dan memberi masukan.',cr_end:'Terima kasih sudah bermain!'
 },es:{
  m_tag:'CAVA · CONSTRUYE · DEFIENDE',m_tagline:'Cava de día. Defiende de noche. Sobrevive 10 noches para ganar.',m_how:'Cómo jugar',m_tut:'Tutorial',m_start:'Jugar',m_new:'Nueva partida',m_cont:'Continuar · Día {n}',
  m_how1:'<h4>DE DÍA</h4>Cava para conseguir <b style="color:var(--copper)">Cobre</b>, <b style="color:var(--iron)">Hierro</b> y <b style="color:var(--crystal)">Cristal</b>. Cuanto más profundo, más encuentras. Usa tu jetpack para volver a subir.',
  m_how2:'<h4>EN LA TIENDA</h4>Construye torretas, compra armas y mejoras. Cada mañana eliges 1 de 3 ventajas.',
- m_how3:'<h4>DE NOCHE</h4>Los monstruos atacan el Núcleo por ambos lados. Lucha junto a tus torretas. Los jefes llegan en las noches 5 y 10.',m_foot:'v1.4.1 · Teclado y ratón o mando · Pulsa {K_enter} para jugar',
+ m_how3:'<h4>DE NOCHE</h4>Los monstruos atacan el Núcleo por ambos lados. Lucha junto a tus torretas. Los jefes llegan en las noches 5 y 10.',m_foot:'v1.4.2 · Teclado y ratón o mando · Pulsa {K_enter} para jugar',
  m_best:'RÉCORD · {n} NOCHES SOBREVIVIDAS',m_won:' · JUEGO COMPLETADO',h_core:'NÚCLEO',h_you:'TÚ',h_map:'MAPA',h_down:'VUELVES EN {s}s',h_boost:'VOLANDO',h_rech:'recargando',h_hold:'mantén salto',h_surface:'SUPERFICIE',
  h_depth:'PROFUNDIDAD {n}m',ph_paused:'Tiempo en pausa durante el tutorial',ph_until:'La noche empieza en {s}s',ph_tonight:'ESTA NOCHE · ',ph_n:'Pulsa {K_night} para empezar la noche ya (+{n} Cobre)',ph_endless:' · SIN FIN',
  ph_final:' · FINAL',ph_left:'Quedan {n} monstruos',ph_hold:'¡Protege el Núcleo!',b_day1a:'Sigue los pasos en la parte inferior de la pantalla',b_day1b:'Cava. Construye torretas. Prepárate para la noche.',
@@ -1196,11 +1220,12 @@ const L={en:{
  t_bombhint:'Bomba: haz clic en la roca que quieras volar. El círculo muestra la explosión.',
  tb_def:'Defensas',tb_arm:'Armas',
  key_enter:'Enter',key_tap:'TOQUE',pad_hold:'MANTÉN {k}',
- g_blood:'Sangre'
+ g_blood:'Sangre',
+ m_cred:'Créditos',cr_sub:'Cómo se hizo Burrowlight.',cr_ver:'Versión {n}',cr_by:'Creado por',cr_lang:'Idiomas',cr_made:'Arte, música y sonido',cr_made_v:'Cada imagen, canción y efecto de sonido lo crea el propio código del juego. Sin recursos externos.',cr_tech:'Hecho con',cr_tech_v:'Versión de PC. Ambos son de código abierto (licencia MIT).',cr_thanks:'Agradecimientos',cr_thanks_v:'A todos los que juegan, prueban y comparten su opinión.',cr_end:'¡Gracias por jugar!'
 },zh:{
  m_tag:'挖掘 · 建造 · 防守',m_tagline:'白天挖矿，夜晚防守。撑过 10 个夜晚即可获胜。',m_how:'玩法说明',m_tut:'新手教程',m_start:'开始游戏',m_new:'新游戏',m_cont:'继续 · 第 {n} 天',
  m_how1:'<h4>白天</h4>挖掘<b style="color:var(--copper)">铜</b>、<b style="color:var(--iron)">铁</b>和<b style="color:var(--crystal)">水晶</b>。挖得越深，收获越多。用喷气背包飞回地面。',m_how2:'<h4>商店</h4>建造炮塔，购买武器和升级。每天早上可以从 3 个增益中选 1 个。',
- m_how3:'<h4>夜晚</h4>怪物会从两边进攻核心。和你的炮塔一起战斗。第 5 夜和第 10 夜会出现首领。',m_foot:'v1.4.1 · 键盘鼠标或手柄 · 按{K_enter}开始',m_best:'最佳纪录 · 撑过 {n} 个夜晚',m_won:' · 已通关',h_core:'核心',h_you:'玩家',h_map:'地图',h_down:'{s}秒后复活',h_boost:'飞行中',h_rech:'充能中',h_hold:'按住跳跃',
+ m_how3:'<h4>夜晚</h4>怪物会从两边进攻核心。和你的炮塔一起战斗。第 5 夜和第 10 夜会出现首领。',m_foot:'v1.4.2 · 键盘鼠标或手柄 · 按{K_enter}开始',m_best:'最佳纪录 · 撑过 {n} 个夜晚',m_won:' · 已通关',h_core:'核心',h_you:'玩家',h_map:'地图',h_down:'{s}秒后复活',h_boost:'飞行中',h_rech:'充能中',h_hold:'按住跳跃',
  h_surface:'地面',h_depth:'深度 {n}米',ph_paused:'教程期间计时暂停',ph_until:'{s}秒后入夜',ph_tonight:'今晚 · ',ph_n:'按 {K_night} 立即开始夜晚（+{n} 铜）',ph_endless:' · 无尽',ph_final:' · 最终夜',ph_left:'还剩 {n} 只怪物',ph_hold:'保护核心！',b_day1a:'按照屏幕下方的步骤操作',
  b_day1b:'挖矿，建造炮塔，为夜晚做好准备。',b_night:'{n} 只怪物正从两边袭来',b_dawn:'获得 {p} · +{r} 铜 · 炮塔已修复',b_cont:'游戏已读取 · 为夜晚做好准备',t_night_r:'10秒后入夜 · 按 {K_recall} 返回核心',t_night:'10秒后入夜 · 做好准备',t_noblocks:'方块用完了 · 挖泥土或石头可以获得更多',t_down:'你被击倒了 · 5秒后在核心复活',
  t_core:'核心正遭受攻击！按 {K_recall} 返回',t_cell:'请放在坚实地面上的空位',t_skip:'已跳过教程',t_buried:'太远或被挡住了——先挖掉你身边的泥土。',q_step:'步骤 {n} / {t}',q_skip:'跳过教程',q_tip:'提示',q_hide:'隐藏',nice:'不错！',t_nofull:'这里无法全屏。请按 F11。',t_burrow:'掘地虫正在挖向核心！它们会沿着你的隧道快速奔跑。',
@@ -1262,7 +1287,8 @@ const L={en:{
  t_bombhint:'炸弹：点击想要炸开的岩石，圆圈显示爆炸范围。',
  tb_def:'防御',tb_arm:'武器',
  key_enter:'回车键',key_tap:'触屏',pad_hold:'按住 {k}',
- g_blood:'血液效果'
+ g_blood:'血液效果',
+ m_cred:'制作人员',cr_sub:'Burrowlight 是怎样做出来的。',cr_ver:'版本 {n}',cr_by:'制作',cr_lang:'语言',cr_made:'美术、音乐和音效',cr_made_v:'所有图像、音乐和音效都由游戏自己的代码生成，没有使用外部素材。',cr_tech:'使用技术',cr_tech_v:'电脑版。两者均为开源软件（MIT 许可证）。',cr_thanks:'特别感谢',cr_thanks_v:'每一位游玩、测试并提出意见的玩家。',cr_end:'感谢游玩！'
 }};
 // Languages: [code, own name, short label, html lang]. To add one: add a row here and a table with the same keys in L.
 const LANGS=[['en','English','EN','en'],['id','Bahasa Indonesia','ID','id'],['es','Español','ES','es'],['zh','简体中文','中文','zh-CN']];
@@ -1442,7 +1468,7 @@ function ambTick(dt){if(!AC||!SG)return;if(!S||mode!=='play'){if(AMB.rainG)AMB.r
  AMB.drip-=dt;if(AMB.drip<=0){AMB.drip=1.4+Math.random()*3.2;if(dp>8){const f=900+Math.random()*500;chirp(f,f*.6,now,.07,.03);chirp(f,f*.6,now+.19,.07,.012)}}
  if(!AMB.rain&&NB){const src=AC.createBufferSource();src.buffer=NB;src.loop=true;const f=AC.createBiquadFilter();f.type='lowpass';f.frequency.value=1400;const g=AC.createGain();g.gain.value=0;src.connect(f);f.connect(g);g.connect(SG);src.start();AMB.rain=src;AMB.rainG=g}
  if(AMB.rainG)AMB.rainG.gain.setTargetAtTime(rain?.07:0,now,.8)}
-function wantTrack(){if(!S||mode==='menu'||mode==='lab'||mode==='over'||mode==='win'||mode==='modes'||mode==='demo'||mode==='rec'||(mode==='settings'&&setBack==='menu')||(mode==='ask'&&(askBack==='menu'||askBack==='modes'))||(mode==='intro'&&introHelp==='menu'))return 'menu';return S.cozy?(S.phase==='night'?'cozyNight':'cozyDay'):(S.phase==='night'?'night':'day')}
+function wantTrack(){if(!S||mode==='menu'||mode==='lab'||mode==='over'||mode==='win'||mode==='modes'||mode==='demo'||mode==='rec'||mode==='cred'||(mode==='settings'&&setBack==='menu')||(mode==='ask'&&(askBack==='menu'||askBack==='modes'))||(mode==='intro'&&introHelp==='menu'))return 'menu';return S.cozy?(S.phase==='night'?'cozyNight':'cozyDay'):(S.phase==='night'?'night':'day')}
 function musicTick(){if(!AC||!MUS||!NB)return;const now=AC.currentTime,vol=SET.snd?SET.mus*(mode==='paused'||mode==='settings'?.35:1):0;MUS.gain.setTargetAtTime(vol,now,.4);if(vol<=.001)return;
  let cut=9000;if(S&&mode==='play'&&S.phase==='day'){const dp=(P.y+P.h)/TS-SURF;cut=dp>8?Math.max(900,9000-(dp-8)*160):9000}MUSF.frequency.setTargetAtTime(cut,now,.6);
  MUSIC.boss=mode==='play'&&enemies.some(e=>e.boss);const want=wantTrack();if(want!==MUSIC.track&&(MUSIC.step%16===0||!MUSIC.track)){MUSIC.track=want;MUSIC.step=0}
@@ -1454,6 +1480,44 @@ function sfxPlay(n){
  const p=SFX[n];if(!p)return;const now=AC.currentTime;if(lastS[n]&&now-lastS[n]<p[5])return;lastS[n]=now;
  const o=AC.createOscillator(),g=AC.createGain();o.type=p[0];o.frequency.setValueAtTime(p[1],now);o.frequency.exponentialRampToValueAtTime(Math.max(20,p[2]),now+p[3]);
  g.gain.setValueAtTime(p[4],now);g.gain.exponentialRampToValueAtTime(.0001,now+p[3]);o.connect(g);g.connect(SG);o.start(now);o.stop(now+p[3]+.03)}
+
+/* ----- monster voices ----- */
+// Monster sounds, built like SFX from oscillators and filtered noise. Each recipe takes (audio context, start time, destination, noise buffer, pitch)
+// so the tests can render it offline. vsfx() pans the sound to where the monster is on screen (equal power: x1.414 keeps the centre as loud as SFX)
+// and makes it quieter when the monster is far off screen.
+const EVOICE={crawler:'squish',burrower:'squish',spitter:'gurgle',brute:'thud',flyer:'shriek',frostbat:'shriek',cinder:'shriek'};
+// VVOL levels each voice to the old SFX loudness (measured offline: hits about as loud as the old hit, deaths as the old die,
+// a boss roar a little above the night horn).
+const VVOL={hit:.55,hitB:.55,hitF:.35,squish:.7,gurgle:.6,thud:.35,shriek:.5,roar:.4,roarQ:.4,bossdie:.45};
+const VGAP={hit:.04,hitB:.06,hitF:.04,squish:.05,gurgle:.07,thud:.09,shriek:.06,roar:1.2,roarQ:1.2,bossdie:1};
+function vEnv(ac,t,dst,d,v,att){const g=ac.createGain();g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(v,t+(att||.006));g.gain.exponentialRampToValueAtTime(.0001,t+d);g.connect(dst);return g}
+function vNoise(ac,t,dst,nb,d,type,f0,f1,q,v,att){const s=ac.createBufferSource();s.buffer=nb;s.loop=true;const f=ac.createBiquadFilter();f.type=type;f.frequency.setValueAtTime(f0,t);f.frequency.exponentialRampToValueAtTime(f1,t+d);f.Q.value=q;
+ s.connect(f);f.connect(vEnv(ac,t,dst,d,v,att));s.start(t,Math.random()*.3);s.stop(t+d+.03)}
+function vTone(ac,t,dst,d,type,f0,f1,v,vib){const o=ac.createOscillator();o.type=type;o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(Math.max(20,f1),t+d);
+ if(vib){const l=ac.createOscillator(),lg=ac.createGain();l.frequency.value=vib[0];lg.gain.value=vib[1];l.connect(lg);lg.connect(o.frequency);l.start(t);l.stop(t+d+.03)}
+ o.connect(vEnv(ac,t,dst,d,v));o.start(t);o.stop(t+d+.03)}
+function vRoar(ac,t,dst,nb,d,fs,fall,v,cut){const lp=ac.createBiquadFilter();lp.type='lowpass';lp.Q.value=3;lp.frequency.setValueAtTime(220,t);lp.frequency.exponentialRampToValueAtTime(cut,t+.4);lp.frequency.exponentialRampToValueAtTime(200,t+d);
+ const g=ac.createGain();g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(v,t+.16);g.gain.setValueAtTime(v,t+d*.5);g.gain.exponentialRampToValueAtTime(.0001,t+d);lp.connect(g);g.connect(dst);
+ for(const [f,ty] of fs){const o=ac.createOscillator(),l=ac.createOscillator(),lg=ac.createGain();o.type=ty;o.frequency.setValueAtTime(f*1.25,t);o.frequency.exponentialRampToValueAtTime(f,t+.3);o.frequency.exponentialRampToValueAtTime(f*fall,t+d);
+  l.frequency.value=5.5;lg.gain.value=f*.045;l.connect(lg);lg.connect(o.frequency);o.connect(lp);o.start(t);o.stop(t+d+.05);l.start(t);l.stop(t+d+.05)}
+ const s=ac.createBufferSource();s.buffer=nb;s.loop=true;const bf=ac.createBiquadFilter();bf.type='bandpass';bf.frequency.value=fs[0][0]*6;bf.Q.value=1.3;const am=ac.createGain();am.gain.value=.5;
+ const l2=ac.createOscillator(),l2g=ac.createGain();l2.frequency.value=23;l2g.gain.value=.5;l2.connect(l2g);l2g.connect(am.gain);s.connect(bf);bf.connect(am);am.connect(vEnv(ac,t,dst,d,v*2.4,.2));s.start(t);s.stop(t+d+.05);l2.start(t);l2.stop(t+d+.05)}
+const VOICE={
+ hit:(ac,t,o,nb,r)=>{vTone(ac,t,o,.05,'sawtooth',340*r,150*r,.024);vNoise(ac,t,o,nb,.04,'bandpass',2400*r,800,1.2,.11)},
+ hitB:(ac,t,o,nb,r)=>{vTone(ac,t,o,.07,'sawtooth',190*r,80*r,.026);vNoise(ac,t,o,nb,.06,'lowpass',1100,220,1,.13)},
+ hitF:(ac,t,o,nb,r)=>{vTone(ac,t,o,.045,'triangle',620*r,260*r,.04);vNoise(ac,t,o,nb,.035,'highpass',3200,1600,1,.07)},
+ squish:(ac,t,o,nb,r)=>{vNoise(ac,t,o,nb,.17,'bandpass',1500*r,260,2.5,.30);vTone(ac,t,o,.14,'triangle',270*r,70,.06)},
+ gurgle:(ac,t,o,nb,r)=>{vNoise(ac,t,o,nb,.16,'bandpass',1800*r,320,2.5,.26);vTone(ac,t,o,.22,'sine',520*r,170,.06,[28,70])},
+ thud:(ac,t,o,nb,r)=>{vTone(ac,t,o,.32,'sine',125*r,40,.17);vNoise(ac,t,o,nb,.28,'lowpass',700,120,1,.26);vNoise(ac,t,o,nb,.12,'bandpass',950*r,300,2,.18)},
+ shriek:(ac,t,o,nb,r)=>{vTone(ac,t,o,.22,'triangle',1250*r,420*r,.06,[32,95]);vNoise(ac,t,o,nb,.09,'highpass',3400,1500,1,.08)},
+ roar:(ac,t,o,nb,r)=>vRoar(ac,t,o,nb,1.7,[[62*r,'sawtooth'],[93*r,'sawtooth'],[63.5*r,'square']],.8,.07,1300),
+ roarQ:(ac,t,o,nb,r)=>{vRoar(ac,t,o,nb,1.8,[[46*r,'sawtooth'],[69*r,'sawtooth'],[47*r,'square']],.75,.08,750);vNoise(ac,t,o,nb,1.6,'lowpass',260,90,1,.32,.25)},
+ bossdie:(ac,t,o,nb,r)=>{vRoar(ac,t,o,nb,1.9,[[72*r,'sawtooth'],[108*r,'sawtooth']],.38,.075,1100);vNoise(ac,t,o,nb,2.1,'lowpass',320,70,1,.36,.05);vTone(ac,t,o,.5,'sine',110,32,.18)}};
+function sfxPos(x){if(!S||x===undefined||!isFinite(x))return [1,0];const sx=x-cam.x-VW/2,d=Math.abs(sx)/(VW/2);return [d<1.15?1:Math.max(.3,1-(d-1.15)*.45),clamp(sx/(VW*.7),-.6,.6)]}
+function vsfx(n,x){if(!SET.snd||!VOICE[n]||!ensureAC()||!NB)return;const now=AC.currentTime,lk='v_'+n;if(lastS[lk]&&now-lastS[lk]<VGAP[n])return;lastS[lk]=now;
+ try{const [v,pn]=sfxPos(x),g=AC.createGain();g.gain.value=v*VVOL[n];if(AC.createStereoPanner){g.gain.value=v*VVOL[n]*1.414;const p=AC.createStereoPanner();p.pan.value=pn;g.connect(p);p.connect(SG)}else g.connect(SG);VOICE[n](AC,now+.005,g,NB,.92+Math.random()*.16)}catch(e){}}
+function eHitSfx(e){vsfx(e.boss||e.type==='brute'?'hitB':e.fly?'hitF':'hit',cxOf(e))}
+function eDieSfx(e){if(e.boss){vsfx('bossdie',cxOf(e));return}const v=EVOICE[e.type];if(v)vsfx(v,cxOf(e));else if(e.type!=='bomber')sfx('die')}
 
 /* ================= WORLD ================= */
 let tiles,dmg,vari,surf,torches,explored,lava,chests=[],finds=[];
@@ -1719,7 +1783,7 @@ function newRun(seed){NST={};
  P={x:(cx+3)*TS+3,y:SURF*TS-35,w:14,h:34,vx:0,vy:0,hp:100,maxHp:100,face:1,tool:0,aim:0,fireCd:0,useCd:0,dead:false,respawnT:0,
   onGround:false,coyote:0,jumpBuf:0,jumpHeld:false,inv:0,anim:0,recall:0,mining:false,hitX:0,fuel:1,airT:0,lastHurt:-9,hurtFx:0,jetting:false,swingT:0,mineAim:0};
  if(S.tut>=0)P.tool=1;
- enemies=[];turrets=[];bullets=[];shells=[];eshots=[];arcs=[];parts=[];texts=[];rings=[];flashes=[];drops=[];bombs=[];stains=[];
+ enemies=[];turrets=[];bullets=[];shells=[];eshots=[];arcs=[];parts=[];texts=[];rings=[];flashes=[];drops=[];bombs=[];stains=[];corpses=[];HSTOP=0;
  for(const k in NPCS)delete NPCS[k];PET=null;BFLY=[];FFLY=[];TQ.length=0;
  applyRunSetup();placeFreeBolt();FF=null;ffDirty=true;
  cam.x=P.x-VW/2;cam.y=P.y-VH/2;mbT=0;
@@ -1771,8 +1835,8 @@ function rekick(el,cls){el.classList.remove('gain','spend','flash');void el.offs
 function countUp(id,n){const el=$(id);n=+n;if(!isFinite(n)||n<=0){el.textContent=String(n||0);return}const t0=performance.now(),D=Math.min(1200,500+n*5);el.textContent='0';(function st(now){const p=Math.min(1,Math.max(0,(now-t0)/D)),e=1-Math.pow(1-p,3);el.textContent=String(Math.round(n*e));if(p<1)requestAnimationFrame(st)})(t0)}
 document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('.btn,.x,.tgl,.kb,.lang button,.mapchip,.qskip'))sfx('ui')},true);
 function seedLine(){$('seedTxt').innerHTML=F('x_seed',{c:'<b>'+seedCode(WS)+'</b>'});$('seedCopy').textContent=T('x_copy')}
-function setMode(m){const was=mode;mode=m;
- for(const [id,mm] of [['menu','menu'],['pause','paused'],['over','over'],['shop','shop'],['perk','perk'],['win','win'],['intro','intro'],['lab','lab'],['settings','settings'],['modes','modes'],['npc','npc'],['journal','journal'],['ask','ask'],['demo','demo'],['map','map'],['rec','rec'],['mast','mast']])$(id).classList.toggle('hidden',m!==mm);
+function setMode(m){const was=mode;mode=m;HSTOP=0;
+ for(const [id,mm] of [['menu','menu'],['pause','paused'],['over','over'],['shop','shop'],['perk','perk'],['win','win'],['intro','intro'],['lab','lab'],['settings','settings'],['modes','modes'],['npc','npc'],['journal','journal'],['ask','ask'],['demo','demo'],['map','map'],['rec','rec'],['cred','cred'],['mast','mast']])$(id).classList.toggle('hidden',m!==mm);
  $('hud').classList.toggle('hidden',!(m==='play'||m==='shop'||m==='paused'||m==='perk'||m==='intro'));
  if(m!=='play'){mouse.l=false;mouse.r=false;wTouch=null}
  if(m==='paused')seedLine();
@@ -2033,6 +2097,13 @@ function openRecords(){const st=META.st,dn=META.daily.k===dayKey()?META.daily.n:
   ['rc_mined',st.mined||0],['rc_depth',(st.depth||0)+' m'],['rc_chest',st.chest||0],['rc_shards',META.earned],['rc_daily',dn?dn:'—'],['rc_ach',ACH.filter(a=>META.ach[a.id]).length+' / '+ACH.length],['rc_finds',FINDS.filter(f=>META.finds[f.id]).length+' / '+FINDS.length],['rc_time',fmtTime(st.time)]];
  $('recGrid').innerHTML=R.map(r=>`<div class="rc ${r[2]?'hi':''}"><b>${r[1]}</b><span>${T(r[0])}</span></div>`).join('');setMode('rec');fresh('rec')}
 $('recBtn').onclick=openRecords;$('recClose').onclick=()=>setMode('menu');
+// Credits. CREDIT_BY is the name shown under "Created by" (ALFA chose the game name as the publisher name).
+const CREDIT_BY='Burrowlight';
+function openCredits(){const c=(l,v,p,w)=>`<div class="crc${w?' wide':''}"><small>${T(l)}</small>${v?`<b>${v}</b>`:''}${p?`<p>${p}</p>`:''}</div>`;
+ $('credBody').innerHTML=`<div class="crlogo"><img class="pix" src="${ICON.shard}" alt=""><b>BURROWLIGHT</b><span>${F('cr_ver',{n:VER})}</span></div><div class="crgrid">`+
+  c('cr_by',CREDIT_BY)+c('cr_lang',LANGS.map(l=>l[1]).join('\u00a0· '))+c('cr_made','',T('cr_made_v'))+c('cr_tech','Electron · steamworks.js',T('cr_tech_v'))+c('cr_thanks','',T('cr_thanks_v'),1)+
+  `</div><div class="crend">${T('cr_end')}</div>`;setMode('cred');fresh('cred');const sh=document.querySelector('#cred .sheet');if(sh)sh.scrollTop=0}
+$('credBtn').onclick=openCredits;$('credClose').onclick=()=>setMode('menu');
 
 /* ----- settings ----- */
 let setBack='menu',rebind=null;
@@ -2058,7 +2129,7 @@ $('repBtn').onclick=()=>{const b=$('repBtn'),n=errLog().length;if(n)copyText(err
 $('setClose').onclick=closeSettings;$('setBtn').onclick=openSettings;$('pSetBtn').onclick=openSettings;
 /* ----- gamepad ----- */
 const PAD={on:false,prev:[],ax:0,jump:false,id:'',rt:false,lt:false,held:false,sx:false,sy:false};
-const MODAL_OF={mast:'mast',map:'map',rec:'rec',ask:'ask',demo:'demo',menu:'menu',paused:'pause',over:'over',shop:'shop',perk:'perk',win:'win',intro:'intro',lab:'lab',settings:'settings',modes:'modes',npc:'npc',journal:'journal'};
+const MODAL_OF={mast:'mast',map:'map',rec:'rec',cred:'cred',ask:'ask',demo:'demo',menu:'menu',paused:'pause',over:'over',shop:'shop',perk:'perk',win:'win',intro:'intro',lab:'lab',settings:'settings',modes:'modes',npc:'npc',journal:'journal'};
 function padItems(){const el=$(MODAL_OF[mode]);if(!el)return[];return[...el.querySelectorAll('button:not([disabled]),input[type=range],input[type=text]')].filter(x=>x.offsetParent!==null&&!x.classList.contains('hidden'))}
 // The focused button is remembered by a stable key (PAD.key) so a list that re-renders after a purchase keeps the same button focused.
 const PADK=['data-buy','data-lab','data-sv','data-stab','data-perk','data-m','data-kb','data-lang','data-tool','id'];
@@ -2409,7 +2480,7 @@ function onPress(k){
  if(mode==='journal'){if(k==='escape'||k===KB.journal)setMode(jBack);return}
  if(mode==='map'){if(k==='escape'||k===KB.map)setMode(mapBack);return}
  if(mode==='photo'){if(k==='escape'||k===KB.photo||k==='enter')closePhoto();return}
- if(mode==='rec'){if(k==='escape')setMode('menu');return}
+ if(mode==='rec'||mode==='cred'){if(k==='escape')setMode('menu');return}
  if(mode==='mast'){if(k==='escape'){mastOf=null;setMode('play')}else if(k==='1')pickMast('a');else if(k==='2')pickMast('b');return}
  if(mode==='menu'){if(k==='enter'){if(readSave())cont();else openModes()}return}
  if(mode==='over'){if(k==='enter')start();else if(k==='escape')toMenu();return}
@@ -2459,6 +2530,34 @@ function drawStains(cx,cy){if(!stains.length)return;
   ctx.fillRect(x0+2+o2,y-2,w-6-o2,2);ctx.fillRect(x0-4-o1,y,2,2);ctx.fillRect(x0+w+2+o2,y,2,2);if(sd%2)ctx.fillRect(x0+w/2+o1,y+2,2,6);
   ctx.fillStyle=s.c[0];ctx.fillRect(x0+4+o2,y-2,Math.max(2,Math.round(w/6)*2),2);ctx.fillRect(x0+w-6-o1,y,2,2)}
  ctx.globalAlpha=1}
+// Death animation (visual only, not in enemies[]): the sprite flashes white, is knocked away from the hit, tips over, lands and fades.
+// Bosses shake and flash in place instead; a Burrower that dies inside rock fades where it is. Bombers explode, so they have none.
+let corpses=[];
+function addCorpse(e){if(e.type==='bomber')return;const q=e.type==='queen',u=!!e.under,d=EDRAW[e.type],cx=cxOf(e),cy=cyOf(e);
+ const dir=Math.sign(e.kb||0)||(Math.random()<.5?-1:1),still=!!e.boss||(u&&!!e.inRock);
+ corpses.push({k:u?(q?'queen':'burrower'):e.type,sw:u?(q?40:22):d[0],sh:u?(q?40:22):d[1],ox:u?0:e.x+d[2]+d[0]/2-cx,oy:u?0:e.y+d[3]+d[1]/2-cy,x:cx,y:cy,hw:e.w/2,hh:e.h/2,
+  fx:e.dir<0?-1:1,vx:still?0:dir*(60+Math.random()*60),vy:still?0:e.fly?-30:-140-Math.random()*70,rot:0,vr:still?0:dir*(e.fly?9:4+Math.random()*3),tilt:dir*1.45,
+  g:still?0:900,t:0,max:e.boss?1.5:.85,boss:!!e.boss,ground:false,col:e.dark,alpha:u&&e.inRock?.55:1});
+ const cap=LOWG?16:40;if(corpses.length>cap)corpses.shift()}
+function updateCorpses(dt){if(!corpses.length)return;
+ for(const c of corpses){c.t+=dt;
+  if(c.g){c.vy=Math.min(c.vy+c.g*dt,700);let nx=c.x+c.vx*dt,ny=c.y+c.vy*dt;const r=Math.abs(Math.cos(c.rot))*c.hh+Math.abs(Math.sin(c.rot))*c.hw;
+   if(c.vx&&solid(Math.floor((nx+Math.sign(c.vx)*c.hw*.6)/TS),Math.floor(c.y/TS))){c.vx*=-.3;nx=c.x}
+   if(c.vy>0&&solid(Math.floor(nx/TS),Math.floor((ny+r)/TS))){ny=Math.floor((ny+r)/TS)*TS-r;if(c.vy>160)c.vy*=-.28;else c.vy=0;c.vx*=.55;
+    if(!c.ground){c.ground=true;c.rot=((c.rot%6.283)+9.425)%6.283-3.1416;c.tilt=c.rot>=0?1.45:-1.45}}
+   else if(c.vy<0&&solid(Math.floor(nx/TS),Math.floor((ny-r)/TS)))c.vy=0;
+   c.x=nx;c.y=ny}
+  if(c.ground)c.rot+=(c.tilt-c.rot)*Math.min(1,dt*14);else c.rot+=c.vr*dt;
+  if(c.t>=c.max)burst(c.x,c.y,c.col,c.boss?20:5,c.boss?150:70)}
+ corpses=corpses.filter(c=>c.t<c.max)}
+function drawCorpses(){for(const c of corpses){const q=c.t/c.max,a=(q<.6?1:1-(q-.6)/.4)*c.alpha;if(a<=0)continue;
+ const wh=c.t<.07||(c.boss&&q<.75&&((c.t*9)|0)%2===0),spr=(wh?ESPW:ESPR)[c.k][0],sc=q<.6?1:1-(q-.6)*.5,jx=c.boss?Math.sin(c.t*70)*2.2*(1-q):0;
+ ctx.save();ctx.globalAlpha=a;ctx.translate(Math.round(c.x+jx),Math.round(c.y));ctx.rotate(c.rot);ctx.scale(c.fx*sc,sc);ctx.drawImage(spr,c.ox*c.fx-c.sw/2,c.oy-c.sh/2,c.sw,c.sh);ctx.restore()}
+ ctx.globalAlpha=1}
+// Hit-stop: the game pauses for a few hundredths of a second on a heavy hit (crit, elite or boss kill, the player hurt).
+// It runs in frame(), not update(), so the tests' tick() and the soaks are not affected. Small stops are at most one per 0.25 s.
+let HSTOP=0,hsT=0;
+function hitStop(t){if(!S||mode!=='play')return;const now=performance.now();if(t<.1&&now-hsT<250)return;hsT=now;HSTOP=Math.max(HSTOP,t)}
 function ftext(x,y,txt,col,sz){texts.push({x,y,txt,col,sz:sz||12,life:1,max:1});if(texts.length>80)texts.shift()}
 function shake(v){if(SET.shake)S.shake=Math.max(S.shake,v)}
 
@@ -2572,7 +2671,7 @@ function bombBoom(b){const R=2.3*TS,tx0=Math.floor(b.x/TS),ty0=Math.floor(b.y/TS
  for(let ty=ty0-3;ty<=ty0+3;ty++)for(let tx=tx0-3;tx<=tx0+3;tx++){if(tx<0||tx>=W||ty<0||ty>=H)continue;const t=tiles[ty*W+tx];if(!t||t===BRICK)continue;if(Math.hypot(tx*TS+10-b.x,ty*TS+10-b.y)<=R&&damageTile(tx,ty,tileHP(t),true))n++}
  explode(b.x,b.y,R,60,true);if(n&&!S.peace){stAdd('bombT',n);if(stV('bombT')>=150)achv('bomb')}}
 function drawBombs(){for(const b of bombs){ctx.drawImage(TSPR.bomb,Math.round(b.x-7),Math.round(b.y-8),14,14);const bl=Math.sin(b.t*(b.t<.6?44:16))>0;glows.push([b.x+3,b.y-7,bl?10:5,'255,176,103',bl?.9:.4]);lights.push({x:b.x,y:b.y,r:2.2*TS,i:.7})}}
-function hurtPlayer(d,kd){if(P.inv>0||P.dead)return;P.hp-=d*(1-(S.mods.armor||0));if(S.phase==='night')S.nHurt=(S.nHurt||0)+d*(1-(S.mods.armor||0));P.inv=.6;P.vx=kd*240;P.vy=-220;P.lastHurt=S.time;P.hurtFx=1;shake(4);P.recall=0;sfx('hurt');
+function hurtPlayer(d,kd){if(P.inv>0||P.dead)return;P.hp-=d*(1-(S.mods.armor||0));if(S.phase==='night')S.nHurt=(S.nHurt||0)+d*(1-(S.mods.armor||0));P.inv=.6;P.vx=kd*240;P.vy=-220;P.lastHurt=S.time;P.hurtFx=1;shake(4);P.recall=0;sfx('hurt');hitStop(.05);
  burst(P.x+7,P.y+17,'#ff5d73',8,120);if(P.hp<=0){P.hp=0;P.dead=true;P.respawnT=5;if(S.phase==='night')S.nDown=(S.nDown||0)+1;burst(P.x+7,P.y+17,'#8f7bff',26,180);toast(T('t_down'))}}
 
 /* ================= ENEMIES ================= */
@@ -2581,17 +2680,17 @@ function spawnAt(type,cx,by,opts){const d=EDEF[type],sc=1+.16*(S.day-1),hp=d.hp*
  enemies.push(e);return e}
 function spawnEdge(type,side,elite){if(elite&&!S.eliteWarn){S.eliteWarn=true;toast(T('t_elite'))}if(EDEF[type].under)return spawnUnder(type,side,elite);const d=EDEF[type],ccol=Math.floor(cxOf(core)/TS),tx=clamp(ccol+side*(44+Math.floor(Math.random()*9)),4,W-5),cx=tx*TS+TS/2;
  const by=d.fly?(topSolid(tx)-8-Math.random()*6)*TS:groundTop(cx,d.w)*TS-.5;const e=spawnAt(type,cx,by,elite?ELITE_OPT:undefined);
- if(d.boss){banner(eName(type).toUpperCase(),T(d.final?'b_final_s':'b_boss_s'),'red');shake(10)}return e}
+ if(d.boss){banner(eName(type).toUpperCase(),T(d.final?'b_final_s':'b_boss_s'),'red');shake(10);vsfx('roar',cx)}return e}
 function hurtEnemy(e,amt,kx,crit,quiet){if(e.dead)return;e.hp-=amt;e.flash=.08;if(amt>0&&(!quiet||S.time-(e.bT||-9)>.15)){e.bT=S.time;bleed(e,crit?12:quiet?1:clamp(Math.round(amt/6),3,6),Math.sign(kx||0),crit?190:130)}if(kx&&!e.boss)e.kb=clamp(e.kb+kx,-260,260);
- if(crit)ftext(cxOf(e)+(Math.random()-.5)*8,e.y-2,F('f_crit',{n:Math.round(amt)}),'#ffd08a',13);if(!quiet)sfx('hit');if(e.hp<=0){e.dead=true;onKill(e)}}
+ if(crit){ftext(cxOf(e)+(Math.random()-.5)*8,e.y-2,F('f_crit',{n:Math.round(amt)}),'#ffd08a',13);hitStop(.035)}if(!quiet)eHitSfx(e);if(e.hp<=0){e.dead=true;onKill(e)}}
 function give(k,n,e){S.ore[k]+=n;pickupText(k,n,cxOf(e),e.y-14);pulseChip(k);sfx('coin')}
 function pickupText(k,n,x,y){for(const t of texts){if(t.key===k&&S.time-t.born<.9&&Math.abs(t.x-x)<90&&Math.abs(t.y-y)<90){t.n+=n;t.txt='+'+t.n+' '+rn(k);t.life=t.max;t.born=S.time;return}}texts.push({x,y,txt:'+'+n+' '+rn(k),col:RES[k].col,sz:12,life:1,max:1,key:k,n,born:S.time});if(texts.length>60)texts.shift()}
 // Lifetime records earned during a night wait in NST until the night is over (a left or closed night is replayed).
 function stAdd(k,n){n=n||1;if(S&&S.phase==='night')NST[k]=(NST[k]||0)+n;else META.st[k]=(META.st[k]||0)+n}
 function stV(k){return(META.st[k]||0)+(NST[k]||0)}function stCommit(){for(const k in NST)META.st[k]=(META.st[k]||0)+NST[k];NST={}}
-function onKill(e){burst(cxOf(e),cyOf(e),e.col,e.boss?70:14,e.boss?280:150);burst(cxOf(e),cyOf(e),e.dark,e.boss?30:6,120);bleed(e,e.boss?44:12,0,e.boss?260:160);
+function onKill(e){addCorpse(e);if(e.boss)hitStop(.22);else if(e.elite)hitStop(.07);burst(cxOf(e),cyOf(e),e.col,e.boss?70:14,e.boss?280:150);burst(cxOf(e),cyOf(e),e.dark,e.boss?30:6,120);bleed(e,e.boss?44:12,0,e.boss?260:160);
  if(SET.blood!==false&&!e.fly){const ty=Math.floor((e.y+e.h+3)/TS),s={x:cxOf(e),y:ty*TS};if(stainOk(s))addStain(s.x,s.y,BLD[e.type]||BLD0,Math.max(14,Math.min(e.w+4,e.boss?56:24)))}
- S.kills++;sfx('die');stAdd('kills');if(S.kt)S.kt[e.type]=(S.kt[e.type]||0)+1;if(e.type==='burrower'){stAdd('bur');if(stV('bur')>=50)achv('bur50')}if(e.boss){S.bossK=(S.bossK||0)+1;stAdd('boss');achv(e.type)}if(S.kills>=100)achv('k100');if(stV('kills')>=1000)achv('k1000');
+ S.kills++;eDieSfx(e);stAdd('kills');if(S.kt)S.kt[e.type]=(S.kt[e.type]||0)+1;if(e.type==='burrower'){stAdd('bur');if(stV('bur')>=50)achv('bur50')}if(e.boss){S.bossK=(S.bossK||0)+1;stAdd('boss');achv(e.type)}if(S.kills>=100)achv('k100');if(stV('kills')>=1000)achv('k1000');
  if(e.elite){S.kt.elite=(S.kt.elite||0)+1;stAdd('elite');if(stV('elite')>=10)achv('elite10');give('c',3,e);give('i',1,e);rings.push({x:cxOf(e),y:cyOf(e),r:2.2*TS,life:.4,max:.4,col:'255,211,106'})}
  if(e.type==='crawler'){if(Math.random()<.45)give('c',1,e)}
  else if(e.type==='brute'){give('c',2,e);if(Math.random()<.35)give('i',1,e)}
@@ -2674,7 +2773,7 @@ function buildFF(){const N=W*H;if(!FF)FF=new Float64Array(N);FF.fill(1e9);const 
  FFC=C;ffDirty=false;ffT=S.time}
 function spawnUnder(type,side,elite){const d=EDEF[type],cc=Math.floor(cxOf(core)/TS);let tx=clamp(cc+side*(9+Math.floor(Math.random()*(d.boss?14:22))),4,W-5),ty=clamp(surf[tx]+(d.boss?14:8)+Math.floor(Math.random()*16),SURF+5,H-6);
  if(tiles[ty*W+tx]===BEDROCK)ty-=3;const e=spawnAt(type,tx*TS+TS/2,ty*TS+TS/2+d.h/2,elite?ELITE_OPT:undefined);e.tx=tx;e.ty=ty;e.trail=[];burst(tx*TS+10,ty*TS+10,'#8a5a36',12,120);
- if(d.boss){banner(T('b_queen'),T('b_queen_s'),'red');shake(10)}else if(!S.burWarn){S.burWarn=true;toast(T('t_burrow'))}return e}
+ if(d.boss){banner(T('b_queen'),T('b_queen_s'),'red');shake(10);vsfx('roarQ',tx*TS+TS/2)}else if(!S.burWarn){S.burWarn=true;toast(T('t_burrow'))}return e}
 function trailPush(e){const c=[cxOf(e),cyOf(e)],l=e.trail[e.trail.length-1];if(!l||Math.hypot(c[0]-l[0],c[1]-l[1])>=4){e.trail.push(c);if(e.trail.length>32)e.trail.shift()}}
 function burrowAI(e,dt){if(!FF||(ffDirty&&S.time-ffT>.8))buildFF();if(!e.trail)e.trail=[];
  const cx=cxOf(e),cy=cyOf(e),ci=Math.floor(cx/TS),cj=Math.floor(cy/TS);e.inRock=solid(ci,cj);
@@ -2762,6 +2861,7 @@ function updateProjectiles(dt){
   if(hit||s.life<=0){s.dead=true;burst(s.x,s.y,'#ff8a5c',8,90)}}
  eshots=eshots.filter(s=>!s.dead)}
 function updateFx(dt){
+ updateCorpses(dt);
  for(const p of parts){p.vy+=p.g*dt;let nx=p.x+p.vx*dt,ny=p.y+p.vy*dt;if(p.bl){const tx=Math.floor(nx/TS),ty=Math.floor(ny/TS);if(solid(tx,ty)){if(p.vy>0&&!solid(tx,ty-1))addStain(nx,ty*TS,p.bl,4);p.life=0;continue}}if(p.b){if(solid(Math.floor(nx/TS),Math.floor(p.y/TS))){p.vx*=-.35;nx=p.x}if(solid(Math.floor(nx/TS),Math.floor(ny/TS))){if(p.vy>0){p.vy*=-.3;p.vx*=.6}else p.vy*=-.2;ny=p.y}}p.x=nx;p.y=ny;p.life-=dt}parts=parts.filter(p=>p.life>0);if(stains.length){for(const s of stains)s.life-=dt;stains=stains.filter(s=>s.life>0&&stainOk(s))}
  for(const d of drops){d.t+=dt;const px=cxOf(P),py=cyOf(P),dist=Math.hypot(px-d.x,py-d.y);
   if(!P.dead&&d.t>.4&&(dist<(S.deco&&S.deco.pet?11:S.cozy?8:6)*TS*(S.mods.magnet||1)||d.t>4)){const a=Math.atan2(py-d.y,px-d.x);d.vx+=Math.cos(a)*2200*dt;d.vy+=Math.sin(a)*2200*dt;d.vx*=.9;d.vy*=.9;d.x+=d.vx*dt;d.y+=d.vy*dt}
@@ -3025,7 +3125,7 @@ function render(){
  const cx=Math.round(cam.x+sx),cy=Math.round(cam.y+sy);
  drawSky(cx,cy);drawMountains(cx,cy);if(S&&mode!=='menu'&&S.weather&&S.weather!=='clear'){ctx.fillStyle=S.weather==='rain'?'rgba(28,34,56,.4)':'rgba(40,46,70,.22)';ctx.fillRect(0,0,VW,VH)}
  ctx.save();ctx.translate(-cx,-cy);
- drawDeco(cx);drawTiles(cx,cy);drawStains(cx,cy);drawChests(cx,cy);drawFinds(cx,cy);safe(()=>drawVillage(cx,cy),'village');if(S.weather==='rain')safe(()=>drawRain(cx,cy),'rain');drawTorches(cx,cy);drawCore();for(const t of turrets)drawTurret(t);for(const e of enemies)drawEnemy(e);drawPlayer();drawDrops();drawBombs();drawParts();
+ drawDeco(cx);drawTiles(cx,cy);drawStains(cx,cy);drawChests(cx,cy);drawFinds(cx,cy);safe(()=>drawVillage(cx,cy),'village');if(S.weather==='rain')safe(()=>drawRain(cx,cy),'rain');drawTorches(cx,cy);drawCore();for(const t of turrets)drawTurret(t);for(const e of enemies)drawEnemy(e);drawCorpses();drawPlayer();drawDrops();drawBombs();drawParts();
  ctx.restore();
  drawLighting(cx,cy);drawGlow(cx,cy);if(mode!=='photo')drawOverlay(cx,cy)}
 
@@ -3089,13 +3189,13 @@ let fpsA=0,fpsN=0,mapT=0;
 function frame(now){requestAnimationFrame(frame);const raw=now-last,dt=Math.min(.033,Math.max(0,raw/1000));last=now;
  if(mode==='play'&&!LOWG&&!SET.gfxTip&&raw>0&&raw<250){fpsA+=raw;if(++fpsN>=360){if(fpsA/fpsN>27){SET.gfxTip=1;saveSet();qtoast(T('t_slow'))}fpsA=0;fpsN=0}}
  safe(pollPad,'pad');safe(musicTick,'music');safe(()=>ambTick(dt),'amb');
- safe(()=>{if(mode==='play')update(dt);else if(mode==='menu'){menuT+=dt;cam.x=clamp(W*TS/2-VW/2+Math.sin(menuT*.07)*760,0,Math.max(0,W*TS-VW));cam.y=clamp(SURF*TS-VH*.6,0,H*TS-VH);if(S)S.time+=dt}else if(mode==='photo')photoPan(dt);else if(mode==='map'&&now-mapT>300){mapT=now;drawBigMap()}},'update');
+ safe(()=>{if(mode==='play'){if(HSTOP>0)HSTOP-=dt;else update(dt)}else if(mode==='menu'){menuT+=dt;cam.x=clamp(W*TS/2-VW/2+Math.sin(menuT*.07)*760,0,Math.max(0,W*TS-VW));cam.y=clamp(SURF*TS-VH*.6,0,H*TS-VH);if(S)S.time+=dt}else if(mode==='photo')photoPan(dt);else if(mode==='map'&&now-mapT>300){mapT=now;drawBigMap()}},'update');
  safe(()=>autoTick(dt),'save');safe(render,'render');safe(hud,'hud')}
 buildVillageArt();newRun();applyLang();setMode('menu');requestAnimationFrame(frame);
 // Test hook for the automated tests: exposed for local files / localhost (the Python tests) or with ?debug.
 // Hidden on a public website and in the Electron/Steam build (main.js adds ?debug for npm start and --dh-debug).
-if((!window.steamBridge&&(location.protocol==='file:'||/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)))||/[?&]debug\b/.test(location.search))window.__DH={get S(){return S},get P(){return P},get core(){return core},get enemies(){return enemies},get stains(){return stains},get parts(){return parts},hurtEnemy,get turrets(){return turrets},get mode(){return mode},get tiles(){return tiles},
- start,cont,startNight,tutTarget,pickPerk,buildFF,markDirty,get chests(){return chests},get lava(){return lava},get FF(){return FF},tick:n=>{for(let i=0;i<n;i++){if(mode!=='play')break;update(1/30)}},setModeRaw:m=>{mode=m},spawnAt,villageDawn,comfort,openNpc,openShop,buy,tryPlace,spawnEdge,upgradeTurret,sellTurret,keys,mouse,cam,endNight,save,readSave,get META(){return META},PERKS,QUESTS,VIL,DECO_DEF,perkPool,tStat,tCost,hurtPlayer,damageCore,gameOver,dayKey,openLab,openMap,openPhoto,closePhoto,openRecords,seedCode,parseSeed,SKINS,get WS(){return WS},get LOWG(){return LOWG},peaceDawn,questTick,get finds(){return finds},get bombs(){return bombs},FINDS,MAST,EDEF,throwBomb,takeFind,openMast,pickMast,waveFor,frostPulse,lobFire,openJournal,get ACH(){return ACH},NPCS,TQ,get eshots(){return eshots},get torches(){return torches},get explored(){return explored},reveal,perkRec,get perkOpts(){return perkOpts},bombSpot,T,KL,setDev,get INDEV(){return INDEV}};
+if((!window.steamBridge&&(location.protocol==='file:'||/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)))||/[?&]debug\b/.test(location.search))window.__DH={get S(){return S},get P(){return P},get core(){return core},get enemies(){return enemies},get stains(){return stains},get corpses(){return corpses},VOICE,VVOL,EVOICE,sfxPos,get HSTOP(){return HSTOP},hitStop,get parts(){return parts},hurtEnemy,get turrets(){return turrets},get mode(){return mode},get tiles(){return tiles},
+ start,cont,startNight,tutTarget,pickPerk,buildFF,markDirty,get chests(){return chests},get lava(){return lava},get FF(){return FF},tick:n=>{for(let i=0;i<n;i++){if(mode!=='play')break;update(1/30)}},setModeRaw:m=>{mode=m},spawnAt,villageDawn,comfort,openNpc,openShop,buy,tryPlace,spawnEdge,upgradeTurret,sellTurret,keys,mouse,cam,endNight,save,readSave,get META(){return META},PERKS,QUESTS,VIL,DECO_DEF,perkPool,tStat,tCost,hurtPlayer,damageCore,gameOver,dayKey,openLab,openMap,openPhoto,closePhoto,openRecords,openCredits,seedCode,parseSeed,SKINS,get WS(){return WS},get LOWG(){return LOWG},peaceDawn,questTick,get finds(){return finds},get bombs(){return bombs},FINDS,MAST,EDEF,throwBomb,takeFind,openMast,pickMast,waveFor,frostPulse,lobFire,openJournal,get ACH(){return ACH},NPCS,TQ,get eshots(){return eshots},get torches(){return torches},get explored(){return explored},reveal,perkRec,get perkOpts(){return perkOpts},bombSpot,T,KL,setDev,get INDEV(){return INDEV}};
 })();
 </script>
 </body>

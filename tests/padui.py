@@ -1,5 +1,5 @@
 # Gamepad menus: focus stays on the bought item after a list re-renders, screens open with a button focused,
-# long screens scroll, View/R3 close what they opened, B leaves Game Over, hold D-pad down sells,
+# long screens scroll, View/R3 close what they opened, B leaves Game Over and the Credits, hold D-pad down sells,
 # and prompts name controller buttons while the controller is in use.
 import os,sys,pathlib,asyncio
 from playwright.async_api import async_playwright
@@ -98,6 +98,11 @@ async def main():
         check('Game Over opens with a button focused',await ev("()=>__DH.mode==='over'&&document.activeElement&&document.activeElement.closest('#over')!==null"),await ev("()=>__DH.mode"))
         await tap(B);await pg.wait_for_timeout(200)
         check('B on Game Over goes to the main menu',await ev("()=>__DH.mode")=='menu',await ev("()=>__DH.mode"))
+        # Credits: opens with its close button focused, B goes back to the main menu
+        await ev("()=>__DH.openCredits()");await pg.wait_for_timeout(250)
+        check('Credits opens with a button focused',await ev("()=>__DH.mode==='cred'&&document.activeElement&&document.activeElement.closest('#cred')!==null"),await ev("()=>__DH.mode"))
+        await tap(B);await pg.wait_for_timeout(200)
+        check('B closes the Credits',await ev("()=>__DH.mode")=='menu',await ev("()=>__DH.mode"))
         # keyboard brings keyboard prompts back
         await pg.keyboard.press('Shift');await pg.wait_for_timeout(100)
         check('keyboard switches the prompts back',await ev("()=>__DH.INDEV")=='kb' and '<kbd>B</kbd>' in await ev("()=>__DH.T('tu_1')"))

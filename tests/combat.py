@@ -6,7 +6,8 @@ from playwright.async_api import async_playwright
 # Combat fixes from the v1.3.5 audit: monsters on a roof over the Core dig down, upgraded mines only go off inside
 # their blast, fast shots do not pass through 1-tile walls, the mortar fires while a monster stands next to it,
 # a destroyed turret does not raise the next price, a falling turret never shares a cell with another one,
-# a Burrower that breaks into the player's tunnel follows it (the game's hook), and hits leave blood (Settings > Blood).
+# a Burrower that breaks into the player's tunnel follows it (the game's hook), hits leave blood (Settings > Blood),
+# killed monsters tip over and fade, hit-stop pauses only the frame loop, and the monster voices are as quiet as the old sounds.
 SETUP="""(seed)=>{const D=__DH;D.setModeRaw('menu');D.META.sel.mode='challenge';D.start(seed);D.setModeRaw('play');D.S.tip=null;
   D.S.ore.c=999;D.S.ore.i=999;D.S.ore.x=999;D.turrets.length=0;D.enemies.length=0;D.S.spawnQ=[];D.P.inv=1e9}"""
 TOP="const T=D.tiles,W=240,top=x=>{for(let y=0;y<130;y++)if(T[y*W+x])return y;return 129},c=Math.floor((D.core.x+D.core.w/2)/20);"
@@ -74,6 +75,24 @@ async def main():
           for(let i=0;i<6;i++){D.hurtEnemy(e,12,60);D.tick(3)}const off={drops:D.parts.filter(p=>p.bl).length,stains:D.stains.length,cleared};btn.click();
           e.hp=1;D.hurtEnemy(e,5);D.tick(40);return {on,off,pool:D.stains.some(s=>s.w>8)}}""")
         check('hits leave blood on the ground, a kill leaves a pool, the Blood setting turns it off',bl['on']>0 and bl['off']=={'drops':0,'stains':0,'cleared':0} and bl['pool'],bl)
+        # death animation: a killed monster is knocked away, tips over and fades; it is not a monster any more; a Bomber explodes without one
+        await ev(SETUP,4242)
+        da=await ev("""()=>{const D=__DH;"""+TOP+"""const tx=c+16,e=D.spawnAt('crawler',tx*20+10,top(tx)*20-.5),bm=D.spawnAt('bomber',(tx+8)*20+10,top(tx+8)*20-.5);D.S.phase='day';D.S.t=1e9;
+          e.hp=1;D.hurtEnemy(e,5,60);const n1=D.corpses.length;bm.hp=1;D.hurtEnemy(bm,5);const n2=D.corpses.length;D.tick(12);const m=D.corpses[0];
+          const r={n1,n2,alive:D.enemies.filter(q=>!q.dead).length,moved:m?Math.round(m.x-(tx*20+10)):0,tilted:m?Math.abs(m.rot)>.5:false};D.tick(30);r.left=D.corpses.length;return r}""")
+        check('a killed monster tips over and fades away, a Bomber has no corpse',da['n1']==1 and da['n2']==1 and da['alive']==0 and da['moved']>0 and da['tilted'] and da['left']==0,da)
+        # hit-stop pauses the frame loop for a moment; tick() (used by the tests and soaks) is not affected
+        await ev(SETUP,4242)
+        hs=await ev("()=>{const D=__DH;D.S.phase='day';D.S.t=1e9;D.hitStop(.3);const t0=D.S.time;D.tick(3);return {set:D.HSTOP,t0,t1:D.S.time}}")
+        await pg.wait_for_timeout(150);mid=await ev("()=>__DH.S.time")
+        await pg.wait_for_timeout(1500);end=await ev("()=>__DH.S.time")
+        check('hit-stop pauses the game for a moment, then it runs on',hs['set']>=.3 and hs['t1']>hs['t0'] and abs(mid-hs['t1'])<1e-9 and end>mid+.1,[hs,mid,end])
+        # monster voices: every recipe makes a sound, and none is louder than the old sound effects allow
+        vo=await ev("""async()=>{const D=__DH,SR=48000,out={};for(const k in D.VOICE){const ac=new OfflineAudioContext(2,SR*2.4,SR),nb=ac.createBuffer(1,SR*.5,SR),dd=nb.getChannelData(0);for(let i=0;i<dd.length;i++)dd[i]=Math.random()*2-1;
+          const g=ac.createGain();g.gain.value=1.414*D.VVOL[k];const pn=ac.createStereoPanner();g.connect(pn);pn.connect(ac.destination);D.VOICE[k](ac,0,g,nb,1);const b=await ac.startRendering();let pk=0;
+          for(let c=0;c<2;c++){const x=b.getChannelData(c);for(let i=0;i<x.length;i++)pk=Math.max(pk,Math.abs(x[i]))}out[k]=+pk.toFixed(3)}
+          out.types=Object.values(D.EVOICE).every(v=>v in D.VOICE);return out}""")
+        check('monster voices all sound and stay below the old loudest effects',vo.pop('types') and all(.003<v<.15 for v in vo.values()),vo)
         await ev("()=>__DH.setModeRaw('menu')")
         print(len(errs),'page error(s)');[print(e) for e in errs[:10]]
         await b.close()

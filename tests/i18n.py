@@ -45,6 +45,7 @@ async def main():
             r=[];em=await pg.evaluate(EMPTY)
             if em: errs.append(f'{lg}: empty data-i18n elements: {em}')
             r.append(await check(lg,'menu','#menu'))
+            await pg.click('#credBtn');await pg.wait_for_timeout(500);r.append(await check(lg,'credits','#cred'));await pg.keyboard.press('Escape');await pg.wait_for_timeout(300)
             await pg.click('#labBtn');await pg.wait_for_timeout(700);r.append(await check(lg,'lab','#lab'));await pg.keyboard.press('Escape');await pg.wait_for_timeout(300)
             await pg.click('#howBtn');await pg.wait_for_timeout(600);r.append(await check(lg,'how','#intro'));await pg.keyboard.press('Enter');await pg.wait_for_timeout(300)
             await pg.click('#startBtn');await pg.wait_for_timeout(500);r.append(await check(lg,'modes','#modes'))
