@@ -1,4 +1,4 @@
-# DEEPHOLD v1.1
+# DEEPHOLD v1.3
 
 > Working with Claude Code? Start with `CLAUDE.md`. The first prompt to paste is in `PROMPT_FOR_CLAUDE_CODE.md`.
 
@@ -49,12 +49,34 @@ cd /opt/deephold && bash deploy/web.sh --port 8080
 
 | Key | Contents |
 |---|---|
-| `deephold_save` | Run in progress |
+| `deephold_save` | Cozy game in progress |
+| `deephold_save_ch` | Challenge game in progress |
+| `deephold_save_dy` | Daily Challenge game in progress |
+| `deephold_save_pc` | Peaceful game in progress |
 | `deephold_meta` | Shards, unlocks, achievements, stats |
 | `deephold_set` | Settings and keybinds |
 | `deephold_best` | Best run |
 | `deephold_won` | Whether the game has been beaten |
 | `deephold_tut` | Tutorial completed |
+
+## What's new in v1.3
+
+- **Peaceful mode.** A fourth mode card: no monsters and no nights. Pressing "Start night" begins the next day at once, villagers still move in and quests still run (quests about fighting are skipped). It has its own save (`deephold_save_pc`), gives no Rift Shards and no achievements, and is not in the demo.
+- **World code.** Every world has a short code (shown on the pause screen with a Copy button). Type a code, or any word, in the mode picker to play that world again or share it. Daily worlds keep their date seed.
+- **Big map** (`M` or the map chip): the explored world with the Core, turrets, chests, treasures and villager houses.
+- **Photo mode** (`C`): hides the interface; move the camera with the movement keys, the mouse, a finger or the gamepad stick.
+- **Records** (main menu): lifetime numbers such as games, wins, nights, monsters, bosses, blocks mined, deepest point, chests, treasures and time played (`META.st`).
+- **Low graphics** option (Settings): fewer particles and lights, flat glows and a lower pixel ratio for weak laptops. The game suggests it once when the frame rate stays low.
+- **Costumes.** 5 colour variants of the player bought with Rift Shards in the Rift Lab (`SKINS`); they go over any character.
+- **Bombs.** A fifth tool (key `5`): throw a bomb into an open spot in reach and it breaks the rock around it after a short fuse (ore drops as usual) and hurts monsters. It never breaks your own Blocks and never hurts you, the Core or turrets. A game starts with 3; the Shop sells 3 more for 9 Copper + 3 Iron.
+- **Treasures.** 8 collectibles hidden at different depths in every world (`FINDS`), each with a short story line in the journal and a reward of 2 Crystal. Old saves get the same treasures their world would have.
+- **Turret mastery.** A Lv 3 turret (not traps) can take one of two masteries (`MAST`), e.g. Bolt: Rapid Fire or Piercing Bolts. Press the upgrade key on a Lv 3 turret to choose.
+- **Endless bosses.** Frost Warden (nights 13, 23, 33 ...) freezes turrets and the jetpack around it every 7 s; Magma Tyrant (nights 18, 28, 38 ...) throws fireballs at turrets, the player or the Core.
+- **Cave monsters of the deep biomes.** Frostwings in the Frost Caves empty the jetpack when they hit; Cinder Shades in the Magma Depths keep their distance and shoot.
+- **11 more achievements** (32 in all, see `docs/ACHIEVEMENTS.md`).
+- **Fixes from a code audit:** a won game (and a Cozy night) could pay its Rift Shards again after closing the game on the win or perk screen; villagers and messages of the previous game showed up in a new one; rain kept playing in the menu; menu screens sometimes played the battle music; a save made with a turret still in hand lost its price; a villager moving in could bury a turret; a torch could go on a turret; with every perk maxed the dawn locked the game; Engineer prices were sometimes 1 too high; Engineer's free Bolt could be sold for free Copper and never came when the tutorial was played; an unfinished Daily lost its shards at midnight; achievements unlocked while Steam was not running were never sent; a damaged or wrong-mode save could break Continue; a shot fired while standing against a wall could come out on the other side; the anti-stuck warp moved monsters that were hitting the Core; the desktop app can no longer run twice at once (two copies would overwrite each other's saves).
+
+New numbers introduced in v1.3, for review: costume prices (15-30 shards), bomb price, blast size and fuse, treasure reward, mastery costs and effects (`MAST`), Frost Warden / Magma Tyrant stats and nights (`EDEF.warden`, `EDEF.tyrant`, `waveFor()`), Frostwing / Cinder Shade stats and drops. No existing number was changed.
 
 ## Content and modes added after v1.1
 
@@ -67,7 +89,7 @@ cd /opt/deephold && bash deploy/web.sh --port 8080
 - **Cozy long game.** 14 more quests (35 in all) that run up to night 30, two more villagers (Tova the scout, Rook the tinkerer) with their own services, and three more decorations (Stone Well, Windmill, Hero Statue). Rain now makes digging 10% faster.
 - **Story.** "How to play" explains the Rift in one paragraph and the win screen has a short ending.
 - **Options.** Interface size (Small / Normal / Large). Resource icons now differ by shape as well as colour.
-- Not done on purpose: co-op (needs its own project and a decision between shared-screen and online), free placement of decorations, and branching turret upgrades.
+- Not done on purpose: co-op (needs its own project and a decision between shared-screen and online), farming and cooking, and free placement of decorations.
 
 New numbers introduced here, for review: perk values and shard prices (`PERKS` entries with `lock`), elite chance `min(18%, 3% × (night − 3))` and bonus drop, quest rewards for quests 22 to 35, villager service prices (`NSV.tova`, `NSV.rook`), decoration prices and effects (`DECO_DEF.well/mill/statue`, `villageDawn()`), and the rain bonus. No existing number was changed.
 
@@ -93,7 +115,7 @@ The web version is playable on a touch screen in landscape. The controls appear 
 The game ships in **English (main language)**, **Bahasa Indonesia**, **Español** and **简体中文**.
 
 - English is the default on a fresh install, whatever the browser or system language is, and it is the fallback for any missing text. The player switches language with the buttons at the top right of the main menu, in Settings, or with the Language button on the pause screen. The choice is saved in `deephold_set`.
-- **All text lives in one table per language**: `L.en`, `L.id`, `L.es`, `L.zh` in `game/index.html` (448 keys each). That covers the UI and also every item, perk, upgrade, quest, villager, tutorial and tip text. The data tables (`TDEF`, `PERKS`, `QUESTS`, ...) hold numbers and the English names only.
+- **All text lives in one table per language**: `L.en`, `L.id`, `L.es`, `L.zh` in `game/index.html` (about 630 keys each). That covers the UI and also every item, perk, upgrade, quest, villager, tutorial and tip text. The data tables (`TDEF`, `PERKS`, `QUESTS`, ...) hold numbers and the English names only.
 - Keys starting with `n_` are optional translated names (`n_t_bolt`, `n_p_rapid`, `n_e_crawler`, `n_a_win`, ...). When a language has no such key, the English name from the data table is shown. Indonesian keeps the English item names; Spanish and Chinese translate them.
 - **To add a language:** add a row to `LANGS` (`[code, own name, short label, html lang]`) and a table with the same keys to `L`. `tests/i18n.py` checks every table against `L.en` (same keys, same `{placeholders}`, nothing empty), walks the main screens in each language and fails on left-over English or raw keys.
 - The Spanish and Chinese texts were written without a native-speaker review. Have them proofread before a Steam release in those languages.
@@ -162,9 +184,9 @@ No gameplay numbers changed.
 
 | Section marker | Contents |
 |---|---|
-| `CONSTANTS` | Tile types, `TDEF` (defenses), `WDEF` (weapons), `EDEF` (enemies), `PERKS` |
+| `CONSTANTS` | Tile types, `TDEF` (defenses), `WDEF` (weapons), `EDEF` (enemies), `MAST` (turret masteries), `FINDS` (treasures), `PERKS` |
 | `SETTINGS & AUDIO` | i18n (`L.en` / `L.id`), `SET`, `KB` keybinds, sfx, music sequencer (`TRK`, `mstep`, `musicTick`) |
-| `WORLD` | `gen()`, `genBiomes()`, `genChests()` |
+| `WORLD` | `gen()`, `genBiomes()`, `genChests()`, `genFinds()`, world codes (`seedCode()`, `parseSeed()`) |
 | `ART` | All sprites are generated procedurally at boot (`buildTiles`, `buildActors`, `buildExtraArt`, `buildCharsets`). There are no image files. |
 | `STATE` / `SAVE / LOAD` | `newRun()`, `applyRunSetup()` (character, difficulty, permanent upgrades), `save()` / `load()` |
 | `UI` | Menus, tutorial (`TUT`, `tutTarget`), settings, gamepad (`pollPad`, `padNav`), meta and Rift Lab (`renderLab`, `achv`), shop |
@@ -176,7 +198,7 @@ No gameplay numbers changed.
 
 ## Tests
 
-Run `python tests/run_all.py` (smoke, tutorial, cozy, gamepad, flowfield, i18n, save, touch, demo, content). Add `--soak` for 13 nights in both modes.
+Run `python tests/run_all.py` (smoke, tutorial, cozy, gamepad, flowfield, i18n, save, touch, demo, content, extras). Add `--soak` for 13 nights in both modes. `tests/extras.py` covers the v1.3 features and the audit fixes.
 
 After `npm install`, `run_all.py` also runs `tests/electron_app.js` (or run `npm run test:electron`). It starts the real Electron app three times with a throwaway save folder and checks: the game loads, saves survive a restart and a "fresh machine" restore from `saves/deephold.json`, and the Settings fullscreen toggle. To check a packaged build, run `node tests/electron_app.js --exe dist/linux-unpacked/deephold` (`__DH` must be hidden) or add `--dh-debug`.
 
@@ -192,7 +214,7 @@ After `npm install`, `run_all.py` also runs `tests/electron_app.js` (or run `npm
 ## Suggested next steps
 
 1. **Rename.** "Deephold" is already taken on Steam. See `docs/STEAM_LAUNCH_KIT.md`. The title only appears in a few strings (search `DEEPHOLD`), plus `productName` here.
-2. Commission final key art for the capsules. The images in `art/` are placeholders rendered from the game.
+2. Commission final key art for the capsules. The capsule images in `art/` are placeholders rendered from the game. The store screenshots in `art/screenshots/` are made by `python tools/steam_screenshots.py` (add `id`, `es` or `zh` for other languages).
 3. Run playtests for balance. All numbers live in `TDEF`, `EDEF`, `waveFor()`, `PERKS` and `PERM`.
 4. Test on Steam Deck. The Gamepad API works in Electron. Test with Steam Input enabled and disabled.
 5. Optional: port to Godot if you want native performance or console builds. The data tables translate 1:1.

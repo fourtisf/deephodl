@@ -22,31 +22,32 @@ Renaming is a one-string change in the game plus regenerating the capsules.
 
 **Short description (under 300 characters)**
 
-> Dig by day, hold by night. Mine deep for ore, grow a cozy village and defend the glowing Core — but every tunnel you dig is a road for the Burrowers. Relax in Cozy mode or test yourself in Challenge mode.
+> Dig by day, hold by night. Mine deep for ore, grow a cozy village and defend the glowing Core — but every tunnel you dig is a road for the Burrowers. Relax in Cozy or Peaceful mode, or test yourself in Challenge and the Daily Challenge.
 
 **About this game**
 
 > The Rift has opened beneath your feet. Every day you dig — every night, they come.
 >
-> **Dig by day.** Carve through dirt, stone, Frost Caves and the Magma Depths for copper, iron and crystal. Find chests and relics, dodge lava, and race back before nightfall.
+> **Dig by day.** Carve through dirt, stone, Frost Caves and the Magma Depths for copper, iron and crystal — or blast through with bombs. Find chests, relics and 8 hidden treasures, dodge lava, and race back before nightfall.
 >
-> **Hold by night.** Build Bolt Turrets, Frost Pylons, Flame Turrets, Tesla Coils and Rift Mortars around the Core. Stack walls. Fight alongside your defenses with five weapons.
+> **Hold by night.** Build Bolt Turrets, Frost Pylons, Flame Turrets, Tesla Coils and Rift Mortars around the Core, then give your best ones a mastery. Stack walls. Fight alongside your defenses with five weapons.
 >
 > **Your tunnels are their roads.** Burrowers dig up from below and race through every tunnel you've carved toward the Core. Turn tunnel mouths into kill zones with Spike Traps, Proximity Mines and flame — or seal them off.
 >
-> **Every run is different.** Procedural worlds, 16 perks, relics, bosses (Titan, Burrow Queen, Rift Colossus) and an endless mode after night 10.
+> **Every game is different.** Procedural worlds you can share with a world code, 24 perks, relics, elite monsters, five bosses (Titan, Burrow Queen, Rift Colossus, and in endless mode the Frost Warden and Magma Tyrant) and an endless mode after night 10. A new Daily Challenge world every day.
 >
-> **Grow stronger between runs.** Earn Rift Shards to unlock new characters (Miner, Engineer, Gunner, Scout), permanent upgrades and five Depth difficulty levels.
+> **Grow stronger between games.** Earn Rift Shards to unlock new characters (Miner, Engineer, Gunner, Scout), costumes, new perks, permanent upgrades and five Depth difficulty levels.
 
 **Features (short list)**
-- Two ways to play: Cozy mode (no timer, you never lose your world) and Challenge mode (classic roguelite).
-- A village that grows: villagers with daily services, decorations, a pet fox, quests and a journal.
+- Four ways to play: Cozy (no timer, you never lose your world), Peaceful (no monsters at all), Challenge (classic 10-night roguelite) and the Daily Challenge.
+- A village that grows: 5 villagers with services, 8 decorations, a pet fox, 35 quests and a journal with treasures to collect.
 - Simple controls: smart tool and auto-shoot. Easy to pick up, great with a controller.
 - Dig-and-defend loop: mining by day, tower defense plus action by night.
 - Smart Burrower AI that uses your own tunnels against you.
-- 7 defenses, 5 weapons, 16 perks, 3 bosses, 3 underground biomes.
-- 4 characters, permanent upgrades, 6 difficulty levels, 21 achievements.
-- Full controller support, rebindable keys, English and Indonesian.
+- 7 defenses with masteries, 5 weapons, bombs, 24 perks, 13 monsters including 5 bosses, 3 underground biomes.
+- 4 characters, 5 costumes, permanent upgrades, 6 difficulty levels, 32 achievements, lifetime records.
+- Full controller support, touch controls, rebindable keys, photo mode, low-graphics option.
+- Languages: English, Indonesian, Spanish, Simplified Chinese.
 
 **Suggested tags:** Cozy · Roguelite · Tower Defense · Mining · Base Building · Pixel Graphics · 2D · Action Roguelike · Survival · Procedural Generation · Singleplayer · Controller · Atmospheric
 
@@ -76,7 +77,7 @@ Placeholders rendered from the game are in `art/`. Use them for internal review 
 | `vertical_capsule_748x896.png` | Placeholder |
 | `library_capsule_600x900.png` | Placeholder |
 | `library_hero_3840x1240.png` | Placeholder (art only, no logo) |
-| `screenshots/01–05` | 1920×1080. 05 shows the Cozy village. Steam's minimum of 5 is now met. |
+| `screenshots/01–06` | 1920×1080, rendered from the real game by `python tools/steam_screenshots.py` (night defense, tunnel ambush, Frost Caves, Magma Depths with a bomb, Cozy village, world map). Run it with `id`, `es` or `zh` for localized sets. |
 
 ## 4. Trailer (60 seconds)
 

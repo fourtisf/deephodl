@@ -20,8 +20,10 @@ DEEPHOLD (working title) is a 2D pixel-art dig-and-defend game for **Steam**:
   - **Cozy** (default): no timer, the Core goes dormant instead of game over, adaptive difficulty, a village with NPCs, quests and a journal.
   - **Challenge**: the original 10-night roguelite.
   - **Daily Challenge**: Challenge rules on normal difficulty in a world seeded from the UTC date (`dayKey()`, `daySeed()`), best score per day in `META.daily`.
+  - **Peaceful** (`S.peace`, Cozy rules): no monsters and no nights (`peaceDawn()`), quests about fighting skipped (`PEACE_SKIP`), no shards and no achievements, not in the demo.
   - **Demo build** (`DEMO`): any mode, but it stops after `DEMO_NIGHTS` (3) nights. See `deploy/web.sh --demo` and the app's `--demo` option.
-- **Meta-progression:** Rift Shards, 4 characters, permanent upgrades, 6 difficulty levels, 21 achievements.
+- **Meta-progression:** Rift Shards, 4 characters, 5 costumes (`SKINS`), permanent upgrades, 6 difficulty levels, 32 achievements, lifetime records (`META.st`).
+- **World code:** every world has a short code (`seedCode(WS)`, `parseSeed()`); the mode picker takes one to replay or share a world.
 - **Languages:** English is the main language (default and fallback). Indonesian, Spanish and Simplified Chinese are selectable. Every string lives in `L.<lang>` (`L.en`, `L.id`, `L.es`, `L.zh`).
 
 ## Repo layout
@@ -32,9 +34,10 @@ DEEPHOLD (working title) is a 2D pixel-art dig-and-defend game for **Steam**:
 | `main.js`, `preload.js`, `package.json` | Electron shell plus Steam via steamworks.js (achievements, overlay, saves mirrored to a file for Auto-Cloud). |
 | `steam_appid.txt` | `480` = Valve's Spacewar test app. Replace it with the real App ID. |
 | `tests/` | Playwright regression tests (Python). `python tests/run_all.py`, add `--soak` for the long run. |
-| `docs/ACHIEVEMENTS.md` | The 21 achievement API names to create in Steamworks. |
+| `docs/ACHIEVEMENTS.md` | The 32 achievement API names to create in Steamworks. |
 | `docs/STEAM_LAUNCH_KIT.md` | Name check, store copy, assets, trailer plan, Next Fest dates. |
-| `art/` | Placeholder capsules (all Steam sizes) and 5 screenshots at 1920×1080. |
+| `art/` | Placeholder capsules (all Steam sizes) and 6 screenshots at 1920×1080. |
+| `tools/steam_screenshots.py` | Renders the store screenshots from the real game (`python tools/steam_screenshots.py [lang]`). Re-run after UI changes or the rename. |
 | `README.md` | Feature list per version and a code map of `game/index.html`. **Read it first.** |
 
 ## Commands
@@ -44,14 +47,14 @@ npm install                 # electron, electron-builder, steamworks.js
 npm start                   # run in Electron
 npm run dist:win            # Windows build -> dist/
 pip install playwright && python -m playwright install chromium
-python tests/run_all.py     # fast suite (smoke, tutorial, cozy, gamepad, flowfield, i18n, save, touch, demo, content) + Electron shell test
+python tests/run_all.py     # fast suite (smoke, tutorial, cozy, gamepad, flowfield, i18n, save, touch, demo, content, extras) + Electron shell test
 npm run test:electron       # Electron shell test only (saves, fullscreen, __DH hidden when packaged)
 python tests/run_all.py --soak   # + 13-night soak in both modes
 ```
 
 ## Rules
 1. **Keep tests green.** Run `python tests/run_all.py` after every change to `game/index.html`. If you change a flow the tests drive (start button, mode picker, tutorial), update the test in the same commit.
-2. **Do not change gameplay numbers** (costs, HP, damage, wave sizes, shard rewards) unless ALFA asks. They live in `TDEF`, `WDEF`, `EDEF`, `waveFor()`, `PERKS`, `UPS`, `PERM`, `QUESTS`, `NSV` and `DECO_DEF`.
+2. **Do not change gameplay numbers** (costs, HP, damage, wave sizes, shard rewards) unless ALFA asks. They live in `TDEF`, `WDEF`, `EDEF`, `waveFor()`, `PERKS`, `UPS`, `PERM`, `QUESTS`, `NSV`, `DECO_DEF`, `MAST`, `FINDS` and `SKINS`.
    - New content is added by appending entries, never by editing existing ones. Perks with a `lock` price stay out of the pool until unlocked (`perkPool()`, `META.unl`). Elites (`ELITE_OK`, `ELITE_OPT`) merge two monsters into one so a wave's total health does not change.
 3. **Every new string goes in every language table** (`L.en`, `L.id`, `L.es`, `L.zh`). Use `T(key)` or `F(key,{vars})`. Never hard-code visible text in markup or code, and never branch on `LANG` (`tests/i18n.py` checks key parity, placeholders and left-over English).
    - English is the main language: it is the default for new players (no browser-language detection) and the fallback for a missing key. Do not change that without ALFA.
@@ -67,8 +70,9 @@ python tests/run_all.py --soak   # + 13-night soak in both modes
    - No white or light backgrounds.
    - Sprites are pixel art drawn in code (`buildTiles`, `buildActors`, `buildExtraArt`, `buildVillageArt`). Keep `image-rendering: pixelated`.
    - Motion is CSS under `MOTION & POLISH`. Entrance animations use `animation-fill-mode: backwards` so hover and press transforms still work afterwards. Lists that re-render (shop, lab, perks, villager) animate only while their screen has the `.fresh` class: call `fresh(id)` when the screen opens, not on re-render. Keep the `prefers-reduced-motion` rule.
-5. **Saves:** the game uses the localStorage keys `deephold_save` (Cozy game), `deephold_save_ch` (Challenge game), `deephold_save_dy` (daily challenge), `deephold_meta`, `deephold_set`, `deephold_best`, `deephold_won` and `deephold_tut`. `preload.js` mirrors every `deephold_*` key to `userData/saves/deephold.json`.
-   - One save per mode (`SLOT_KEY`, `slotOf()`, `readSave(slot)`): starting or losing a game in one mode must never touch another mode's save.
+5. **Saves:** the game uses the localStorage keys `deephold_save` (Cozy game), `deephold_save_ch` (Challenge game), `deephold_save_dy` (daily challenge), `deephold_save_pc` (Peaceful game), `deephold_meta`, `deephold_set`, `deephold_best`, `deephold_won` and `deephold_tut`. `preload.js` mirrors every `deephold_*` key to `userData/saves/deephold.json`.
+   - One save per mode (`SLOT_KEY`, `slotOf()`, `readSave(slot)`): starting or losing a game in one mode must never touch another mode's save. `readSave()` rejects a save whose own mode does not match the slot.
+   - Anything that pays Rift Shards during a game must be saved in the same step (see `dawnDone()` and the win branch of `endNight()`), or closing the game and replaying the night pays it again.
    - Never break old saves.
    - `load()` fills in defaults for missing fields. Follow that pattern when you add a field, and add it to `SAVE_KEYS`.
    - The game autosaves by day only (`canSave()` / `autoSave()`): at night start, every 20 s, on pause, and before leaving, quitting or closing. A night is always replayed from its start. The day timer `S.t` is saved so a reload cannot reset the day.
@@ -92,7 +96,7 @@ python tests/run_all.py --soak   # + 13-night soak in both modes
    - The exe has an icon (`build/icon.png`, a placeholder made from the Core sprite) and the company name from `author` in `package.json` ("Fourtis", taken from the app id; change it if ALFA wants another publisher name).
 3. **Steam integration** (once ALFA has created the app in Steamworks):
    - Set the App ID.
-   - Create the 21 achievements from `docs/ACHIEVEMENTS.md`.
+   - Create the 32 achievements from `docs/ACHIEVEMENTS.md`.
    - Configure Auto-Cloud (root `%APPDATA%/DEEPHOLD`, subdirectory `saves`, `*.json`).
    - Add the Steamworks redistributable binaries to the build.
    - Upload with SteamPipe to a private branch.
@@ -117,9 +121,11 @@ Sections are marked with `/* ===== NAME` or `/* ----- name ----- */` comments.
 | Cozy rules | `coreDormant()`, `endNight()` (adaptive `S.ease`), `nightFactor()` |
 | Village | `VIL`, `NSV` (NPC services), `DECO_DEF`, `villageDawn()`, `updateVillage()`, `drawVillage()` |
 | Quests and journal | `QUESTS`, `questTick()`, `openJournal()` |
-| Modes, demo, links | `MODE_UI`, `pickMode()`, `newGame()`, `DEMO`, `demoEnd()`, `LINKS`, `dayKey()`, `dailyScore()` |
+| Modes, demo, links | `MODE_UI`, `pickMode()`, `newGame()`, `DEMO`, `demoEnd()`, `LINKS`, `dayKey()`, `dailyScore()`, `peaceDawn()`, `seedCode()`/`parseSeed()` |
 | Enemy AI | `groundAI`, `flyAI`, `burrowAI` + `buildFF` (Dijkstra flow field toward the Core) |
-| Turrets and projectiles | `updateTurrets` (7 defense types), bullets, shells, rockets |
+| Turrets and projectiles | `updateTurrets` (7 defense types), mastery (`MAST`, `openMast()`, `tStat()`), bullets, shells, rockets, bombs (`throwBomb()`, `bombBoom()`) |
+| Treasures, map, photo, records | `FINDS`, `genFinds()`, `takeFind()`; `openMap()`/`drawBigMap()`; `openPhoto()`; `openRecords()` |
+| Endless bosses, cave monsters | `EDEF.warden`/`tyrant` (`frostPulse()`, `lobFire()`), `EDEF.frostbat`/`cinder` (`flyAI`, `caveBats()`) |
 | Input | smart tool and auto-shoot in `updatePlayer()` / `autoShoot()` / `aimAssist()`, gamepad in `pollPad()` / `padNav()`, touch in `pressL()` / `tkey()` / `touchVis()` |
 | Saving and confirm | `canSave()`, `autoSave()`, `autoTick()`, `ask()`, `leaveRun()` |
 | Meta | `META` (localStorage `deephold_meta`), `renderLab()`, `achv()` (calls `window.steamBridge.achieve(id)`) |

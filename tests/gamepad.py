@@ -36,5 +36,8 @@ async def main():
         await tap(pg,1);await pg.wait_for_timeout(150);print('mode after B',await ev(pg,"()=>__DH.mode"))
         await tap(pg,9);await pg.wait_for_timeout(150);print('mode after Start',await ev(pg,"()=>__DH.mode"))
         await tap(pg,9);await pg.wait_for_timeout(150);print('mode after Start2',await ev(pg,"()=>__DH.mode"))
+        await tap(pg,8);await pg.wait_for_timeout(200);mm=await ev(pg,"()=>__DH.mode");print('mode after Back',mm)
+        await tap(pg,1);await pg.wait_for_timeout(200);mb=await ev(pg,"()=>__DH.mode");print('mode after B on the map',mb)
+        if mm!='map' or mb!='play': errs.append('Back should open the big map and B close it')
         print(errs or 'NO ERRORS');await b.close()
 asyncio.run(main())

@@ -7,6 +7,14 @@ const fs = require('fs');
 
 // Automated tests point userData at a throwaway folder so they never touch real saves.
 if (process.env.DEEPHOLD_USER_DATA) app.setPath('userData', path.resolve(process.env.DEEPHOLD_USER_DATA));
+// Only one copy of the game may run: two copies would overwrite each other's saves.
+// Starting it a second time brings the open window to the front instead.
+const FIRST = app.requestSingleInstanceLock();
+if (!FIRST) app.quit();
+app.on('second-instance', () => {
+  const w = BrowserWindow.getAllWindows()[0];
+  if (w) { if (w.isMinimized()) w.restore(); w.focus(); }
+});
 
 // The test hook window.__DH is exposed in dev runs (`npm start`) and with the --dh-debug launch option.
 // Packaged builds hide it by default.
@@ -115,7 +123,7 @@ function createWindow() {
   win.on('leave-full-screen', () => onFull(false));
 }
 
-app.whenReady().then(createWindow);
+app.whenReady().then(() => { if (FIRST) createWindow(); });
 app.on('window-all-closed', () => app.quit());
 
 // Must be called at the end of main.js (steamworks.js README)

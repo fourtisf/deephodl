@@ -1,0 +1,171 @@
+import os,sys,pathlib,json
+CHROME=os.environ.get("CHROME") or None
+GAME=(pathlib.Path(__file__).resolve().parent.parent/"game"/"index.html").as_uri()
+import asyncio
+from playwright.async_api import async_playwright
+# Version 1.3 features: world code, Peaceful mode, big map, photo mode, records, low graphics, costumes, bombs,
+# treasures, turret mastery, Endless bosses, cave monsters of the deep biomes, 11 more achievements,
+# and the save/reward fixes from the code audit.
+async def main():
+    async with async_playwright() as p:
+        b=await p.chromium.launch(executable_path=CHROME)
+        pg=await b.new_page(viewport={'width':1280,'height':760});errs=[];fails=[]
+        pg.on('pageerror',lambda e: errs.append('PAGEERROR: '+str(e)))
+        pg.on('console',lambda m: errs.append('CONSOLE: '+m.text) if m.type=='error' else None)
+        ev=pg.evaluate
+        def check(name,ok,detail=''):
+            print(('ok   ' if ok else 'FAIL ')+name+(f' -> {detail}' if detail!='' else ''))
+            if not ok: fails.append(name)
+        async def fresh(meta=None):
+            await ev("()=>{if(window.__DH)__DH.setModeRaw('menu')}")
+            await ev("(m)=>{localStorage.clear();localStorage.setItem('deephold_tut','1');localStorage.setItem('deephold_meta',JSON.stringify(m))}",meta or {'shards':300})
+            await pg.reload();await pg.wait_for_timeout(500)
+        SUM="()=>{let s=0;const T=__DH.tiles;for(let i=0;i<T.length;i++)s=(s*31+T[i])|0;return s}"
+        await pg.goto(GAME);await pg.wait_for_timeout(300);await fresh()
+
+        # ---- world code: typed in the mode picker, shown on the pause screen, same code = same world
+        await pg.click('#startBtn');await pg.wait_for_timeout(500)
+        await pg.fill('#seedIn','abc12');await pg.click('#mdCozy');await pg.wait_for_timeout(800)
+        code=await ev("()=>__DH.seedCode(__DH.WS)");s1=await ev(SUM)
+        check('world code from the mode picker is used',code=='ABC12' and await ev("()=>__DH.mode")=='play',code)
+        await pg.keyboard.press('Escape');await pg.wait_for_timeout(300)
+        check('pause screen shows the world code','ABC12' in await pg.inner_text('#seedTxt'))
+        await pg.keyboard.press('Escape');await pg.wait_for_timeout(200)
+        await ev("()=>{__DH.setModeRaw('menu');__DH.start(__DH.parseSeed('ABC12'))}");await pg.wait_for_timeout(300)
+        check('the same code makes the same world',await ev(SUM)==s1)
+        await ev("()=>{__DH.setModeRaw('menu');__DH.start()}");await pg.wait_for_timeout(300)
+        check('no code gives another world',await ev(SUM)!=s1)
+        check('a word also works as a code',await ev("()=>typeof __DH.parseSeed('my world')==='number'&&__DH.parseSeed('my world')===__DH.parseSeed(' My World ')"))
+
+        # ---- big map and photo mode
+        await pg.keyboard.press('m');await pg.wait_for_timeout(300)
+        check('M opens the big map',await ev("()=>__DH.mode")=='map' and await pg.is_visible('#bigmap'))
+        await pg.keyboard.press('Escape');await pg.wait_for_timeout(200)
+        check('Esc closes the map',await ev("()=>__DH.mode")=='play')
+        await pg.keyboard.press('c');await pg.wait_for_timeout(300)
+        hud=await ev("()=>getComputedStyle(document.getElementById('hud')||document.body).display")
+        check('C opens photo mode',await ev("()=>__DH.mode")=='photo')
+        await pg.keyboard.press('c');await pg.wait_for_timeout(200)
+        check('C leaves photo mode',await ev("()=>__DH.mode")=='play')
+
+        # ---- treasures
+        f=await ev("""()=>{const D=__DH,F=D.finds,o={n:F.length,ids:new Set(F.map(x=>x.id)).size,bad:0};
+          for(const x of F){const d=D.FINDS.find(q=>q.id===x.id),T=D.tiles;if(T[x.ty*240+x.tx]||!T[(x.ty+1)*240+x.tx])o.bad++}
+          return o}""")
+        check('8 different treasures are hidden in the world, each in an open cell on the ground',f['n']==8 and f['ids']==8 and f['bad']==0,f)
+        t=await ev("()=>{const D=__DH,x=D.finds[0];D.takeFind(x);return {got:x.got,meta:D.META.finds[x.id]||0}}")
+        check('picking up a treasure is remembered',t['got'] and t['meta']==1,t)
+
+        # ---- bombs
+        bm=await ev("""()=>{const D=__DH,T=D.tiles,P=D.P,o={start:D.S.bombs};
+          D.P.x=D.core.x+260;D.P.vy=0;D.tick(40);const cx=Math.floor((P.x+P.w/2)/20),cy=Math.floor((P.y+P.h-4)/20);
+          const count=()=>{let n=0,br=0;for(let y=cy-2;y<=cy+4;y++)for(let x=cx-3;x<=cx+3;x++){const t=T[y*240+x];if(t)n++;if(t===8)br++}return [n,br]};
+          T[(cy+1)*240+cx+1]=8;D.markDirty(cx+1,cy+1);const before=count(),hp=P.hp,core=D.core.hp;
+          D.throwBomb({x:cx*20+10,y:cy*20+10});o.left=D.S.bombs;o.live=D.bombs.length;D.tick(60);const after=count();
+          o.broke=before[0]-after[0];o.brick=[before[1],after[1]];o.hurt=hp-P.hp;o.core=core-D.core.hp;o.live2=D.bombs.length;return o}""")
+        check('a new game starts with 3 bombs',bm['start']==3,bm)
+        check('a thrown bomb explodes and breaks the rock around it',bm['left']==2 and bm['live']==1 and bm['live2']==0 and bm['broke']>=6,bm)
+        check('bombs never break your own Blocks or hurt you or the Core',bm['brick'][0]==bm['brick'][1]==1 and bm['hurt']==0 and bm['core']==0,bm)
+        sh=await ev("()=>{const D=__DH;D.S.ore.c=99;D.S.ore.i=99;D.openShop();D.buy('u:bomb');const o={b:D.S.bombs,c:D.S.ore.c,i:D.S.ore.i};return o}")
+        check('the Shop sells bombs (3 for 9 Copper + 3 Iron)',sh=={'b':5,'c':90,'i':96},sh)
+        await pg.keyboard.press('Escape');await pg.wait_for_timeout(200)
+        await pg.keyboard.press('5');await pg.wait_for_timeout(100)
+        check('key 5 selects the bomb',await ev("()=>__DH.P.tool")==4 and (await pg.inner_text('#bmbCnt')).strip()=='5')
+        await pg.keyboard.press('1');await pg.wait_for_timeout(100)
+
+        # ---- turret mastery
+        ms=await ev("""()=>{const D=__DH,T=D.tiles;D.S.ore.c=999;D.S.ore.i=999;D.S.ore.x=999;const c=Math.floor(D.core.x/20),top=x=>{let y=0;while(!T[y*240+x])y++;return y};
+          D.openShop();D.buy('t:bolt');const tx=c+5;D.mouse.x=tx*20+10-D.cam.x;D.mouse.y=(top(tx)-1)*20+10-D.cam.y;D.tryPlace();
+          const t=D.turrets.find(q=>q.type==='bolt');D.upgradeTurret(t);D.upgradeTurret(t);const r0=D.tStat(t).rate;D.upgradeTurret(t);return {lvl:t.lvl,mode:D.mode,r0}}""")
+        check('upgrading a Lv 3 turret opens the mastery choice',ms['lvl']==3 and ms['mode']=='mast' and await pg.is_visible('#mast'),ms)
+        await pg.keyboard.press('1');await pg.wait_for_timeout(200)
+        m2=await ev("()=>{const D=__DH,t=D.turrets.find(q=>q.type==='bolt');return {m:t.m,r:D.tStat(t).rate,mode:D.mode,ach:!!D.META.ach.master}}")
+        check('mastery 1 (Rapid Fire) raises the fire rate and gives an achievement',m2['m']=='a' and abs(m2['r']/ms['r0']-1.35)<.01 and m2['mode']=='play' and m2['ach'],m2)
+        again=await ev("()=>{const D=__DH,t=D.turrets.find(q=>q.type==='bolt');D.upgradeTurret(t);return D.mode}")
+        check('a turret takes only one mastery',again=='play')
+        await ev("()=>__DH.save()")
+        await ev("()=>__DH.setModeRaw('menu')");await pg.reload();await pg.wait_for_timeout(500);await ev("()=>__DH.cont('cz')");await pg.wait_for_timeout(300)
+        r=await ev("()=>{const D=__DH;return {m:(D.turrets.find(q=>q.type==='bolt')||{}).m,got:D.finds.filter(x=>x.got).length,bombs:D.S.bombs,code:D.seedCode(D.WS)}}")
+        check('mastery, treasures and bombs survive a reload',r['m']=='a' and r['got']==1 and r['bombs']==5,r)
+        old=await ev("""()=>{const D=__DH,raw=JSON.parse(localStorage.getItem('deephold_save')),pos=raw.finds.map(x=>x.id+x.tx+','+x.ty).join();delete raw.finds;delete raw.S.bombs;
+          raw.turrets.forEach(t=>delete t.m);localStorage.setItem('deephold_save',JSON.stringify(raw));D.setModeRaw('menu');D.cont('cz');
+          return {same:D.finds.map(x=>x.id+x.tx+','+x.ty).join()===pos,bombs:D.S.bombs}}""")
+        check('an older save gets the same treasures and 3 bombs',old['same'] and old['bombs']==3,old)
+
+        # ---- Endless bosses and cave monsters
+        w=await ev("()=>{const D=__DH;return [D.waveFor(3).warden,D.waveFor(8).tyrant,D.waveFor(13).warden,D.waveFor(18).tyrant,D.waveFor(23).warden]}")
+        check('Frost Warden and Magma Tyrant come only in Endless (nights 13, 18, 23 ...)',w==[None,None,1,1,1],w)
+        bs=await ev("""()=>{const D=__DH,t=D.turrets.find(q=>q.type==='bolt');D.S.phase='night';D.S.spawnQ=[];
+          const wd=D.spawnAt('warden',t.x+40,t.y+20);D.frostPulse(wd);const frz=t.frz||0;
+          const ty=D.spawnAt('tyrant',t.x+60,t.y+20);const n0=D.eshots.length;D.lobFire(ty);const n1=D.eshots.length;
+          const fb=D.spawnAt('frostbat',t.x,t.y-100,{cave:true}),cs=D.spawnAt('cinder',t.x,t.y-120,{cave:true});D.tick(30);
+          const o={frz,shot:n1-n0,boss:[wd.boss,ty.boss],fly:[fb.fly,cs.fly]};D.enemies.length=0;D.S.spawnQ=[];D.S.phase='day';return o}""")
+        check('Frost Warden freezes turrets near it',bs['frz']==3,bs)
+        check('Magma Tyrant throws a fireball',bs['shot']==1 and bs['boss']==[True,True],bs)
+        check('Frostwing and Cinder Shade fly and draw without errors',bs['fly']==[True,True] and not errs,bs)
+        await ev("()=>{const D=__DH;D.S.kt.warden=1;D.S.kt.cinder=2;D.openJournal()}");await pg.wait_for_timeout(300)
+        jt=await pg.inner_text('#journal')
+        check('journal lists the new monsters and the treasures','Frost Warden' in jt and 'Cinder Shade' in jt and ' / 8' in jt)
+        await pg.keyboard.press('Escape');await pg.wait_for_timeout(200)
+
+        # ---- costumes, records, low graphics, achievements
+        await ev("()=>{__DH.setModeRaw('menu');__DH.openLab()}");await pg.wait_for_timeout(500)
+        s0=await ev("()=>__DH.META.shards")
+        await pg.click('[data-lab="s:ember"]');await pg.wait_for_timeout(200)
+        sk=await ev("()=>({sh:__DH.META.shards,skins:__DH.META.skins,sel:__DH.META.sel.skin,ach:!!__DH.META.ach.skin})")
+        check('a costume costs shards, is worn and gives an achievement',sk['sh']==s0-15 and 'ember' in sk['skins'] and sk['sel']=='ember' and sk['ach'],sk)
+        await pg.keyboard.press('Escape');await pg.wait_for_timeout(300)
+        await ev("()=>__DH.openRecords()");await pg.wait_for_timeout(300)
+        check('records screen shows the lifetime numbers',await ev("()=>__DH.mode")=='rec' and await pg.locator('#recGrid .rc').count()>=16)
+        await pg.keyboard.press('Escape');await pg.wait_for_timeout(200)
+        g=await ev("()=>{document.getElementById('tGfx').click();const a=__DH.LOWG,s=JSON.parse(localStorage.getItem('deephold_set')).gfx;document.getElementById('tGfx').click();return [a,s,__DH.LOWG]}")
+        check('low graphics can be switched on and off and is remembered',g==[True,'low',False],g)
+        a=await ev("()=>__DH.ACH.map(a=>a.id)")
+        docs=(pathlib.Path(__file__).resolve().parent.parent/'docs'/'ACHIEVEMENTS.md').read_text(encoding='utf-8')
+        check('32 achievements, all listed in docs/ACHIEVEMENTS.md',len(a)==32 and all(f'`{x}`' in docs for x in a),len(a))
+
+        # ---- Peaceful mode
+        await fresh()
+        await pg.click('#startBtn');await pg.wait_for_timeout(500);await pg.click('#mdPeace');await pg.wait_for_timeout(800)
+        pc=await ev("""()=>{const D=__DH;const o={peace:D.S.peace,cozy:D.S.cozy,tut:D.S.tut};D.startNight(false);o.phase=D.S.phase;o.day=D.S.day;o.q=D.S.spawnQ.length;D.tick(60);o.en=D.enemies.length;D.save();
+          o.keys=Object.keys(localStorage).filter(k=>k.startsWith('deephold_save'));return o}""")
+        check('Peaceful mode: no night, the next day starts at once and no monsters come',pc['peace'] and pc['phase']=='day' and pc['day']==2 and pc['q']==0 and pc['en']==0,pc)
+        check('Peaceful mode has its own save',pc['keys']==['deephold_save_pc'],pc['keys'])
+
+        # ---- audit fixes
+        await fresh()
+        await ev("()=>{const D=__DH;D.META.sel.mode='challenge';D.start()}");await pg.wait_for_timeout(300)
+        win=await ev("""()=>{const D=__DH;D.S.day=10;D.S.kills=120;D.S.phase='night';D.S.spawnQ=[];D.enemies.length=0;D.endNight();const a=D.META.shards,s=D.readSave('ch');
+          return {mode:D.mode,shards:a,day:s&&s.S.day,endless:s&&s.S.endless,awN:s&&s.S.awN}}""")
+        check('winning saves at once, so a reload cannot pay the reward again',win['mode']=='win' and win['day']==11 and win['endless'] and win['awN']==10,win)
+        await ev("()=>__DH.setModeRaw('menu')");await pg.reload();await pg.wait_for_timeout(500)
+        rl=await ev("()=>{const D=__DH,s0=D.META.shards;D.cont('ch');return {day:D.S.day,endless:D.S.endless,same:D.META.shards===s0}}")
+        check('after a reload the game goes on as Endless',rl['day']==11 and rl['endless'] and rl['same'],rl)
+        await fresh()
+        await ev("()=>{const D=__DH;D.META.sel.mode='cozy';D.start()}");await pg.wait_for_timeout(300)
+        gh=await ev("""()=>{const D=__DH;D.S.vil.mira={col:Math.floor(D.core.x/20)-6,gy:40};D.tick(5);const had=!!D.NPCS.mira;D.TQ.push('old message');
+          D.setModeRaw('menu');D.start();return {had,left:Object.keys(D.NPCS).length,tq:D.TQ.length}}""")
+        check('a new game does not keep villagers or messages from the last one',gh['had'] and gh['left']==0 and gh['tq']==0,gh)
+        cz=await ev("""()=>{const D=__DH;D.S.phase='night';D.S.spawnQ=[];D.enemies.length=0;D.S.kills=25;const s0=D.META.shards;D.endNight();const perk=D.mode,s1=D.META.shards;
+          D.pickPerk(0);return {perk,before:s1-s0,after:D.META.shards-s0,awK:D.S.awK,saved:D.readSave('cz').S.awN}}""")
+        check('Cozy: night shards are paid with the save when the perk is picked',cz['perk']=='perk' and cz['before']==0 and cz['after']==5 and cz['saved']==1,cz)
+        check('Cozy: kills below 10 carry over to the next night',cz['awK']==20,cz)
+        np=await ev("""()=>{const D=__DH;for(const p of D.PERKS)D.S.perks[p.id]=p.max;D.S.phase='night';D.S.spawnQ=[];D.enemies.length=0;D.endNight();return {mode:D.mode,day:D.S.day}}""")
+        check('with every perk at its max the dawn skips the perk screen',np['mode']=='play' and np['day']==3,np)
+        eng=await ev("()=>{const D=__DH,o0=D.S.owned.bolt,m0=D.S.mods.tcost;D.S.owned.bolt=2;D.S.mods.tcost=.8;const c=D.tCost('bolt').c;D.S.owned.bolt=o0;D.S.mods.tcost=m0;return c}")
+        check('Engineer prices are not rounded up by float error',eng==12,eng)
+        await fresh({'shards':300,'chars':['miner','engineer'],'sel':{'char':'engineer','diff':0,'skin':'classic','mode':'cozy'}})
+        fb=await ev("""()=>{const D=__DH;D.META.sel.mode='cozy';D.start();const t=D.turrets.find(q=>q.free);if(!t)return {free:false};const c0=D.S.ore.c,o0=D.S.owned.bolt||0;D.sellTurret(t);
+          return {free:true,copper:D.S.ore.c-c0,owned:(D.S.owned.bolt||0)-o0}}""")
+        check("Engineer's free Bolt: selling it gives nothing and keeps Bolt prices",fb=={'free':True,'copper':0,'owned':0},fb)
+        mm=await ev("""()=>{const D=__DH;D.save();const raw=JSON.parse(localStorage.getItem('deephold_save'));raw.S.cozy=false;localStorage.setItem('deephold_save',JSON.stringify(raw));
+          const r=D.readSave('cz');raw.S.cozy=true;localStorage.setItem('deephold_save',JSON.stringify(raw));return {wrong:r===null,right:!!D.readSave('cz')}}""")
+        check("a save is only read from its own mode's slot",mm['wrong'] and mm['right'],mm)
+        pl=await ev("""()=>{const D=__DH;D.S.ore.c=50;const o0=D.S.owned.bolt||0;D.openShop();D.buy('t:bolt');const c1=D.S.ore.c;D.save();const s=D.readSave('cz').S;
+          return {inHand:!!D.S.placing,paid:50-c1,savedC:s.ore.c,savedOwned:s.owned.bolt||0,o0}}""")
+        check('a save made with a turret in hand keeps its price',pl['inHand'] and pl['paid']>0 and pl['savedC']==50 and pl['savedOwned']==pl['o0'],pl)
+        await ev("()=>__DH.setModeRaw('menu')")
+        print(len(errs),'page error(s)');[print(e) for e in errs[:10]]
+        await b.close()
+        print('NO ERRORS' if not fails and not errs else 'FAILED: '+str(fails))
+asyncio.run(main())

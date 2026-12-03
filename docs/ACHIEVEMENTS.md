@@ -25,5 +25,18 @@ Create these in Steamworks (App Admin → Stats & Achievements). Use the **API n
 | 19 | `rail` | Big Gun | Buy the Railgun. |
 | 20 | `chars` | Full Crew | Unlock every character. |
 | 21 | `endless15` | Night Owl | Reach night 15 in endless mode. |
+| 22 | `elite10` | Giant Slayer | Defeat 10 elite monsters in total. |
+| 23 | `village` | Full House | Have all 5 villagers move in, in one game. |
+| 24 | `home` | Home Sweet Home | Build every village decoration in one game. |
+| 25 | `daily5` | Daily Digger | Survive 5 nights in a Daily Challenge. |
+| 26 | `quest20` | Helping Hand | Complete 20 quests in one game. |
+| 27 | `skin` | Dressed Up | Unlock a costume. |
+| 28 | `finds` | Collector | Find every treasure in one world. |
+| 29 | `bomb` | Demolition Crew | Break 150 blocks with bombs in total. |
+| 30 | `master` | Master Builder | Give a turret a mastery. |
+| 31 | `warden` | Ice Breaker | Defeat the Frost Warden. |
+| 32 | `tyrant` | Fire Fighter | Defeat the Magma Tyrant. |
 
 Translated names and descriptions for Steam's achievement localisation are in the game's language tables in `game/index.html`: keys `n_a_<api name>` (name) and `d_a_<api name>` (description) in `L.id`, `L.es` and `L.zh`.
+
+Achievements are not given in Peaceful mode (no monsters). Achievements 22-32 were added in version 1.3.
