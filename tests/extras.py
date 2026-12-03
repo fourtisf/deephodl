@@ -187,6 +187,15 @@ async def main():
         pl=await ev("""()=>{const D=__DH;D.S.ore.c=50;const o0=D.S.owned.bolt||0;D.openShop();D.buy('t:bolt');const c1=D.S.ore.c;D.save();const s=D.readSave('cz').S;
           return {inHand:!!D.S.placing,paid:50-c1,savedC:s.ore.c,savedOwned:s.owned.bolt||0,o0}}""")
         check('a save made with a turret in hand keeps its price',pl['inHand'] and pl['paid']>0 and pl['savedC']==50 and pl['savedOwned']==pl['o0'],pl)
+        # ---- facing: walking faces the walking direction, shooting faces the aim
+        await ev("()=>{const D=__DH;D.setModeRaw('menu');D.META.sel.mode='cozy';D.start();D.S.tip=null;D.S.placing=null;D.enemies.length=0}")
+        await pg.mouse.move(60,380);await pg.wait_for_timeout(150);fc={}
+        await pg.keyboard.down('ArrowRight');await pg.wait_for_timeout(450);fc['walk']=await ev("()=>__DH.P.face")
+        await pg.keyboard.up('ArrowRight');await pg.wait_for_timeout(400);fc['stop']=await ev("()=>__DH.P.face")
+        await pg.mouse.move(50,380);await pg.wait_for_timeout(120);fc['mouse']=await ev("()=>__DH.P.face")
+        await pg.keyboard.down('ArrowLeft');await pg.mouse.move(1200,380);await pg.mouse.down();await pg.wait_for_timeout(300);fc['shoot']=await ev("()=>__DH.P.face")
+        await pg.mouse.up();await pg.keyboard.up('ArrowLeft')
+        check('walking faces the walking side; stopping keeps it until the mouse moves; shooting faces the aim',fc=={'walk':1,'stop':1,'mouse':-1,'shoot':1},fc)
         await ev("()=>__DH.setModeRaw('menu')")
         print(len(errs),'page error(s)');[print(e) for e in errs[:10]]
         await b.close()
