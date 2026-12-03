@@ -309,7 +309,7 @@ def mix_audio(starts, total, t_night):
     ins, fl = [], []
     ins += ['-i', str(WORK / 'music_day.wav'), '-i', str(WORK / 'music_night.wav')]
     tn = t_night
-    fl.append(f'[0:a]atrim=0:{tn + .5:.3f},afade=t=in:st=0:d=1.6,afade=t=out:st={tn - .1:.3f}:d=.6[md]')
+    fl.append(f'[0:a]atrim=0:{tn + .5:.3f},afade=t=in:st=0:d=1.6,afade=t=out:st={tn - .1:.3f}:d=0.6[md]')
     fl.append(f'[1:a]afade=t=out:st={total - tn - 3.2:.3f}:d=3.0,adelay={int(tn * 1000)}:all=1[mn]')
     fl.append('[md][mn]amix=inputs=2:normalize=0:duration=longest[mus]')
     sfx = []
@@ -351,7 +351,7 @@ def assemble(starts, total):
         fl.append(f'[{n + j}:v]format=rgba,fade=t=in:st=0:d={fd}:alpha=1,fade=t=out:st={ln - fd:.3f}:d={fd}:alpha=1,setpts=PTS-STARTPTS+{t0:.4f}/TB[c{j}]')
         fl.append(f'[{cur}][c{j}]overlay=0:0:eof_action=pass:enable=\'between(t,{t0:.4f},{t0 + ln:.4f})\'[o{j}]')
         cur = f'o{j}'
-    fl.append(f'[{cur}]fade=t=in:st=0:d=1.3,fade=t=out:st={total - .9:.3f}:d=.9,format=yuv420p[vout]')
+    fl.append(f'[{cur}]fade=t=in:st=0:d=1.3,fade=t=out:st={total - .9:.3f}:d=0.9,format=yuv420p[vout]')
     a = n + len(CARDS)
     ins += ['-i', str(WORK / 'mix.wav')]
     OUT.parent.mkdir(parents=True, exist_ok=True)

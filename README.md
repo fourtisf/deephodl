@@ -220,7 +220,7 @@ After `npm install`, `run_all.py` also runs `tests/electron_app.js` (or run `npm
 ## Suggested next steps
 
 1. ~~Rename.~~ Done in v1.4: the game is called Burrowlight.
-2. Commission final key art for the capsules. The capsule images in `art/` are placeholders rendered from the game. The store screenshots in `art/screenshots/` are made by `python tools/steam_screenshots.py` (add `id`, `es` or `zh` for other languages).
+2. Commission final key art for the capsules. The capsule images in `art/` are placeholders rendered from the game by `python tools/capsules.py`, and `python tools/trailer.py` renders the 60-second trailer into `art/trailer/` (see `art/trailer/README.md`). The store screenshots in `art/screenshots/` are made by `python tools/steam_screenshots.py` (add `id`, `es` or `zh` for other languages).
 3. Run playtests for balance. All numbers live in `TDEF`, `EDEF`, `waveFor()`, `PERKS` and `PERM`.
 4. Test on Steam Deck. The Gamepad API works in Electron. Test with Steam Input enabled and disabled.
 5. Optional: port to Godot if you want native performance or console builds. The data tables translate 1:1.
