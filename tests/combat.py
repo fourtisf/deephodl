@@ -5,7 +5,8 @@ import asyncio
 from playwright.async_api import async_playwright
 # Combat fixes from the v1.3.5 audit: monsters on a roof over the Core dig down, upgraded mines only go off inside
 # their blast, fast shots do not pass through 1-tile walls, the mortar fires while a monster stands next to it,
-# a destroyed turret does not raise the next price, and a falling turret never shares a cell with another one.
+# a destroyed turret does not raise the next price, a falling turret never shares a cell with another one,
+# and a Burrower that breaks into the player's tunnel follows it (the game's hook).
 SETUP="""(seed)=>{const D=__DH;D.setModeRaw('menu');D.META.sel.mode='challenge';D.start(seed);D.setModeRaw('play');D.S.tip=null;
   D.S.ore.c=999;D.S.ore.i=999;D.S.ore.x=999;D.turrets.length=0;D.enemies.length=0;D.S.spawnQ=[];D.P.inv=1e9}"""
 TOP="const T=D.tiles,W=240,top=x=>{for(let y=0;y<130;y++)if(T[y*W+x])return y;return 129},c=Math.floor((D.core.x+D.core.w/2)/20);"
@@ -59,6 +60,13 @@ async def main():
         st=await ev("""()=>{const D=__DH;"""+TOP+PLACE+"""const tx=c+14,a=place('bolt',tx),y=top(tx);T[(y-1)*W+tx]=3;D.markDirty(tx,y-1);const b=place('frost',tx);
           if(!b)return {placed:false};T[(y-1)*W+tx]=0;D.markDirty(tx,y-1);D.S.phase='day';D.S.t=1e9;D.tick(5);return {placed:true,a:[a.tx,a.ty],b:[b.tx,b.ty]}}""")
         check('a falling turret rests on the turret below it',st.get('placed') and st['b'][1]==st['a'][1]-1,st)
+        # a Burrower that breaks into the player's tunnel races along it instead of digging a corridor under it
+        await ev(SETUP,4242)
+        bt=await ev("""()=>{const D=__DH;"""+TOP+"""const R=top(c+4)+7;for(let x=c+4;x<=c+40;x++){T[R*W+x]=0;D.markDirty(x,R)}for(let y=top(c+4);y<=R;y++){T[y*W+c+4]=0;D.markDirty(c+4,y)}
+          D.S.phase='night';D.S.t=999;D.core.maxHp=D.core.hp=1e9;D.buildFF();const e=D.spawnAt('burrower',(c+38)*20+10,(R+1)*20+18);e.hp=e.maxHp=1e9;e.tx=c+38;e.ty=R+1;
+          let inT=0,under=0,reach=-1;for(let s=0;s<600;s++){D.P.inv=1e9;D.P.x=(c-30)*20;D.P.y=0;D.P.vy=0;D.tick(1);if(!D.enemies.includes(e))break;if(e.ty===R)inT++;else if(e.ty===R+1)under++;if(reach<0&&e.tx<=c+6)reach=s}
+          return {inT,under,reach}}""")
+        check('a Burrower in the player\'s tunnel races along it to the Core',bt['reach']>=0 and bt['inT']>bt['under'],bt)
         await ev("()=>__DH.setModeRaw('menu')")
         print(len(errs),'page error(s)');[print(e) for e in errs[:10]]
         await b.close()

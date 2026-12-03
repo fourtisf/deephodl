@@ -2506,7 +2506,7 @@ function groundAI(e,dt){
   const dc=Math.abs(cxOf(core)-cxOf(e))+Math.max(0,e.y+e.h-(core.y+core.h));
   if(e.bestD===undefined||dc<e.bestD-8){e.bestD=dc;e.noProg=0}else if(!tgt&&S.time-(e.lastBrick||-9)>2)e.noProg=(e.noProg||0)+1;
   if(e.noProg>=7){e.noProg=0;e.bestD=undefined;burrow(e)}}}
-let FF=null,ffDirty=true,ffT=-9;
+let FF=null,FFC=null,ffDirty=true,ffT=-9;// FF: dig-cost distance to the Core; FFC: the step cost of each tile used to build it
 function buildFF(){const N=W*H;if(!FF)FF=new Float64Array(N);FF.fill(1e9);const C=new Float32Array(N);
  for(let i=0;i<N;i++){const t=tiles[i];if(t===BEDROCK||t===FOUND){C[i]=-1;continue}
   if(t===AIR){const x=i%W,y=(i/W)|0;let tch=false;for(let dy=-1;dy<=1&&!tch;dy++)for(let dx=-1;dx<=1;dx++){if(!dx&&!dy)continue;const xx=x+dx,yy=y+dy;if(xx<0||xx>=W||yy>=H||(yy>=0&&tiles[yy*W+xx])){tch=true;break}}C[i]=tch?1:18}
@@ -2518,7 +2518,7 @@ function buildFF(){const N=W*H;if(!FF)FF=new Float64Array(N);FF.fill(1e9);const 
   if(p>FF[i])continue;const x=i%W,ci=C[i]<0?1:C[i],nd=p+ci;
   if(x>0&&C[i-1]>=0&&nd<FF[i-1]){FF[i-1]=nd;push(nd,i-1)}if(x<W-1&&C[i+1]>=0&&nd<FF[i+1]){FF[i+1]=nd;push(nd,i+1)}
   if(i>=W&&C[i-W]>=0&&nd<FF[i-W]){FF[i-W]=nd;push(nd,i-W)}if(i<N-W&&C[i+W]>=0&&nd<FF[i+W]){FF[i+W]=nd;push(nd,i+W)}}
- ffDirty=false;ffT=S.time}
+ FFC=C;ffDirty=false;ffT=S.time}
 function spawnUnder(type,side,elite){const d=EDEF[type],cc=Math.floor(cxOf(core)/TS);let tx=clamp(cc+side*(9+Math.floor(Math.random()*(d.boss?14:22))),4,W-5),ty=clamp(surf[tx]+(d.boss?14:8)+Math.floor(Math.random()*16),SURF+5,H-6);
  if(tiles[ty*W+tx]===BEDROCK)ty-=3;const e=spawnAt(type,tx*TS+TS/2,ty*TS+TS/2+d.h/2,elite?ELITE_OPT:undefined);e.tx=tx;e.ty=ty;e.trail=[];burst(tx*TS+10,ty*TS+10,'#8a5a36',12,120);
  if(d.boss){banner(T('b_queen'),T('b_queen_s'),'red');shake(10)}else if(!S.burWarn){S.burWarn=true;toast(T('t_burrow'))}return e}
@@ -2531,8 +2531,9 @@ function burrowAI(e,dt){if(!FF||(ffDirty&&S.time-ffT>.8))buildFF();if(!e.trail)e
  const gx=e.tx*TS+TS/2,gy=e.ty*TS+TS/2,dx=gx-cx,dy=gy-cy,d=Math.hypot(dx,dy);
  if(d>1.5){if(solid(e.tx,e.ty)&&!(e.tx===ci&&e.ty===cj&&e.inRock&&!e.dug)){if(e.atk<=0){if(!hitTileBy(e,e.tx,e.ty)){e.tx=ci;e.ty=cj}e.atk=e.boss?.3:.4;e.swing=.2}e.vx=0;e.vy=0;return}
   const m=Math.min(d,e.spd*(e.slow>0?.45:1)*dt);e.x+=dx/d*m;e.y+=dy/d*m;e.vx=dx/d*e.spd;e.vy=dy/d*e.spd;if(Math.abs(dx)>.5)e.dir=dx>0?1:-1;trailPush(e);return}
- e.x=gx-e.w/2;e.y=gy-e.h/2;let best=null,bd=FF[e.ty*W+e.tx];
- for(const [ox,oy] of [[1,0],[-1,0],[0,1],[0,-1]]){const nx=e.tx+ox,ny=e.ty+oy;if(nx<0||nx>=W||ny<0||ny>=H)continue;const v=FF[ny*W+nx];if(v<bd){bd=v;best=[nx,ny]}}
+ e.x=gx-e.w/2;e.y=gy-e.h/2;let best=null,bd=1e18;const f0=FF[e.ty*W+e.tx];
+ // cheapest next step = neighbour's distance + the cost of entering it (open tunnels are cheap), always moving closer
+ for(const [ox,oy] of [[1,0],[-1,0],[0,1],[0,-1]]){const nx=e.tx+ox,ny=e.ty+oy;if(nx<0||nx>=W||ny<0||ny>=H)continue;const n=ny*W+nx,f=FF[n];if(!(f<f0))continue;const v=f+(FFC&&FFC[n]>0?FFC[n]:0);if(v<bd){bd=v;best=[nx,ny]}}
  if(!best){const dxc=cxOf(core)-cx,dyc=cyOf(core)-cy;best=Math.abs(dxc)>Math.abs(dyc)?[e.tx+Math.sign(dxc),e.ty]:[e.tx,e.ty+Math.sign(dyc)]}
  if(best[0]<0||best[0]>=W||best[1]<0||best[1]>=H)return;
  if(solid(best[0],best[1])){e.vx=(best[0]-e.tx)*2;e.vy=(best[1]-e.ty)*2;if(best[0]!==e.tx)e.dir=best[0]>e.tx?1:-1;e.digging=true;
