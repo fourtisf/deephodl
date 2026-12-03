@@ -59,7 +59,7 @@ Compared with the plan in the launch kit, the digging is shorter, so the middle 
 4. **Cards.** Transparent PNGs rendered from HTML, faded in and out by ffmpeg.
 5. **Mix.**
    - Both stems are measured with EBU R128. The effects are set about 6 LU under the music.
-   - The master is levelled to about -16 LUFS with a limiter at about -1.5 dBFS, and fades out over the last second.
+   - The master is levelled to -16 LUFS and then limited at -2.5 dBFS, so AAC peaks stay under -1 dBTP. The limiter takes up to about 4-5 dB off the loudest hits, so the result is about -17 LUFS. It fades out over the last second.
 6. **Encode.** libx264 (`-preset slow -crf 19 -tune animation`), yuv420p, AAC 192 kb/s, `+faststart`.
 
 ## What is staged

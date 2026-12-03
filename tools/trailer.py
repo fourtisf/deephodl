@@ -305,7 +305,7 @@ def loudness(path):
 
 def mix_audio(starts, total, t_night):
     """Music bed + every shot's sound effects (placed at the shot's start, faded with the cross-fades),
-    levelled to about -16 LUFS with peaks under -1.5 dBFS."""
+    levelled to -16 LUFS before a limiter at -2.5 dBFS (about -17 LUFS after it), so AAC peaks stay under -1 dBTP."""
     ins, fl = [], []
     ins += ['-i', str(WORK / 'music_day.wav'), '-i', str(WORK / 'music_night.wav')]
     tn = t_night
@@ -321,15 +321,15 @@ def mix_audio(starts, total, t_night):
         sfx.append(f'[s{i}]')
     fl.append(''.join(sfx) + f'amix=inputs={len(sfx)}:normalize=0:duration=longest[fx]')
     # measure both stems, then set the effects about 6 LU under the music
-    run(['ffmpeg', '-y', '-hide_banner', *ins, '-filter_complex', ';'.join(fl), '-map', '[mus]', '-t', f'{total:.3f}', str(WORK / 'stem_music.wav')])
-    run(['ffmpeg', '-y', '-hide_banner', *ins, '-filter_complex', ';'.join(fl), '-map', '[fx]', '-t', f'{total:.3f}', str(WORK / 'stem_fx.wav')])
+    run(['ffmpeg', '-y', '-hide_banner', *ins, '-filter_complex', ';'.join(fl),
+         '-map', '[mus]', '-t', f'{total:.3f}', str(WORK / 'stem_music.wav'), '-map', '[fx]', '-t', f'{total:.3f}', str(WORK / 'stem_fx.wav')])
     lm, lf = loudness(WORK / 'stem_music.wav'), loudness(WORK / 'stem_fx.wav')
     fx_db = max(-30.0, min(6.0, (lm - 6.0) - lf))
     run(['ffmpeg', '-y', '-hide_banner', '-i', str(WORK / 'stem_music.wav'), '-i', str(WORK / 'stem_fx.wav'), '-filter_complex',
          f'[1:a]volume={fx_db:.2f}dB[f];[0:a][f]amix=inputs=2:normalize=0,atrim=0:{total:.3f}', str(WORK / 'mix_raw.wav')])
     gain = -16.0 - loudness(WORK / 'mix_raw.wav')
     run(['ffmpeg', '-y', '-hide_banner', '-i', str(WORK / 'mix_raw.wav'), '-af',
-         f'volume={gain:.2f}dB,alimiter=limit=0.84:attack=2:release=60:level=disabled,afade=t=out:st={total - 1.0:.3f}:d=1.0',
+         f'volume={gain:.2f}dB,alimiter=limit=0.75:attack=2:release=60:level=disabled,afade=t=out:st={total - 1.0:.3f}:d=1.0',
          '-ar', '48000', '-c:a', 'pcm_s16le', str(WORK / 'mix.wav')])
     print(f'  audio: music {lm:.1f} LUFS, effects {lf:.1f} LUFS -> effects {fx_db:+.1f} dB, master {gain:+.1f} dB')
 
