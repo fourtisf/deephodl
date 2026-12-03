@@ -2,9 +2,16 @@
 const { contextBridge, ipcRenderer } = require('electron');
 
 // 1) Restore saved progress into localStorage before the game boots.
+//    The file is the master copy (Steam Cloud may have replaced it with the one from another PC or a Steam Deck),
+//    so a save that is gone from the file (a finished game) is removed here too instead of coming back.
 try {
-  const data = ipcRenderer.sendSync('store:load') || {};
-  for (const [k, v] of Object.entries(data)) if (k.startsWith('deephold_')) localStorage.setItem(k, v);
+  const data = ipcRenderer.sendSync('store:load');
+  if (data && typeof data === 'object') {
+    for (const [k, v] of Object.entries(data)) if (k.startsWith('deephold_') && typeof v === 'string') localStorage.setItem(k, v);
+    const stale = [];
+    for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith('deephold_') && !(k in data)) stale.push(k); }
+    stale.forEach((k) => localStorage.removeItem(k));
+  }
 } catch (e) { /* first launch */ }
 
 // 2) Mirror all deephold_* keys to disk (Steam Auto-Cloud syncs that folder).

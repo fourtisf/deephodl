@@ -1,5 +1,5 @@
 // Electron shell test: the game loads in Electron, saves survive restarts (including a
-// "fresh machine" restore from the Steam Cloud file), the Settings fullscreen toggle drives
+// "fresh machine" restore from the Steam Cloud file, and a save deleted in the cloud file staying deleted), the Settings fullscreen toggle drives
 // win.setFullScreen, the window.__DH test hook is hidden unless debugging, the Quit button
 // closes the app, and game errors are written to userData/logs/errors.log.
 //
@@ -152,6 +152,17 @@ async function closeSettings(win) { await win.click('#setClose'); await win.wait
   let log = ''; try { log = fs.readFileSync(path.join(userData, 'logs', 'errors.log'), 'utf8'); } catch {}
   check('error written to logs/errors.log', log.includes('elec-err-test'));
   if (expectHook) check('quitting saved the game', JSON.parse((readFile('saves/deephold.json') || {}).deephold_save || '{"S":{"ore":{}}}').S.ore.c === 789);
+
+  // ---------- Run 4: Steam Cloud brings a file where a game was finished on another PC ----------
+  // Keys missing from the file must disappear here too, or a finished game would come back.
+  const cloud = readFile('saves/deephold.json') || {};
+  delete cloud.deephold_probe; delete cloud.deephold_save;
+  fs.writeFileSync(path.join(userData, 'saves', 'deephold.json'), JSON.stringify(cloud));
+  ({ app, win } = await launch('run4'));
+  const left = await win.evaluate(() => ({ probe: localStorage.getItem('deephold_probe'), save: localStorage.getItem('deephold_save'), set: !!localStorage.getItem('deephold_set') }));
+  check('a save removed from the cloud file is removed on start', left.probe === null && left.save === null && left.set, left);
+  check('no Continue button for the finished game', !(await win.isVisible('#contBtn')));
+  await app.close().catch(() => {});
 
   fs.rmSync(userData, { recursive: true, force: true });
   if (errors.length) console.log(errors.join('\n'));

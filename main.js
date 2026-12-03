@@ -47,8 +47,9 @@ function writeSaves(data) {
   } catch (err) { console.error('[save] failed', err); return false; }
 }
 ipcMain.on('store:load', (e) => {
-  try { const json = fs.readFileSync(saveFile(), 'utf8'); e.returnValue = JSON.parse(json); lastWritten = json; }
-  catch { e.returnValue = {}; }
+  // null = no readable save file (first launch, or a damaged file): the page then keeps what it has.
+  try { const json = fs.readFileSync(saveFile(), 'utf8'), data = JSON.parse(json); e.returnValue = data && typeof data === 'object' ? data : null; lastWritten = json; }
+  catch { e.returnValue = null; }
 });
 ipcMain.on('store:save', (_e, data) => { writeSaves(data); });
 // Synchronous variant for the final flush on quit, so the last seconds of progress are not lost.

@@ -3,7 +3,7 @@
   "productName": "DEEPHOLD",
   "version": "1.3.4",
   "description": "Dig by day, hold by night. A 2D dig-and-defend roguelite.",
-  "author": "Fourtis",
+  "author": "DEEPHOLD",
   "main": "main.js",
   "scripts": {
     "start": "electron .",
@@ -21,7 +21,7 @@
     "playwright-core": "1.63.0"
   },
   "build": {
-    "appId": "com.fourtis.deephold",
+    "appId": "com.deephold.game",
     "productName": "DEEPHOLD",
     "files": [
       "main.js",

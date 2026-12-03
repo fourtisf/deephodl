@@ -83,7 +83,7 @@ python tests/run_all.py --soak   # + 13-night soak in both modes
 8. **Touch:** on-screen buttons call `tkey()` / `onPress()` with the same keys as the keyboard, and a finger on the canvas goes through `pressL()` like the left mouse button. A new action needs a key first; then it can get a touch button. Check new HUD elements on a phone-sized landscape screen (`tests/touch.py` uses 844×390).
 9. Do not rename the game until ALFA confirms a name. "Deephold" is already taken on Steam; candidates are in `docs/STEAM_LAUNCH_KIT.md`. When he decides:
    - Replace the visible strings: search `DEEPHOLD`, `Deephold`, `<title>`.
-   - Update `productName` in `package.json`.
+   - Update `productName` and `author` (the publisher name is the game name) in `package.json`.
    - Regenerate the capsules.
 
 ## Task list (in order)
@@ -93,7 +93,7 @@ python tests/run_all.py --soak   # + 13-night soak in both modes
    - Fullscreen uses Electron's `win.setFullScreen` through the bridge (`steamBridge.setFullscreen` / `isFullscreen` / `onFullscreen`) and is remembered in `userData/window.json`.
    - Dependency versions are pinned exactly (electron 45.6.0, electron-builder 26.18.0, steamworks.js 0.4.0).
    - The Steamworks redistributable is copied next to the exe (`extraFiles`).
-   - The exe has an icon (`build/icon.png`, a placeholder made from the Core sprite) and the company name from `author` in `package.json` ("Fourtis", taken from the app id; change it if ALFA wants another publisher name).
+   - The exe has an icon (`build/icon.png`, a placeholder made from the Core sprite) and the company name from `author` in `package.json`. ALFA chose the game name as the publisher name, so `author` is "DEEPHOLD" (app id `com.deephold.game`); it changes with the rename.
 3. **Steam integration** (once ALFA has created the app in Steamworks):
    - Set the App ID.
    - Create the 32 achievements from `docs/ACHIEVEMENTS.md`.
