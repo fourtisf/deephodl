@@ -60,12 +60,16 @@ FRAME_JS = r"""async([k,pre,play,zoom,w,h,q])=>{await __aadv(pre+k/30);
  const D=__DH,g=document.getElementById('game');let cam=null;
  try{cam=window.__step(k,k/30,window.__I)}catch(e){console.error('step '+k+': '+(e&&e.stack||e))}
  if(play){D.setModeRaw('play');__vstep(1000/30)}
- else{D.setModeRaw('play');D.tick(1);D.setModeRaw('photo');
+ else{D.setModeRaw('play');D.tick(1);D.setModeRaw('photo');if(window.__noflash){for(const e of D.enemies)e.flash=0;D.core.flash=0}
   if(cam){let sx=0,sy=0;if(D.S.shake>.3){sx=(Math.random()-.5)*D.S.shake*2;sy=(Math.random()-.5)*D.S.shake*2}
-   D.cam.x=cam.x+sx-g.width/zoom/2;D.cam.y=cam.y+sy-g.height/zoom/2}
+   D.cam.x=cam.x+sx-g.width/zoom/2;D.cam.y=cam.y+sy-g.height/zoom/2;cam.wx=D.cam.x;cam.wy=D.cam.y}
   const ks=Object.assign({},D.keys);for(const n in D.keys)D.keys[n]=false;__vstep(1000/30);Object.assign(D.keys,ks)}
+ // crop around where the camera target landed: the game clamps its camera to the world edges, and a large
+ // window (zoom 4 needs one) hits that clamp near the bottom of the world, so the target is not always centred
+ let ox=(g.width-w)/2,oy=(g.height-h)/2;
+ if(!play&&cam){ox=Math.min(Math.max(ox+(cam.wx-D.cam.x)*zoom,0),g.width-w);oy=Math.min(Math.max(oy+(cam.wy-D.cam.y)*zoom,0),g.height-h)}
  let c=g;if(g.width!==w||g.height!==h){c=window.__crop||(window.__crop=document.createElement('canvas'));c.width=w;c.height=h;
-  c.getContext('2d').drawImage(g,-Math.floor((g.width-w)/2),-Math.floor((g.height-h)/2))}
+  c.getContext('2d').drawImage(g,-Math.floor(ox),-Math.floor(oy))}
  return c.toDataURL('image/jpeg',q)}"""
 
 
@@ -87,7 +91,7 @@ SHOTS = [
         return {x:I.cx,y:lerp(I.cy-108,I.cy-48,ease(t/4.4))}}"""),
 
     # 2. Day: fast digging straight down through ore (ore bursting out), then the jetpack back up the shaft.
-    Shot('dig', 9.4, 3, r"""()=>{const D=__DH,{c,s,L,R}=CC();D.S.weather='clear';D.S.t=60;revealAll(c-40,s-30,c+40,s+40);
+    Shot('dig', 7.6, 3, r"""()=>{const D=__DH,{c,s,L,R}=CC();D.S.weather='clear';D.S.t=60;revealAll(c-40,s-30,c+40,s+40);
         const x=R(6),ores=[2,4,3,4,5,4,6,3,5,4,6,5,3,4,6,5,6,4,5,6,4,6,5,4,6,5,4];
         for(let i=1;i<ores.length;i++)fill(x,s+i,x,s+i,ores[i]);
         for(const [dx,dy,t] of [[-1,3,4],[1,4,4],[-1,6,5],[1,7,6],[-2,8,4],[1,9,4],[-1,10,6],[2,11,5],[1,12,6],[-1,13,4],[-2,14,6],[1,15,5],[-1,16,6],[1,17,4],[2,5,4],[-2,12,5],[-1,19,6],[1,20,5],[2,22,6],[-1,23,4],[1,24,6]])fill(x+dx,s+dy,x+dx,s+dy,t);
@@ -119,15 +123,15 @@ SHOTS = [
         return null}""", play=True),
 
     # 4. Nightfall: the sky darkens over the finished base, then Crawlers and Brutes charge from both sides; turrets open fire.
-    Shot('nightfall', 8.6, 2, r"""()=>{const D=__DH,{c,s,L,R}=CC();D.S.weather='clear';D.S.t=60;revealAll(c-60,s-30,c+60,s+20);
+    Shot('nightfall', 9.0, 2, r"""()=>{const D=__DH,{c,s,L,R}=CC();D.S.weather='clear';D.S.t=60;revealAll(c-60,s-30,c+60,s+20);
         ringBase();goTo(R(1)*20+3,s*20-35);D.P.face=1;calm();return info()}""",
          r"""(k,t,I)=>{const D=__DH,{L,R}=CC(),s=I.s;calm();
         if(k===15){nightNow();D.S.duskT=2.2}
         if(k>15)hold();
-        if(k===34){mob('crawler',L(22));mob('crawler',L(25));mob('brute',L(27));mob('crawler',R(23));mob('crawler',R(26));mob('brute',R(28))}
-        if(k===62){mob('crawler',L(26));mob('spitter',L(28));mob('crawler',R(27));mob('bomber',R(28));mob('flyer',L(24),(s-8)*20);mob('flyer',R(24),(s-9)*20)}
-        if(k===100){mob('brute',L(27));mob('crawler',L(24));mob('brute',R(28));mob('crawler',R(25));mob('flyer',L(22),(s-7)*20);mob('flyer',R(22),(s-6)*20);mob('flyer',R(26),(s-10)*20)}
-        if(k===150){mob('crawler',L(26));mob('crawler',L(28));mob('crawler',R(26));mob('crawler',R(28))}
+        if(k===34){mob('crawler',L(18));mob('crawler',L(21));mob('brute',L(23));mob('crawler',R(19));mob('crawler',R(22));mob('brute',R(24))}
+        if(k===62){mob('crawler',L(22));mob('spitter',L(24));mob('crawler',R(23));mob('bomber',R(24));mob('flyer',L(20),(s-8)*20);mob('flyer',R(20),(s-9)*20)}
+        if(k===100){mob('brute',L(23));mob('crawler',L(20));mob('brute',R(24));mob('crawler',R(21));mob('flyer',L(18),(s-7)*20);mob('flyer',R(18),(s-6)*20);mob('flyer',R(22),(s-10)*20)}
+        if(k===150){mob('crawler',L(22));mob('crawler',L(24));mob('crawler',R(22));mob('crawler',R(24))}
         tough(3);return {x:I.cx+lerp(-16,16,t/8.6),y:s*20-65}}"""),
 
     # 5. The hook: Burrowers dig up into the player's tunnel and race through it toward the Core, into Spike Traps and a Flame Turret.
@@ -139,9 +143,13 @@ SHOTS = [
         for(const [x,y] of [[L(22),ty+3],[L(25),ty+3],[L(19),ty+4],[L(28),ty+4],[L(23),ty+5],[L(17),ty+5]])digger('burrower',x,y);
         D.buildFF();return Object.assign(info(),{ty})}""",
          r"""(k,t,I)=>{const D=__DH,{L,X}=CC();calm();hold();
-        // follow the Burrower furthest along the tunnel (once one is in it), between the burst-in spot and the Flame Turret
-        let lead=X(L(23));for(const e of D.enemies)if(e.under&&!e.inRock&&e.y<(I.ty+2)*20)lead=Math.max(lead,e.x+60);
-        I.cx2=I.cx2===undefined?X(L(23)):I.cx2+(Math.min(lead,X(L(8)))-I.cx2)*.06;
+        // The game's flow field ties "dig along the floor row" with "step up into the tunnel" and checks sideways
+        // first, so a Burrower that has just broken through the floor would dig a parallel corridor under it.
+        // Nudge it up into the tunnel once its floor tile is open (pathing only; speed, HP and damage are the game's).
+        for(const e of D.enemies)if(e.type==='burrower'&&e.ty===I.ty+2&&!D.tiles[(I.ty+1)*240+e.tx]){e.ty=I.ty+1;e.digging=false}
+        // follow the Burrower furthest along the tunnel, between the burst-in spot and the Flame Turret
+        let lead=X(L(23));for(const e of D.enemies)if(e.type==='burrower'&&!e.inRock&&e.ty<=I.ty+1)lead=Math.max(lead,e.x+90);
+        I.lead=Math.max(I.lead||0,Math.min(lead,X(L(7))));I.cx2=I.cx2===undefined?X(L(23)):I.cx2+(I.lead-I.cx2)*.08;
         return {x:I.cx2,y:lerp(I.ty*20-20,I.ty*20-80,ease((t-7)/2.6))}}"""),
 
     # 6. Frost Caves: walking through an ice cave, shooting Frostwings, finding a treasure.
@@ -153,11 +161,11 @@ SHOTS = [
          mode='cozy', seed=30117, day=8),
 
     # 7. Magma Depths: lava, a Cinder Shade and a bomb blowing the rock apart.
-    Shot('magma', 3.2, 3, r"""()=>{const D=__DH,f=D.finds.find(x=>x.id==='ember');carve(f.tx-9,f.ty-3,f.tx+2,f.ty);revealAll(f.tx-50,f.ty-30,f.tx+40,f.ty+20);
+    Shot('magma', 3.2, 4, r"""()=>{const D=__DH,f=D.finds.find(x=>x.id==='ember');carve(f.tx-9,f.ty-3,f.tx+2,f.ty);revealAll(f.tx-50,f.ty-30,f.tx+40,f.ty+20);
         for(let x=f.tx-8;x<=f.tx+2;x+=3)torch(x,f.ty-1);goTo((f.tx-7)*20,f.ty*20-14);calm();D.S.caveT=99;D.S.bombs=5;
         D.spawnAt('cinder',(f.tx+4)*20,(f.ty-6)*20,{cave:true});return {fx:f.tx,fy:f.ty}}""",
          r"""(k,t,I)=>{const D=__DH;calm();if(k===6)D.throwBomb({x:(I.fx-3)*20+10,y:(I.fy-1)*20+10});
-        return {x:(I.fx-3)*20,y:(I.fy-2)*20}}""",
+        return {x:(I.fx-3.5)*20,y:(I.fy-1.6)*20}}""",
          mode='cozy', seed=30117, day=8),
 
     # 8. A chest deep down, then a relic treasure.
@@ -168,19 +176,20 @@ SHOTS = [
          r"""(k,t,I)=>{const D=__DH,p=pc();calm();D.keys.d=(k>=8&&k<30)||(k>=48&&k<70);return follow(p.x+40,I.y*20-20,k===0?1:.12)}"""),
 
     # 9. Boss: the Burrow Queen digs up under the base.
-    Shot('queen', 3.8, 2, r"""()=>{const D=__DH,{c,s,L,R}=CC();D.S.weather='clear';revealAll(c-60,s-30,c+60,s+30);ringBase();nightNow();goTo(R(1)*20+3,s*20-35);calm();
-        digger('queen',L(6),s+8);for(const x of [L(14),L(17),R(15),R(18)])mob('crawler',x);mob('flyer',R(10),(s-6)*20);D.buildFF();return info()}""",
-         r"""(k,t,I)=>{const D=__DH;calm();hold();return {x:I.cx-40,y:I.s*20+30}}"""),
+    Shot('queen', 3.8, 3, r"""()=>{const D=__DH,{c,s,L,R}=CC();D.S.weather='clear';revealAll(c-60,s-30,c+60,s+30);ringBase();nightNow();goTo(R(1)*20+3,s*20-35);calm();
+        const q=digger('queen',L(14),s+3);q.maxHp*=3;q.hp=q.maxHp;for(const x of [L(19),L(23),L(27)])mob('crawler',x);mob('flyer',L(18),(s-6)*20);mob('flyer',L(24),(s-8)*20);
+        D.buildFF();return info()}""",
+         r"""(k,t,I)=>{const D=__DH,{L,X}=CC();calm();hold();return {x:X(L(10))-lerp(10,-30,ease(t/3.8)),y:I.s*20+lerp(40,0,ease(t/3.8))}}"""),
 
     # 10. Boss: the Rift Colossus marches on the wall while every turret fires.
-    Shot('colossus', 3.8, 2, r"""()=>{const D=__DH,{c,s,L,R}=CC();D.S.weather='clear';revealAll(c-60,s-30,c+60,s+30);ringBase();nightNow();goTo(R(1)*20+3,s*20-35);calm();
-        const e=mob('colossus',R(17));e.maxHp*=3;e.hp=e.maxHp;mob('crawler',R(14));mob('crawler',R(20));mob('flyer',R(12),(s-6)*20);mob('flyer',R(16),(s-8)*20);
-        for(let i=0;i<20;i++){D.tick(1);calm()}return info()}""",
-         r"""(k,t,I)=>{const D=__DH;calm();hold();return {x:I.cx+300+t*6,y:I.s*20-80}}"""),
+    Shot('colossus', 3.8, 3, r"""()=>{const D=__DH,{c,s,L,R}=CC();D.S.weather='clear';revealAll(c-60,s-30,c+60,s+30);ringBase();nightNow();goTo(R(1)*20+3,s*20-35);calm();
+        const e=mob('colossus',R(16));e.maxHp*=3;e.hp=e.maxHp;mob('crawler',R(15));mob('crawler',R(22));mob('flyer',R(14),(s-6)*20);mob('flyer',R(18),(s-8)*20);
+        for(let i=0;i<10;i++){D.tick(1);calm()}return info()}""",
+         r"""(k,t,I)=>{const D=__DH,{R,X}=CC();calm();hold();return {x:X(R(11))+lerp(40,0,ease(t/3.8)),y:I.s*20-45}}"""),
 
     # 11. End card over the key-art scene (card 'end').
-    Shot('outro', 6.2, 2, r"""()=>{const D=__DH;D.setModeRaw('play');const r=(""" + capsules.STAGE_JS + r""")([45,0]);hold();return r}""",
-         r"""(k,t,I)=>{const D=__DH;calm();hold();return {x:I.cx+lerp(-140,140,t/6.2),y:I.s*20-10}}"""),
+    Shot('outro', 7.0, 2, r"""()=>{const D=__DH;window.__noflash=1;D.setModeRaw('play');const r=(""" + capsules.STAGE_JS + r""")([45,0]);hold();return r}""",
+         r"""(k,t,I)=>{const D=__DH;calm();hold();return {x:I.cx+lerp(-150,150,t/7.0),y:I.s*20-10}}"""),
 ]
 
 # Text cards: (name, shot, start in that shot (s), length (s), html body). Times are relative to the shot's start.
@@ -207,7 +216,7 @@ CARDS = [
     ('dig', 'dig', .5, 3.0, band(905, 170) + '<div class="cap wide" style="top:872px;font-size:52px">DIG <span class="t">BY DAY</span></div>'),
     ('night', 'nightfall', 2.4, 3.2, band(905, 170) + '<div class="cap wide" style="top:872px;font-size:52px">HOLD <span class="v">BY NIGHT</span></div>'),
     ('hook', 'hook', .6, 4.2, band(172, 200, .6) + '<div class="cap" style="top:133px;font-size:64px;letter-spacing:.01em">Your tunnels are <span class="t">their roads.</span></div>'),
-    ('end', 'outro', .35, 5.85, '<div class="band" style="top:0;height:1080px;background:radial-gradient(ellipse 70% 62% at 50% 46%,rgba(6,8,24,.62) 0,rgba(6,8,24,.9) 100%)"></div>'
+    ('end', 'outro', .35, 6.65, '<div class="band" style="top:0;height:1080px;background:radial-gradient(ellipse 70% 62% at 50% 46%,rgba(6,8,24,.62) 0,rgba(6,8,24,.9) 100%)"></div>'
      f'<div style="position:absolute;left:0;right:0;top:300px;text-align:center">{logo_html(132)}<div style="margin-top:40px">{tag_html(28)}</div>'
      '<div style="margin-top:70px"><span class="pill" style="font-size:40px">WISHLIST NOW ON STEAM</span></div>'
      '<div class="cap wide" style="position:static;margin-top:34px;font-size:22px;font-weight:700;color:#aab3e0">COMING SOON TO PC</div></div>'),
