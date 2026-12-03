@@ -1261,22 +1261,148 @@ function ensureAC(){if(AC===false)return false;if(!AC){try{AC=new(window.AudioCo
   NB=AC.createBuffer(1,AC.sampleRate*.5,AC.sampleRate);const d=NB.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;applyVol()}
  if(AC.state==='suspended')AC.resume();return true}
 function applyVol(){if(!MG)return;MG.gain.value=SET.snd?SET.vol:0;SG.gain.value=SET.sfxv}
-const MUSIC={track:null,next:0,step:0};const mtof=m=>440*Math.pow(2,(m-69)/12);
-const TRK={day:{bpm:92,prog:[[57,60,64],[53,57,60],[48,52,55],[55,59,62]],bass:[45,41,36,43]},night:{bpm:128,prog:[[62,65,69],[58,62,65],[55,58,62],[57,61,64]],bass:[38,34,31,33]},cozyDay:{bpm:78,prog:[[60,64,67,71],[57,60,64,67],[53,57,60,64],[55,59,62,65]],bass:[48,45,41,43]},cozyNight:{bpm:92,prog:[[57,60,64,67],[53,57,60,64],[55,59,62,65],[52,55,59,62]],bass:[45,41,43,40]},menu:{bpm:72,prog:[[57,60,64,67],[53,57,60,64],[50,53,57,60],[52,55,59,64]],bass:[45,41,38,40]}};
-function mnote(type,m,t,dur,vol,att){const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.setValueAtTime(mtof(m),t);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+(att||.012));g.gain.exponentialRampToValueAtTime(.0001,t+dur);o.connect(g);g.connect(MUS);o.start(t);o.stop(t+dur+.05)}
-function mdrum(k,t,vol){if(k==='k'){const o=AC.createOscillator(),g=AC.createGain();o.frequency.setValueAtTime(150,t);o.frequency.exponentialRampToValueAtTime(42,t+.13);g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0001,t+.22);o.connect(g);g.connect(MUS);o.start(t);o.stop(t+.25);return}
- const s=AC.createBufferSource(),f=AC.createBiquadFilter(),g=AC.createGain();s.buffer=NB;f.type=k==='h'?'highpass':'bandpass';f.frequency.value=k==='h'?7200:1700;g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0001,t+(k==='h'?.035:.15));s.connect(f);f.connect(g);g.connect(MUS);s.start(t,Math.random()*.3);s.stop(t+.2)}
-function mstep(name,st,t,sp){const tr=TRK[name],bar=(st>>4)%4,b=st%16,ch=tr.prog[bar],bs=tr.bass[bar];
- if(name==='day'){if(b%2===0){const k=(st>>1)%6;mnote('triangle',ch[k%3]+(k>=3?12:0),t,sp*3,.045)}if(b===0)for(const n of ch)mnote('sine',n-12,t,sp*16,.02,.5);if(b===0||b===8)mnote('triangle',bs,t,sp*7,.07,.02);if(b===4||b===12)mdrum('h',t,.012)}
- else if(name==='night'){if(b%4===0)mdrum('k',t,.2);if(b===4||b===12)mdrum('s',t,.1);if(b%2===0)mdrum('h',t,b%4===2?.03:.016);if(b%2===0)mnote('square',bs+(b%4===2?12:0),t,sp*1.6,.032);
-  if(b===0||b===3||b===6||b===10)for(const n of ch)mnote('square',n+12,t,sp*1.4,.012);if(MUSIC.boss)mnote('sawtooth',ch[(st)%3]+24,t,sp*.9,.012)}
- else if(name==='cozyDay'){const sw=(b%4===2)?sp*.2:0;if(b===0||b===10)mdrum('k',t,.11);if(b===4||b===12)mdrum('s',t,.035);if(b%4===2)mdrum('h',t+sw,.012);
-  if(b===0||b===8)for(const n of ch){mnote('sine',n,t,sp*(b===0?14:7),b===0?.02:.012,.03);mnote('triangle',n+12,t,sp*4,.005,.01)}
-  if(b===0)mnote('triangle',bs,t,sp*6,.06,.02);if(b===7)mnote('triangle',bs+7,t,sp*3,.035,.02);
-  if((st>>4)%2===1&&(b===3||b===11))mnote('sine',ch[(st>>3)%ch.length]+12,t,sp*5,.028,.02);if(Math.random()<.22)mdrum('h',t+Math.random()*sp,.004)}
- else if(name==='cozyNight'){if(b===0||b===8)mdrum('k',t,.14);if(b===4||b===12)mdrum('s',t,.06);if(b%2===0)mdrum('h',t,.014);if(b%2===0)mnote('triangle',bs+(b%4===2?12:0),t,sp*1.8,.04);
-  if(b===0)for(const n of ch)mnote('sine',n,t,sp*16,.018,.4);if(b%2===1)mnote('triangle',ch[(st>>1)%ch.length]+12,t,sp*1.5,.014);if(MUSIC.boss)mnote('sawtooth',ch[st%3]+24,t,sp*.9,.01)}
- else{if(b===0)for(const n of ch)mnote('sine',n-12,t,sp*16,.022,.8);if(b===0||b===6||b===10)mnote('sine',ch[(st>>2)%ch.length]+12,t,sp*8,.04,.02);if(b===0)mnote('triangle',bs,t,sp*15,.05,.3)}}
+/* ----- music: sequencer, instruments, mix bus -----
+ Each track is a song of 8-bar sections (form) with its own chords, melody, bass, arp, comp and drum patterns.
+ musicTick() calls mstep() once per 16th note, a little ahead of time; mstep() schedules that step's notes.
+ Patterns: one char per 16th ('.' rest, '-' hold). Bass: r root, o octave, f fifth, t third, a approach to the next root.
+ Arp: digit = chord tone (0 = lowest, wraps up an octave). Drums: x hit, X accent, g ghost, o open hat.
+ Melodies (m, m2): one char per 8th, a scale step in base 36 above tr.mb ('.' rest, '-' hold).
+ Bus: voices -> per-track faders T.d (dry) / T.w (wet) -> MX.mix -> compressor -> MUS; post-fader sends -> convolver reverb.
+ A track change cross-fades the faders, so ringing notes of the old track fade out. */
+const MUSIC={track:null,next:0,step:0,cur:null,bar:0,ap:0};const mtof=m=>440*Math.pow(2,(m-69)/12);let MX=null;
+const TRK={
+ menu:{bpm:72,lv:1.08,rv:.6,e:.26,sw:0,mb:55,sc:[0,2,4,5,7,9,10],ao:12,lead:'bell',arp:'bell',ea:1,
+  pad:{w:'soft',a:1.8,r:1.5,det:8,v:.02,f:1500},bass:{w:'warm',a:.25,r:.7,v:.065},v:{l:.1,a:.055,flute:.06},
+  C:{F7:[41,[53,57,60,64]],G6:[43,[55,59,62,64]],Em7:[40,[52,55,59,62]],Am7:[45,[52,55,60,64]],Dm9:[38,[53,57,60,64]],G7s:[43,[53,55,60,62]],G7:[43,[53,55,59,62]],C9:[36,[52,55,59,62]],Am9:[45,[55,59,60,64]],CE:[40,[55,59,60,64]],F9:[41,[57,60,64,67]],Gs:[43,[55,60,62,67]],G:[43,[55,59,62,67]]},
+  P:{b:'r---------------',a1:'0.....2.....4...',a2:'0..2..4...3..1..'},
+  S:{A:{c:'F7 G6 Em7 Am7 Dm9 G7s_G7 C9 C9',m:'a-c-f---e--cb-c-9---b-e-c-----..d-c-b-a-b--a9--.a---c-e-b-----..',b:'b',f:1200},
+   B:{c:'Am9 Em7 F7 CE Dm9 Em7 F9 Gs_G',m:'a---9-8-9---7---8---a-c-e-----c-d---c-b-c---9---a---8-a-b-----..',l:'flute',b:'b',a:'a1',f:1700},
+   A2:{c:'F7 G6 Em7 Am7 Dm9 G7s_G7 C9 C9',m:'a-c-f---e--cb-c-9---b-e-c-----..f-e-d-c-b--cd-b-c---e---a-----..',b:'b',a:'a1',f:1500},
+   B2:{c:'Am9 Em7 F7 CE Dm9 Em7 F9 Gs_G',m:'a---9-8-9---7---8---a-c-e-----c-d---c-b-c---e---f---e-d-e-----..',l:'flute',b:'b',a:'a2',f:1900}},
+  form:['A','B','A2','B2']},
+ day:{bpm:96,lv:.85,rv:.35,e:.2,sw:0,mb:64,sc:[0,1,3,5,7,8,10],ao:12,lead:'glass',arp:'pluck',
+  pad:{w:'sawtooth',a:.6,r:1,det:11,v:.025,f:1400},bass:{w:'warm',a:.008,r:.07,v:.072},v:{l:.034,a:.1,k:.15,s:.3,h:.14},
+  pk:{w:'sawtooth',q:5,fx:7,f0:300,fk:.07,dk:.22},dr:{k0:120,k1:48,kd:.08,rim:1,hh:5500},
+  C:{Am:[45,[57,60,64]],F:[41,[57,60,65]],C:[48,[55,60,64]],G:[43,[55,59,62]],Dm:[38,[57,62,65]],Es:[40,[57,59,64]],E:[40,[56,59,64]],Em:[40,[55,59,64]]},
+  P:{b1:'r-..r-..r-..r.o.',b2:'r--.r-.rr--.o-f-',a1:'0..1..2.3..2..1.',a2:'0.1.2.3.4.3.2.1.',
+   dA:{k:'x.......x.......',s:'................',h:'..x...x...x...x.'},dB:{k:'x.......x.....x.',s:'....x.......x...',h:'g.x.g.x.g.x.g.xg'}},
+  S:{A:{c:'Am F C G Am F Dm Es_E',b:'b1',a:'a1',d:'dA',f:1100},
+   A2:{c:'Am F C G Am F Dm Es_E',m:'3-5-7--65---3-5-2--57-9-8-7-6---3-5-7--68-7-5---6-8-a-987-----..',b:'b1',a:'a1',d:'dA',f:1500},
+   B:{c:'F G Am Am F G Es E',m:'5-3-5-8-6---4-2-3---4-5-7-----..5-3-5-8-9-8-6-4-3---4---4-------',b:'b2',a:'a2',d:'dB',f:1900},
+   A3:{c:'Am F C G Am F Dm Es_E',m:'3-5-7--65---3-5-2--57-9-8-7-6---a-9-7--68-7-5---6-8-a-987-----..',b:'b2',a:'a1',d:'dB',f:2200}},
+  form:['A','A2','B','A3']},
+ night:{bpm:132,lv:1.16,rv:.3,e:.16,sw:0,mb:57,sc:[0,1,3,5,7,8,10],ao:12,lead:'saw',arp:'pluck',boss:1,
+  pad:{w:'sawtooth',a:.35,r:.7,det:13,v:.03,f:900},bass:{w:'sawtooth',fx:1500,f0:240,fk:.07,q:3,a:.004,r:.05,v:.085},v:{l:.065,l2:.048,a:.09,k:.22,s:.3,h:.12,x:.08,boss:.07},
+  pk:{w:'sawtooth',q:6,fx:6,f0:250,fk:.06,dk:.16},dr:{k0:170,k1:44,kd:.1,sb:190,hh:6000},
+  C:{Dm:[38,[57,62,65]],Bb:[46,[58,62,65]],F:[41,[57,60,65]],C:[48,[55,60,64]],Gm:[43,[55,58,62]],A:[45,[57,61,64]]},
+  P:{b1:'r.r.o.r.r.r.o.r.',b2:'r.rr.rr.r.rr.ro.',a1:'0.1.2.3.2.1.2.1.',a2:'0123212301232123',boss:'5.4.3.2.5.4.3.21',
+   dA:{k:'x...x...x...x...',s:'....x.......x...',h:'g.x.g.x.g.x.g.x.',sf:'....x.....x.xxXX'},dB:{k:'x...x...x...x...',s:'....x.......x...',h:'x.ogx.ogx.ogx.og',sf:'....x...x.x.xXXX'}},
+  S:{A:{c:'Dm Bb F C Dm Bb Gm A',b:'b1',a:'a1',d:'dA',f:800},
+   A2:{c:'Dm Bb F C Dm Bb Gm A',m:'a--7a-bcd--c-a--9--79-abb--a-9--a--7a-bcd--c-d-ef--e-d--e---b-..',b:'b1',a:'a1',d:'dA',f:1100},
+   B:{c:'Gm Bb Dm C Gm Bb A A',m:'8---a---c---a---e-----dcb---d---f---e-d-c---a-c-b-------e-------',b:'b2',a:'a2',d:'dB',f:1600,x:1},
+   A3:{c:'Dm Bb F C Dm Bb Gm A',m:'a--7a-bcd--c-a--9--79-abb--a-9--a--7a-bcd--c-d-ef--e-d--e---b-..',l2:'pluck',t2:12,b:'b2',a:'a2',d:'dB',f:1900,x:1}},
+  form:['A','A2','B','A3']},
+ cozyDay:{bpm:84,lv:.72,rv:.5,e:.2,sw:.55,mb:60,sc:[0,2,4,5,7,9,10],ao:12,lead:'marimba',arp:'pluck',
+  pad:{w:'soft',a:.9,r:1.2,det:7,v:.017,f:1800},bass:{w:'warm',a:.01,r:.12,v:.08},v:{l:.11,a:.09,k:.17,s:.25,h:.12},
+  pk:{w:'triangle',q:1,fx:5,f0:200,fk:.12,dk:.3},dr:{k0:110,k1:46,kd:.09,rim:1,hh:5000},
+  C:{F7:[41,[53,57,60,64]],C6E:[40,[55,57,60,64]],Dm7:[38,[53,57,60,62]],Bb7:[46,[53,57,62,65]],C:[48,[55,60,64,67]],C7s:[48,[53,55,58,60]],C7:[48,[52,55,58,60]],Gm7:[43,[53,58,62,65]],C9:[48,[52,55,58,62]],Am7:[45,[52,55,60,64]]},
+  P:{b1:'r-----r-f---a---',b2:'r---t---f---a---',a1:'0...2.1.3...2.1.',
+   dA:{k:'x.........x.....',s:'....x.......x...',h:'g.x.g.x.g.x.g.x.'},dB:{k:'x.......x.x.....',s:'....x.......x..g',h:'x.g.x.g.x.g.x.gx'}},
+  S:{A:{c:'F7 C6E Dm7 Bb7 F7 C Bb7 C7s_C7',m:'7.57a-9-8-7-4---7.57a-c-b-a-8---7.57a-9-8-9-b---a-8-5-6-8---9-..',b:'b1',d:'dA',f:1500},
+   B:{c:'Gm7 C9 Am7 Dm7 Gm7 C9 F7 F7',m:'a-8-6---9---8-7-7-9-c---a---9-8-a-8-6---9-a-b---c-------9---7-..',b:'b2',a:'a1',d:'dB',f:2000},
+   A2:{c:'F7 C6E Dm7 Bb7 F7 C Bb7 C7s_C7',m:'7.57a-9-8-7-4---7.57a-c-b-a-8---a.9ac-b-b-9-7---8-a-c-a-b---9-..',b:'b1',a:'a1',d:'dA',f:1700},
+   B2:{c:'Gm7 C9 Am7 Dm7 Gm7 C9 F7 F7',m:'a-8-6---9---8-7-7-9-c---a---9-8-6-5-3---4-5-6---7-------........',b:'b2',a:'a1',d:'dB',f:2100}},
+  form:['A','B','A2','B2']},
+ cozyNight:{bpm:86,lv:.62,rv:.5,e:.24,sw:.45,mb:64,sc:[0,1,3,5,7,8,10],ao:12,lead:'ep',arp:'pluck',boss:1,
+  pad:{w:'soft',a:1.2,r:1.3,det:8,v:.015,f:1100},bass:{w:'warm',a:.012,r:.1,v:.076},cmp:{fx:2600,f0:800,dk:.9},v:{l:.09,l2:.03,c:.035,k:.17,s:.2,h:.12,boss:.06},
+  pk:{w:'sawtooth',q:4,fx:5,f0:300,fk:.06,dk:.15},dr:{k0:120,k1:46,kd:.09,sb:0,sd:.09,hh:5000},
+  C:{Am9:[45,[55,59,60,64]],Dm9:[38,[53,57,60,64]],G13:[43,[53,57,59,64]],C9:[48,[52,55,59,62]],F7:[41,[52,57,60,64]],Bh:[47,[53,57,59,62]],E7:[40,[50,56,59,65]],Em7:[40,[55,59,62,64]]},
+  P:{b1:'r-----r-..r-f-..',b2:'r-----r---r-o---',c1:'x-----x---------',c2:'x-----x-----x---',boss:'0123012301230123',
+   dA:{k:'x.....x...x.....',s:'....x.......x...',h:'x.g.x.g.x.g.x.g.'},dB:{k:'x.....x.x.x.....',s:'....x.......x..g',h:'x.gxx.g.x.gxx.g.'}},
+  S:{A:{c:'Am9 Dm9 G13 C9 F7 Bh E7 Am9',b:'b1',cp:'c1',d:'dA',f:1000},
+   A2:{c:'Am9 Dm9 G13 C9 F7 Bh E7 Am9',m:'..7-654-5---3-....6-5-4-4---2-....5-7-a-8---6-3-4---6-8-7-------',b:'b1',cp:'c1',d:'dA',f:1200},
+   B:{c:'F7 Em7 Dm9 C9 F7 Em7 Dm9_E7 Am9',m:'a---9-7-9---7-6-5---7-8-7---4---a---9-7-9---b-a-8---4---3-------',b:'b2',cp:'c2',d:'dB',f:1500},
+   A3:{c:'Am9 Dm9 G13 C9 F7 Bh E7 Am9',m:'..7-654-5---3-....6-5-4-4---2-....5-7-a-8---6-3-4---6-8-7-------',l2:'bell',t2:12,b:'b2',cp:'c1',d:'dB',f:1400}},
+  form:['A','A2','B','A3']}};
+// chords per half bar (h) and pad lengths in half bars (pd), worked out once per track
+function mprep(tr){for(const k in tr.S){const s=tr.S[k],h=[];for(const tk of s.c.split(' ')){const [x,y]=tk.split('_');h.push(tr.C[x],tr.C[y||x])}
+  s.h=h;s.pd=h.map((c,i)=>{if(i&&h[i-1]===c)return 0;let n=1;while(h[i+n]===c)n++;return n})}tr.ok=1}
+function mwave(h){const re=new Float32Array(h.length+1),im=new Float32Array(h.length+1);h.forEach((v,i)=>{im[i+1]=v});return AC.createPeriodicWave(re,im)}
+function mbus(){const mix=AC.createGain(),comp=AC.createDynamicsCompressor(),out=AC.createGain();
+ comp.threshold.value=-20;comp.knee.value=12;comp.ratio.value=3;comp.attack.value=.008;comp.release.value=.25;out.gain.value=.16;
+ mix.connect(comp);comp.connect(out);out.connect(MUS);MX={mix,comp,tb:{},rv:null,
+  wv:{soft:mwave([1,.28,.12,.06,.035,.02,.012,.008]),warm:mwave([1,.5,.24,.12,.06,.03]),ep:mwave([1,.32,.07,.05,.015])}};
+ try{const sr=AC.sampleRate,len=sr*2.3|0,pre=sr*.012|0,ir=AC.createBuffer(2,len,sr);
+  for(let c=0;c<2;c++){const d=ir.getChannelData(c);let lp=0,e=0;
+   for(let i=0;i<6;i++){const j=pre+(sr*(.006+Math.random()*.065)|0);d[j]+=(Math.random()<.5?-1:1)*(.9-i*.11)*6}
+   for(let i=pre;i<len;i++){const x=(i-pre)/(len-pre);lp+=(Math.random()*2-1-lp)*(.85-.7*x);d[i]+=lp*Math.exp(-x*6.5)*(1-x)}
+   for(let i=0;i<len;i++)e+=d[i]*d[i];e=1/Math.sqrt(e);for(let i=0;i<len;i++)d[i]*=e}
+  const hp=AC.createBiquadFilter(),rv=AC.createConvolver();hp.type='highpass';hp.frequency.value=240;hp.channelCount=1;hp.channelCountMode='explicit';
+  rv.normalize=false;rv.buffer=ir;hp.connect(rv);rv.connect(comp);MX.rv=hp}catch(e){MX.rv=null}}
+function mtrk(name){let T=MX.tb[name];if(T)return T;const tr=TRK[name];if(!tr.ok)mprep(tr);T=MX.tb[name]={};
+ const G=v=>{const g=AC.createGain();g.gain.value=v;return g},F=(type,f,q)=>{const n=AC.createBiquadFilter();n.type=type;n.frequency.value=f;n.Q.value=q;return n},
+  pan=(p,to)=>{let n;if(AC.createStereoPanner){n=AC.createStereoPanner();n.pan.value=p}else n=G(1);n.connect(to);return n};
+ T.d=G(0);T.w=G(0);T.d.connect(MX.mix);T.w.connect(MX.mix);
+ if(MX.rv){const a=G(tr.rv*.3),b=G(tr.rv);T.d.connect(a);T.w.connect(b);a.connect(MX.rv);b.connect(MX.rv)}
+ T.L=pan(-.45,T.w);T.R=pan(.45,T.w);T.pf=F('lowpass',tr.pad.f,.4);T.pf.connect(T.w);T.pl=pan(-.75,T.pf);T.pr=pan(.75,T.pf);
+ const dr=tr.dr||{};T.hh=F('highpass',dr.hh||7000,.6);T.hh.connect(pan(.25,T.d));T.sn=F('bandpass',dr.rim?2600:1900,dr.rim?1.4:.7);T.sn.connect(T.d);
+ if(tr.e){const sp=60/tr.bpm/4,dl=AC.createDelay(2),dr2=AC.createDelay(2),lp=F('lowpass',2800,.3),fb=G(.38);T.ei=G(tr.e);
+  dl.delayTime.value=dr2.delayTime.value=sp*3;T.ei.connect(lp);lp.connect(dl);dl.connect(pan(-.6,T.w));dl.connect(dr2);dr2.connect(pan(.6,T.w));dr2.connect(fb);fb.connect(lp)}
+ return T}
+function mfade(name,t){for(const k in MX.tb){const T=MX.tb[k],on=k===name,v=on?TRK[k].lv:0;for(const g of [T.d,T.w]){g.gain.cancelScheduledValues(t);g.gain.setTargetAtTime(v,t,on?.04:.5)}}}
+// envelope gain: 0 -> v in a, optional decay (time constant dk) to 0, release (time constant r) from t+hold; g.end = safe stop time
+function menv(t,v,a,dk,hold,r){const g=AC.createGain(),p=g.gain;hold=Math.max(a,hold);p.setValueAtTime(0,t);p.linearRampToValueAtTime(v,t+a);if(dk)p.setTargetAtTime(0,t+a,dk);p.setTargetAtTime(0,t+hold,r);g.end=Math.min(dk?t+a+dk*7:1e9,t+hold+r*6)+.02;return g}
+function mosc(w,f,t,end,to){const o=AC.createOscillator();if(typeof w==='string')o.type=w;else o.setPeriodicWave(w);o.frequency.setValueAtTime(f,t);if(to)o.connect(to);o.start(t);o.stop(end);return o}
+function mout(T,g,o,e){g.connect(o===0?T.L:o===1?T.R:T.w);if(e&&T.ei)g.connect(T.ei)}
+function mvib(o,t,d,depth){const dl=Math.min(.3,d*.35),len=d-dl;if(len<.25)return;const n=Math.ceil(len*40)+2,c=new Float32Array(n);for(let i=0;i<n;i++){const x=i/(n-1)*len;c[i]=depth*Math.min(1,x/.5)*Math.sin(x*34.5)}o.detune.setValueCurveAtTime(c,t+dl,len)}
+function mfm(T,m,t,d,v,o,e,r,x,xk,dk,rel){const f=mtof(m),g=menv(t,v,.004,dk,d,rel),c=mosc('sine',f,t,g.end,g),md=mosc('sine',f*r,t,g.end,null),mg=AC.createGain();
+ mg.gain.setValueAtTime(f*x,t);mg.gain.setTargetAtTime(f*x*.06,t,xk);md.connect(mg);mg.connect(c.frequency);mout(T,g,o,e);c.onended=()=>g.disconnect()}
+const MI={
+ bell:(T,m,t,d,v,o,e)=>mfm(T,m,t,Math.max(d,.8),v,o,e,3.5,2,.12,.6,.6),
+ marimba:(T,m,t,d,v,o,e)=>mfm(T,m,t,d,v,o,e,4,1.3,.035,.32,.25),
+ ep:(T,m,t,d,v,o,e)=>mfm(T,m,t,d,v,o,e,1,1.5,.3,1.2,.3),
+ flute(T,m,t,d,v,o,e){const g=menv(t,v,.08,0,d*.92,.16),os=mosc('triangle',mtof(m),t,g.end,g);mvib(os,t,d,13);mout(T,g,o,e);os.onended=()=>g.disconnect()},
+ pluck(T,m,t,d,v,o,e,tr){const p=tr.pk,f=mtof(m),g=menv(t,v,.003,p.dk,d,.07),fl=AC.createBiquadFilter(),os=mosc(p.w,f,t,g.end,fl);fl.type='lowpass';fl.Q.value=p.q;
+  fl.frequency.setValueAtTime(Math.min(14000,f*p.fx),t);fl.frequency.setTargetAtTime(Math.min(14000,f*1.4+p.f0),t,p.fk);fl.connect(g);mout(T,g,o,e);os.onended=()=>g.disconnect()},
+ glass(T,m,t,d,v,o,e){const f=mtof(m),g=menv(t,v,.012,0,d*.9,.14),fl=AC.createBiquadFilter();fl.type='lowpass';fl.Q.value=1.5;fl.frequency.setValueAtTime(4200,t);fl.frequency.setTargetAtTime(2000,t,.2);
+  const a=mosc('square',f*1.002,t,g.end,fl),b=mosc('triangle',f*.998*2,t,g.end,fl);mvib(a,t,d,10);mvib(b,t,d,10);fl.connect(g);mout(T,g,o,e);a.onended=()=>g.disconnect()},
+ saw(T,m,t,d,v,o,e){const f=mtof(m),g=menv(t,v,.008,0,d*.9,.12),fl=AC.createBiquadFilter();fl.type='lowpass';fl.Q.value=2;fl.frequency.setValueAtTime(5200,t);fl.frequency.setTargetAtTime(2400,t,.18);
+  const a=mosc('sawtooth',f*1.004,t,g.end,fl),b=mosc('sawtooth',f*.996,t,g.end,fl);mvib(a,t,d,12);mvib(b,t,d,12);fl.connect(g);mout(T,g,o,e);a.onended=()=>g.disconnect()}};
+function mbass(T,m,t,d,v,p){const f=mtof(m),g=menv(t,v,p.a,0,d*.9,p.r);let to=g;
+ if(p.fx){to=AC.createBiquadFilter();to.type='lowpass';to.Q.value=p.q;to.frequency.setValueAtTime(p.fx,t);to.frequency.setTargetAtTime(p.f0,t,p.fk);to.connect(g)}
+ const os=mosc(MX.wv[p.w]||p.w,f,t,g.end,to);if(p.sub)mosc('sine',f,t,g.end,g);g.connect(T.d);os.onended=()=>g.disconnect()}
+function mpad(T,p,notes,t,d,k){const gl=menv(t,p.v*k,p.a,0,d,p.r),gr=menv(t,p.v*k,p.a,0,d,p.r),w=MX.wv[p.w]||p.w,c=Math.pow(2,p.det/1200);let first=null;
+ for(const n of notes){const f=mtof(n),a=mosc(w,f/c,t,gl.end,gl);mosc(w,f*c,t,gr.end,gr);first=first||a}gl.connect(T.pl);gr.connect(T.pr);first.onended=()=>{gl.disconnect();gr.disconnect()}}
+function mcomp(T,p,notes,t,d,v){const g=menv(t,v,.006,p.dk,d*.9,.22),fl=AC.createBiquadFilter();fl.type='lowpass';fl.Q.value=.7;fl.frequency.setValueAtTime(p.fx,t);fl.frequency.setTargetAtTime(p.f0,t,.3);fl.connect(g);
+ let first=null;for(const n of notes){const a=mosc(MX.wv.ep,mtof(n)*(1+(Math.random()-.5)*.002),t,g.end,fl);first=first||a}g.connect(T.w);first.onended=()=>g.disconnect()}
+function mnoise(t,v,dk,to){const s=AC.createBufferSource(),g=AC.createGain();s.buffer=NB;s.loop=true;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.002);g.gain.setTargetAtTime(0,t+.004,dk);
+ s.connect(g);g.connect(to);s.start(t,Math.random()*.4);s.stop(t+dk*7+.01);s.onended=()=>g.disconnect()}
+function mdrum(T,k,t,v,p){if(k==='k'){const o=AC.createOscillator(),g=AC.createGain();o.frequency.setValueAtTime(p.k0,t);o.frequency.exponentialRampToValueAtTime(p.k1,t+.11);
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.003);g.gain.setTargetAtTime(0,t+.03,p.kd);o.connect(g);g.connect(T.d);o.start(t);o.stop(t+.03+p.kd*7);o.onended=()=>g.disconnect();return}
+ if(k==='h'){mnoise(t,v,.022,T.hh);return}if(k==='o'){mnoise(t,v,.11,T.hh);return}if(k==='x'){mnoise(t,v,.45,T.hh);return}
+ if(p.rim){mnoise(t,v,.018,T.sn);return}mnoise(t,v,p.sd||.055,T.sn);
+ if(p.sb){const o=AC.createOscillator(),g=AC.createGain();o.type='triangle';o.frequency.setValueAtTime(p.sb,t);o.frequency.exponentialRampToValueAtTime(p.sb*.72,t+.07);
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v*.8,t+.002);g.gain.setTargetAtTime(0,t+.004,.035);o.connect(g);g.connect(T.d);o.start(t);o.stop(t+.3);o.onended=()=>g.disconnect()}}
+function mlen(s,i){let n=1;while(s[i+n]==='-')n++;return n}
+function mstep(name,st,t,sp){if(!MX)mbus();const tr=TRK[name],T=mtrk(name),b=st&15,V=tr.v,hum=()=>t+Math.random()*.004;
+ if(MUSIC.cur!==name){MUSIC.cur=name;MUSIC.bar=-1;mfade(name,t)}if(!b)MUSIC.bar++;
+ const bar=MUSIC.bar,fm=tr.form,s=tr.S[fm[(bar>>3)%fm.length]],bi=bar&7,hf=bi*2+(b>>3),ch=s.h[hf],i16=bi*16+b;
+ if((b&3)===2)t+=tr.sw*sp;
+ if(!b&&!bi)T.pf.frequency.setTargetAtTime(s.f||tr.pad.f,t,1.8);
+ if(!(b&7)&&s.pd[hf])mpad(T,tr.pad,ch[1],t,s.pd[hf]*8*sp,1);
+ if(s.b){const p=tr.P[s.b],i=i16%p.length,chg=b===8&&s.h[hf-1]!==ch;let c=p[i];if(c==='-'&&chg)c='r';
+  if(c!=='.'&&c!=='-'){let n=mlen(p,i),r=ch[0],m=r;if(b<8&&s.h[hf+1]!==ch)n=Math.min(n,8-b);
+   if(c==='o')m=r+12;else if(c==='f')m=r+7;else if(c==='t'){m=r+4;for(const x of ch[1]){const iv=((x-r)%12+12)%12;if(iv===3||iv===4){m=r+iv;break}}}
+   else if(c==='a'){const nb=bar+1,ns=tr.S[fm[(nb>>3)%fm.length]];let q=ns.h[(nb&7)*2][0];while(q-r>6)q-=12;while(r-q>6)q+=12;m=q===r?r+7:q-1}
+   mbass(T,m,hum(),n*sp,tr.bass.v*(.92+Math.random()*.16),tr.bass)}}
+ if(s.a){const p=tr.P[s.a],i=i16%p.length,c=p[i];if(c>='0'&&c<='9'){const v=ch[1],k=+c,m=v[k%v.length]+12*Math.floor(k/v.length)+tr.ao;MUSIC.ap^=1;
+  MI[tr.arp](T,m,hum(),mlen(p,i)*sp,V.a*(b&3?.8:1)*(.9+Math.random()*.2),MUSIC.ap,tr.ea,tr)}}
+ if(s.cp){const p=tr.P[s.cp],i=i16%p.length;if(p[i]==='x')mcomp(T,tr.cmp,ch[1],hum(),mlen(p,i)*sp,V.c)}
+ if(!(b&1))for(const [ml,li,vl,tp] of [[s.m,s.l||tr.lead,V[s.l]||V.l,0],[s.m2||(s.l2&&s.m),s.l2,V.l2,s.t2||0]]){if(!ml||!li)continue;const i=bi*8+(b>>1),c=ml[i];
+  if(c&&c!=='.'&&c!=='-'){const d=parseInt(c,36);MI[li](T,tr.mb+12*Math.floor(d/7)+tr.sc[d%7]+tp,hum(),mlen(ml,i)*2*sp,vl*(.92+Math.random()*.12),2,1,tr)}}
+ if(s.d){const D=tr.P[s.d],dp=tr.dr,k=D.k[b],sn=(bi===7&&D.sf?D.sf:D.s)[b],h=D.h[b],acc=c=>c==='X'?1.25:c==='g'?.45:1;
+  if(k!=='.')mdrum(T,'k',t,V.k*acc(k),dp);if(sn!=='.')mdrum(T,'s',t,V.s*acc(sn)*(bi===7&&b>8?.8:1),dp);if(h!=='.')mdrum(T,h==='o'?'o':'h',hum(),V.h*acc(h),dp);if(s.x&&!b&&!bi)mdrum(T,'x',t,V.x,dp)}
+ if(MUSIC.boss&&tr.boss){const p=tr.P.boss,c=p[b];if(c>='0'&&c<='9'){const v=ch[1],k=+c,m=v[k%v.length]+12*Math.floor(k/v.length)+12;MI.pluck(T,m,t,sp*.9,V.boss*(b&3?.75:1),b&1,0,tr)}}}
 let AMB={bird:3,drip:2,rain:null,rainG:null};
 function ambTick(dt){if(!AC||!SG)return;if(!S||mode!=='play'){if(AMB.rainG)AMB.rainG.gain.setTargetAtTime(0,AC.currentTime,.3);return}const dp=(P.y+P.h)/TS-SURF,now=AC.currentTime,rain=S.weather==='rain'&&dp<10;
  const chirp=(f0,f1,t,d,v)=>{const o=AC.createOscillator(),g=AC.createGain();o.type='sine';o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f1,t+d);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(SG);o.start(t);o.stop(t+d+.02)};
