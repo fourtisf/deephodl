@@ -51,10 +51,20 @@ async def main():
         await pg.keyboard.press('n'); await pg.wait_for_timeout(300); await pg.keyboard.press('1')
         for i in range(60):
             await pg.mouse.move(120 if i%2 else 840,400); await pg.mouse.down(); await pg.wait_for_timeout(500); await pg.mouse.up()
+            await ev(pg,"()=>{__DH.core.hp=__DH.core.maxHp}")  # this test checks the flow, not the fight
             if await ev(pg,"()=>__DH.mode")!='play': break
+        # on a slow machine the night may still be running: finish it, then wait for the morning screen
+        if await ev(pg,"()=>__DH.mode")=='play': await ev(pg,"()=>{const D=__DH;D.enemies.length=0;D.S.spawnQ=[]}")
+        for i in range(40):
+            if await ev(pg,"()=>__DH.mode")!='play': break
+            await pg.wait_for_timeout(250)
         print('mode',await ev(pg,"()=>__DH.mode"))
         await pg.screenshot(path=str(OUT/'v4_05_perk_id.png'))
-        await pg.keyboard.press('1'); await pg.wait_for_timeout(400)
+        await pg.keyboard.press('1')
+        for i in range(20):
+            if await ev(pg,"()=>__DH.mode")=='play': break
+            await pg.wait_for_timeout(100)
+        await pg.wait_for_timeout(200)
         # switch to english via pause
         await pg.keyboard.press('Escape'); await pg.wait_for_timeout(200)
         for _ in range(8):  # the pause button cycles through the languages

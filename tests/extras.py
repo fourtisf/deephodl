@@ -66,6 +66,13 @@ async def main():
         check('a new game starts with 3 bombs',bm['start']==3,bm)
         check('a thrown bomb explodes and breaks the rock around it',bm['left']==2 and bm['live']==1 and bm['live2']==0 and bm['broke']>=3,bm)
         check('bombs never break your own Blocks or hurt you or the Core',bm['brick'][0]==bm['brick'][1]==1 and bm['hurt']==0 and bm['core']==0,bm)
+        rk=await ev("""()=>{const D=__DH,T=D.tiles,P=D.P;D.S.bombs=3;P.x=D.core.x-260;{const x0=Math.floor((P.x+P.w/2)/20);let y=0;while(!T[y*240+x0])y++;P.y=y*20-P.h-1}P.vy=0;D.tick(40);
+          const cx=Math.floor((P.x+P.w/2)/20),cy=Math.floor((P.y+P.h-4)/20);let gy=cy+1;while(!T[gy*240+cx])gy++;const below=T[gy*240+cx];P.useCd=0;
+          D.throwBomb({x:cx*20+10,y:(gy+1)*20+10});const b=D.bombs[0]||{},o={thrown:D.bombs.length,left:D.S.bombs,stuck:!!b.st,cell:[Math.floor(b.x/20),Math.floor(b.y/20)],want:[cx,gy-1],below};
+          D.tick(60);o.broke=!T[gy*240+cx];P.useCd=0;D.throwBomb({x:P.x+40*20,y:P.y-30*20});o.far=D.bombs.length;D.tick(60);return o}""")
+        check('aiming at rock plants the bomb on it and blows the rock up',rk['thrown']==1 and rk['left']==2 and rk['stuck'] and rk['cell']==rk['want'] and rk['broke'],rk)
+        check('aiming too far still throws the bomb as far as it reaches',rk['far']==1,rk)
+        await ev("()=>{__DH.S.bombs=2}")
         sh=await ev("()=>{const D=__DH;D.S.ore.c=99;D.S.ore.i=99;D.openShop();D.buy('u:bomb');const o={b:D.S.bombs,c:D.S.ore.c,i:D.S.ore.i};return o}")
         check('the Shop sells bombs (3 for 9 Copper + 3 Iron)',sh=={'b':5,'c':90,'i':96},sh)
         await pg.keyboard.press('Escape');await pg.wait_for_timeout(200)
