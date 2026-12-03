@@ -69,7 +69,7 @@ Library art is a separate set:
 - Library hero 3840×1240
 - Library logo
 
-Placeholders rendered from the game are in `art/`. Use them for internal review and "coming soon" drafts. For launch, commission hand-drawn key art plus a proper logo, because capsules are the biggest driver of clicks.
+Placeholders rendered from the real game are in `art/`, made by `python tools/capsules.py` (re-run it after art or UI changes). Use them for internal review and "coming soon" drafts. For launch, commission hand-drawn key art plus a proper logo, because capsules are the biggest driver of clicks.
 
 | File | Status |
 |---|---|
@@ -79,7 +79,9 @@ Placeholders rendered from the game are in `art/`. Use them for internal review 
 | `vertical_capsule_748x896.png` | Placeholder |
 | `library_capsule_600x900.png` | Placeholder |
 | `library_hero_3840x1240.png` | Placeholder (art only, no logo) |
+| `library_logo_1280x720.png` | Placeholder (word mark on a transparent background) |
 | `screenshots/01–06` | 1920×1080, rendered from the real game by `python tools/steam_screenshots.py` (night defense, tunnel ambush, Frost Caves, Magma Depths with a bomb, Cozy village, world map). Run it with `id`, `es` or `zh` for localized sets. |
+| `trailer/burrowlight_trailer_1080p.mp4` | First cut, 60 s, rendered from the real game by `python tools/trailer.py` (see `art/trailer/README.md`). Ends on "Coming soon to PC" until there is a date. |
 
 ## 4. Trailer (60 seconds)
 
@@ -93,6 +95,8 @@ Placeholders rendered from the game are in `art/`. Use them for internal review 
 | 40–48s | Biomes: Frost Caves, then lava in the Magma Depths, then a chest and a relic. |
 | 48–55s | Bosses: Burrow Queen and Rift Colossus. |
 | 55–60s | Logo, "Wishlist now", platform and date. |
+
+`tools/trailer.py` renders this plan from the real game into `art/trailer/burrowlight_trailer_1080p.mp4`. Its cut runs about 2 s ahead of the table in the middle (digging is shorter); `art/trailer/README.md` has the exact timeline.
 
 ## 5. Demo and Steam Next Fest
 
