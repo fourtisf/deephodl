@@ -61,6 +61,10 @@ cd /opt/deephold && bash deploy/web.sh --port 8080
 | `deephold_won` | Whether the game has been beaten |
 | `deephold_tut` | Tutorial completed |
 
+## What's new in v1.4.1
+
+- **Blood.** A hit sprays a few drops away from the shot (more on a crit), a kill splashes, and drops that land leave small stains on the ground; a monster that dies on the ground leaves a pool. Stains fade after about 15-20 s and disappear when the tile under them is dug. Shades and the Colossus bleed violet, ice monsters blue, fire monsters orange. Visual only (`bleed()`, `addStain()`, `drawStains()`); Settings > Blood turns it off, and Low graphics halves it.
+
 ## What's new in v1.4
 
 - **New name: Burrowlight** (called DEEPHOLD until v1.3; "Deephold" was taken on Steam). The publisher name in the app is the game name. The desktop app copies saves from the old `DEEPHOLD` folder once; the internal save keys keep their old names.
@@ -218,7 +222,7 @@ No gameplay numbers changed.
 
 ## Tests
 
-Run `python tests/run_all.py` (smoke, tutorial, cozy, gamepad, flowfield, i18n, save, touch, demo, content, extras, combat, padui). Add `--soak` for 13 nights in both modes. `tests/extras.py` covers the v1.3 features and the save audit, `tests/combat.py` the combat audit and `tests/padui.py` the gamepad menus and controller prompts.
+Run `python tests/run_all.py` (smoke, tutorial, cozy, gamepad, flowfield, i18n, save, touch, demo, content, extras, combat, padui). Add `--soak` for 13 nights in both modes. `tests/extras.py` covers the v1.3 features and the save audit, `tests/combat.py` the combat audit and the blood effect and `tests/padui.py` the gamepad menus and controller prompts.
 
 After `npm install`, `run_all.py` also runs `tests/electron_app.js` (or run `npm run test:electron`). It starts the real Electron app three times with a throwaway save folder and checks: the game loads, saves survive a restart and a "fresh machine" restore from `saves/deephold.json`, and the Settings fullscreen toggle. To check a packaged build, run `node tests/electron_app.js --exe dist/linux-unpacked/deephold` (`__DH` must be hidden) or add `--dh-debug`.
 

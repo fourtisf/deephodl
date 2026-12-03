@@ -133,4 +133,4 @@ Sections are marked with `/* ===== NAME` or `/* ----- name ----- */` comments.
 | Input | smart tool and auto-shoot in `updatePlayer()` / `autoShoot()` / `aimAssist()`, gamepad in `pollPad()` / `padNav()`, touch in `pressL()` / `tkey()` / `touchVis()` |
 | Saving and confirm | `canSave()`, `autoSave()`, `autoTick()`, `ask()`, `leaveRun()` |
 | Meta | `META` (localStorage `deephold_meta`), `renderLab()`, `achv()` (calls `window.steamBridge.achieve(id)`) |
-| Render | chunk-cached tiles, lighting, glow, overlay. `GZ` scales the world with resolution. |
+| Render | chunk-cached tiles, lighting, glow, overlay. `GZ` scales the world with resolution. Blood is visual only: `bleed()`, `addStain()`, `drawStains()`, colours in `BLD`, off with `SET.blood=false` (Settings > Blood). |

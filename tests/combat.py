@@ -6,7 +6,7 @@ from playwright.async_api import async_playwright
 # Combat fixes from the v1.3.5 audit: monsters on a roof over the Core dig down, upgraded mines only go off inside
 # their blast, fast shots do not pass through 1-tile walls, the mortar fires while a monster stands next to it,
 # a destroyed turret does not raise the next price, a falling turret never shares a cell with another one,
-# and a Burrower that breaks into the player's tunnel follows it (the game's hook).
+# a Burrower that breaks into the player's tunnel follows it (the game's hook), and hits leave blood (Settings > Blood).
 SETUP="""(seed)=>{const D=__DH;D.setModeRaw('menu');D.META.sel.mode='challenge';D.start(seed);D.setModeRaw('play');D.S.tip=null;
   D.S.ore.c=999;D.S.ore.i=999;D.S.ore.x=999;D.turrets.length=0;D.enemies.length=0;D.S.spawnQ=[];D.P.inv=1e9}"""
 TOP="const T=D.tiles,W=240,top=x=>{for(let y=0;y<130;y++)if(T[y*W+x])return y;return 129},c=Math.floor((D.core.x+D.core.w/2)/20);"
@@ -67,6 +67,13 @@ async def main():
           let inT=0,under=0,reach=-1;for(let s=0;s<600;s++){D.P.inv=1e9;D.P.x=(c-30)*20;D.P.y=0;D.P.vy=0;D.tick(1);if(!D.enemies.includes(e))break;if(e.ty===R)inT++;else if(e.ty===R+1)under++;if(reach<0&&e.tx<=c+6)reach=s}
           return {inT,under,reach}}""")
         check('a Burrower in the player\'s tunnel races along it to the Core',bt['reach']>=0 and bt['inT']>bt['under'],bt)
+        # blood: hits spray drops that leave stains on the ground, a kill leaves a pool, and the Blood setting turns it off
+        await ev(SETUP,4242)
+        bl=await ev("""()=>{const D=__DH;"""+TOP+"""const tx=c+16,e=D.spawnAt('crawler',tx*20+10,top(tx)*20-.5);e.hp=e.maxHp=1e9;e.spd=0;D.S.phase='day';D.S.t=1e9;
+          for(let i=0;i<6;i++){D.hurtEnemy(e,12,60);D.tick(3)}D.tick(40);const on=D.stains.length,btn=document.getElementById('tBlood');btn.click();const cleared=D.stains.length;
+          for(let i=0;i<6;i++){D.hurtEnemy(e,12,60);D.tick(3)}const off={drops:D.parts.filter(p=>p.bl).length,stains:D.stains.length,cleared};btn.click();
+          e.hp=1;D.hurtEnemy(e,5);D.tick(40);return {on,off,pool:D.stains.some(s=>s.w>8)}}""")
+        check('hits leave blood on the ground, a kill leaves a pool, the Blood setting turns it off',bl['on']>0 and bl['off']=={'drops':0,'stains':0,'cleared':0} and bl['pool'],bl)
         await ev("()=>__DH.setModeRaw('menu')")
         print(len(errs),'page error(s)');[print(e) for e in errs[:10]]
         await b.close()
