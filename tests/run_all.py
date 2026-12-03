@@ -1,4 +1,4 @@
-"""Runs the DEEPHOLD regression tests. Usage:
+"""Runs the Burrowlight regression tests. Usage:
    pip install playwright && python -m playwright install chromium
    python tests/run_all.py            # fast suite (~4 min)
    python tests/run_all.py --soak     # + 13-night soak in both modes (~15 min)

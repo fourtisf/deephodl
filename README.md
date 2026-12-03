@@ -1,4 +1,6 @@
-# DEEPHOLD v1.3
+# Burrowlight v1.4
+
+*Called DEEPHOLD until v1.3.*
 
 > Working with Claude Code? Start with `CLAUDE.md`. The first prompt to paste is in `PROMPT_FOR_CLAUDE_CODE.md`.
 
@@ -9,10 +11,10 @@ The playable game is `game/index.html`: a single HTML file with no dependencies.
 ```bash
 npm install            # electron, electron-builder, steamworks.js (exact versions, see package-lock.json)
 npm start              # runs the game in an Electron window
-npm run dist:win       # unpacked Windows build in dist/win-unpacked (DEEPHOLD.exe)
+npm run dist:win       # unpacked Windows build in dist/win-unpacked (Burrowlight.exe)
 ```
 
-- `steam_appid.txt` contains `480` (Valve's Spacewar test app), so the overlay and achievement calls work before DEEPHOLD has its own App ID.
+- `steam_appid.txt` contains `480` (Valve's Spacewar test app), so the overlay and achievement calls work before Burrowlight has its own App ID.
 - Replace `480` with the real App ID once the app exists in Steamworks.
 - The Steamworks redistributable (`steam_api64.dll` on Windows, `libsteam_api.so` on Linux) is copied from the steamworks.js package into the build root automatically (`extraFiles` in `package.json`).
 - Dependency versions are pinned exactly in `package.json` and `package-lock.json`. Upgrade them on purpose, then rerun the tests.
@@ -21,7 +23,7 @@ npm run dist:win       # unpacked Windows build in dist/win-unpacked (DEEPHOLD.e
 
 The same `game/index.html` runs on any web server. Saves stay in each visitor's browser (localStorage), and `window.__DH` is hidden unless the URL has `?debug`.
 
-DEEPHOLD gets its own nginx site (`/var/www/deephold`), separate from any other site on the server. On a server with nginx, as root:
+Burrowlight gets its own nginx site (`/var/www/deephold`, the folder keeps its old name), separate from any other site on the server. On a server with nginx, as root:
 
 ```bash
 git clone https://github.com/fourtisf/deephodl.git /opt/deephold
@@ -43,7 +45,7 @@ cd /opt/deephold && bash deploy/web.sh --port 8080
 | Fullscreen | `main.js` + `preload.js` | F11, Alt+Enter and the in-game Settings toggle all use `win.setFullScreen` (the toggle goes through `window.steamBridge.setFullscreen`). The choice is remembered per machine in `userData/window.json`, outside the cloud-synced `saves` folder. |
 | Test hook | `main.js` | `window.__DH` is only exposed in dev runs (`npm start`) or when the packaged game is launched with `--dh-debug`. |
 
-**Steam Auto-Cloud:** set the root to the app's `userData` folder (on Windows: `%APPDATA%/DEEPHOLD`), subdirectory `saves`, pattern `*.json`.
+**Steam Auto-Cloud:** set the root to the app's `userData` folder (on Windows: `%APPDATA%/Burrowlight`; saves from the old `%APPDATA%/DEEPHOLD` folder are copied over once), subdirectory `saves`, pattern `*.json`.
 
 **localStorage keys used by the game:**
 
@@ -217,7 +219,7 @@ After `npm install`, `run_all.py` also runs `tests/electron_app.js` (or run `npm
 
 ## Suggested next steps
 
-1. **Rename.** "Deephold" is already taken on Steam. See `docs/STEAM_LAUNCH_KIT.md`. The title only appears in a few strings (search `DEEPHOLD`), plus `productName` here.
+1. ~~Rename.~~ Done in v1.4: the game is called Burrowlight.
 2. Commission final key art for the capsules. The capsule images in `art/` are placeholders rendered from the game. The store screenshots in `art/screenshots/` are made by `python tools/steam_screenshots.py` (add `id`, `es` or `zh` for other languages).
 3. Run playtests for balance. All numbers live in `TDEF`, `EDEF`, `waveFor()`, `PERKS` and `PERM`.
 4. Test on Steam Deck. The Gamepad API works in Electron. Test with Steam Input enabled and disabled.

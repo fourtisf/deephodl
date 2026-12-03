@@ -1,6 +1,8 @@
-# DEEPHOLD — Steam launch kit
+# Burrowlight — Steam launch kit
 
-## 1. Name check: rename before making the store page
+## 1. Name check
+
+**Decided: Burrowlight** (ALFA, v1.4). The table below is the check that led to it.
 
 | Name | Status (web search, 2 Dec 2026) |
 |---|---|

@@ -1,4 +1,4 @@
-# DEEPHOLD — Steam achievements
+# Burrowlight — Steam achievements
 
 Create these in Steamworks (App Admin → Stats & Achievements). Use the **API name exactly as listed**: the game sends that string to `steamBridge.achieve(id)`.
 

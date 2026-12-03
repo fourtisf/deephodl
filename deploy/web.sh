@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Publishes the browser version of DEEPHOLD (game/index.html) on this server as its own site,
+# Publishes the browser version of Burrowlight (game/index.html) on this server as its own site,
 # separate from any other site on the machine. Run as root from the repo folder.
 # Re-run it after every `git pull` to update the game.
 #
@@ -51,7 +51,7 @@ if [ ! -f "$CONF" ] || ! grep -q "server_name $SERVER_NAME;" "$CONF" || ! grep -
   fi
   V6=""; [ -f /proc/net/if_inet6 ] && V6="listen [::]:$LISTEN;"
   cat > "$CONF" <<EOF
-# DEEPHOLD browser version (written by deploy/web.sh)
+# Burrowlight browser version (written by deploy/web.sh)
 server {
     listen $LISTEN;
     $V6

@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>DEEPHOLD · Dig by day. Hold by night.</title>
+<title>Burrowlight · Dig by day. Hold by night.</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' shape-rendering='crispEdges'%3E%3Crect width='16' height='16' rx='3' fill='%23060918'/%3E%3Cpath d='M8 2l5 6-5 6-5-6z' fill='%238f7bff'/%3E%3Cpath d='M8 5l2.5 3L8 11 5.5 8z' fill='%233ef0c3'/%3E%3C/svg%3E">
 <style>
 :root{--bg:#060918;--panel:rgba(12,16,38,.74);--line:rgba(143,123,255,.22);--teal:#3ef0c3;--violet:#8f7bff;--coral:#ff5d73;--copper:#ec8f4e;--iron:#cfdcf0;--crystal:#7cf5ff;--brick:#7d83c0;--text:#eef1ff;--muted:#8d95c7}
@@ -136,7 +136,7 @@ canvas{display:block}
 .modal{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at 30% 20%,rgba(143,123,255,.18),transparent 55%),radial-gradient(ellipse at 75% 80%,rgba(62,240,195,.12),transparent 55%),rgba(4,6,18,.58);-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px);overflow:auto}
 .hero{text-align:center;max-width:780px;padding:20px}
 .tag{display:inline-block;font-size:10.5px;letter-spacing:.32em;color:var(--teal);padding:6px 14px;border:1px solid rgba(62,240,195,.35);border-radius:99px;background:rgba(62,240,195,.07)}
-.hero h1{font-size:96px;font-weight:900;letter-spacing:.16em;padding-left:.16em;margin:18px 0 4px;background:linear-gradient(100deg,#e9fffa 0%,#3ef0c3 35%,#8f7bff 75%,#c9b8ff 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 10px 40px rgba(62,240,195,.25))}
+.hero h1{font-size:78px;white-space:nowrap;font-weight:900;letter-spacing:.16em;padding-left:.16em;margin:18px 0 4px;background:linear-gradient(100deg,#e9fffa 0%,#3ef0c3 35%,#8f7bff 75%,#c9b8ff 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 10px 40px rgba(62,240,195,.25))}
 .tagline{font-size:17px;color:#d3d8f7;letter-spacing:.12em}
 .btns{display:flex;gap:12px;justify-content:center;margin-top:28px;flex-wrap:wrap}
 .btn{font:inherit;font-size:14px;font-weight:700;letter-spacing:.1em;padding:14px 26px;border-radius:12px;cursor:pointer;border:1px solid var(--line);color:var(--text);background:rgba(255,255,255,.06);transition:transform .12s,box-shadow .12s}
@@ -518,7 +518,7 @@ body.touch .quest{width:min(480px,56%)}body.touch .keys{display:none}
   <div class="lang" id="langSw"></div>
   <div class="hero">
     <div class="tag" data-i18n="m_tag"></div><div class="tag demotag hidden" id="demoTag" data-i18n="dm_tag"></div>
-    <h1>DEEPHOLD</h1>
+    <h1>BURROWLIGHT</h1>
     <div class="tagline" data-i18n="m_tagline"></div>
     <div class="btns"><button class="btn primary hidden" id="contBtn"></button><button class="btn primary" id="startBtn"></button><button class="btn" id="labBtn"></button></div>
     <div class="btns sub"><button class="btn sm" id="setBtn" data-i18n="m_set"></button><button class="btn sm" id="howBtn" data-i18n="m_how"></button><button class="btn sm" id="tutBtn" data-i18n="m_tut"></button><button class="btn sm" id="recBtn" data-i18n="m_rec"></button><button class="btn sm hidden" id="mQuitBtn" data-i18n="x_quit"></button></div>
@@ -663,7 +663,7 @@ body.touch .quest{width:min(480px,56%)}body.touch .keys{display:none}
 </div>
 
 <div id="pause" class="modal hidden">
-  <div class="hero"><div class="tag" data-i18n="x_paused"></div><h1 style="font-size:64px">DEEPHOLD</h1>
+  <div class="hero"><div class="tag" data-i18n="x_paused"></div><h1 style="font-size:64px">BURROWLIGHT</h1>
     <div class="btns"><button class="btn primary" id="resumeBtn" data-i18n="x_resume"></button><button class="btn" id="pMenuBtn" data-i18n="x_menu"></button><button class="btn hidden" id="pQuitBtn" data-i18n="x_quit"></button></div>
     <div class="btns" style="margin-top:12px"><button class="btn sm" id="restartBtn" data-i18n="x_new"></button><button class="btn sm" id="pJBtn" data-i18n="act_journal"></button><button class="btn sm" id="pPhotoBtn" data-i18n="act_photo"></button><button class="btn sm" id="pSetBtn" data-i18n="m_set"></button><button class="btn sm" id="sndBtn"></button><button class="btn sm" id="shkBtn"></button><button class="btn sm" id="langBtn2"></button></div>
     <div class="seedline"><span id="seedTxt"></span><button class="btn sm" id="seedCopy"></button></div>
@@ -1622,10 +1622,10 @@ function setMode(m){const was=mode;mode=m;
 // Nothing is sent anywhere; the player can copy the report and send it.
 const ERRS=new Set();
 function errLog(){try{return JSON.parse(localStorage.getItem('dh_errlog')||'[]')}catch(e){return[]}}
-function errReport(){return['DEEPHOLD v'+VER+' error report',new Date().toISOString(),(window.steamBridge?'app':'web')+' · lang '+LANG+' · screen '+innerWidth+'x'+innerHeight,navigator.userAgent,''].concat(errLog().map(x=>x.t+' ['+x.w+'] '+x.m+(x.s?'\n'+x.s:''))).join('\n')}
+function errReport(){return['Burrowlight v'+VER+' error report',new Date().toISOString(),(window.steamBridge?'app':'web')+' · lang '+LANG+' · screen '+innerWidth+'x'+innerHeight,navigator.userAgent,''].concat(errLog().map(x=>x.t+' ['+x.w+'] '+x.m+(x.s?'\n'+x.s:''))).join('\n')}
 function copyText(t){const fb=()=>{try{const ta=document.createElement('textarea');ta.value=t;ta.style.cssText='position:fixed;left:-9999px;top:0';document.body.appendChild(ta);ta.select();document.execCommand('copy');ta.remove()}catch(e){}};
  try{if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).catch(fb);else fb()}catch(e){fb()}}
-function reportErr(e,tag){const m=(tag?tag+': ':'')+((e&&e.message)||String(e));if(ERRS.has(m))return;ERRS.add(m);try{console.error('[DEEPHOLD]',m,e&&e.stack)}catch(_){}
+function reportErr(e,tag){const m=(tag?tag+': ':'')+((e&&e.message)||String(e));if(ERRS.has(m))return;ERRS.add(m);try{console.error('[Burrowlight]',m,e&&e.stack)}catch(_){}
  let w='?';try{w=mode+(S?' day'+S.day+' '+S.phase:'')}catch(_){}
  const rec={t:new Date().toISOString(),w,m,s:String((e&&e.stack)||'').split('\n').slice(0,6).join('\n')};
  try{const st=errLog();st.push(rec);localStorage.setItem('dh_errlog',JSON.stringify(st.slice(-20)))}catch(_){}

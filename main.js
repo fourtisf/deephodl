@@ -1,4 +1,4 @@
-// DEEPHOLD — Electron shell for Steam.
+// Burrowlight — Electron shell for Steam.
 // Loads game/index.html, connects Steam achievements, and mirrors saves to a file
 // so Steam Auto-Cloud can sync them.
 const { app, BrowserWindow, ipcMain, Menu, shell } = require('electron');
@@ -7,6 +7,18 @@ const fs = require('fs');
 
 // Automated tests point userData at a throwaway folder so they never touch real saves.
 if (process.env.DEEPHOLD_USER_DATA) app.setPath('userData', path.resolve(process.env.DEEPHOLD_USER_DATA));
+else {
+  // The game was called DEEPHOLD before. Its saves lived in <appData>/DEEPHOLD; bring them over once.
+  try {
+    const now = app.getPath('userData'), old = path.join(app.getPath('appData'), 'DEEPHOLD');
+    if (path.resolve(now) !== path.resolve(old)) {
+      for (const f of [path.join('saves', 'deephold.json'), 'window.json']) {
+        const from = path.join(old, f), to = path.join(now, f);
+        if (fs.existsSync(from) && !fs.existsSync(to)) { fs.mkdirSync(path.dirname(to), { recursive: true }); fs.copyFileSync(from, to); }
+      }
+    }
+  } catch (err) { console.warn('[saves] could not copy saves from the old DEEPHOLD folder:', err.message); }
+}
 // Only one copy of the game may run: two copies would overwrite each other's saves.
 // Starting it a second time brings the open window to the front instead.
 const FIRST = app.requestSingleInstanceLock();
@@ -98,7 +110,7 @@ function createWindow() {
   const win = new BrowserWindow({
     width: 1600, height: 900, minWidth: 960, minHeight: 600,
     fullscreen: !!st.fullscreen,
-    backgroundColor: '#0a0d20', title: 'DEEPHOLD', autoHideMenuBar: true,
+    backgroundColor: '#0a0d20', title: 'Burrowlight', autoHideMenuBar: true,
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true, nodeIntegration: false, backgroundThrottling: false,

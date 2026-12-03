@@ -1,4 +1,4 @@
-# CLAUDE.md — DEEPHOLD
+# CLAUDE.md — Burrowlight
 
 Instructions for Claude Code working in this repo.
 
@@ -13,7 +13,7 @@ Instructions for Claude Code working in this repo.
 - Report progress as: what was done, how to test it, what is next.
 
 ## What this project is
-DEEPHOLD (working title) is a 2D pixel-art dig-and-defend game for **Steam**:
+Burrowlight (called DEEPHOLD until v1.3; ALFA chose the name in v1.4) is a 2D pixel-art dig-and-defend game for **Steam**:
 - By day you mine and build. By night you defend the glowing Core from monsters.
 - **The hook:** Burrowers tunnel up from underground and race through the tunnels the player dug.
 - **Modes:**
@@ -81,10 +81,11 @@ python tests/run_all.py --soak   # + 13-night soak in both modes
 6. **Test hook:** `window.__DH` exists for automated tests. It is exposed only when the page is a local file or on localhost without `window.steamBridge` (as the Python tests use), or when the URL has `?debug`. It stays hidden on the public website. `main.js` adds `?debug` in dev runs (`npm start`) and when the packaged app is launched with `--dh-debug` (not `--debug`, which Electron reserves).
 7. **Robustness:** the frame loop wraps each subsystem in `safe()`, and `reportErr()` shows a small box, keeps the error in `dh_errlog` and (in the app) in `userData/logs/errors.log`. Keep that pattern for new systems. Do not add anything that sends player data to a server without ALFA's decision.
 8. **Touch:** on-screen buttons call `tkey()` / `onPress()` with the same keys as the keyboard, and a finger on the canvas goes through `pressL()` like the left mouse button. A new action needs a key first; then it can get a touch button. Check new HUD elements on a phone-sized landscape screen (`tests/touch.py` uses 844×390).
-9. Do not rename the game until ALFA confirms a name. "Deephold" is already taken on Steam; candidates are in `docs/STEAM_LAUNCH_KIT.md`. When he decides:
-   - Replace the visible strings: search `DEEPHOLD`, `Deephold`, `<title>`.
-   - Update `productName` and `author` (the publisher name is the game name) in `package.json`.
-   - Regenerate the capsules.
+9. The game is called **Burrowlight** (ALFA's choice; "Deephold" was taken on Steam). Do not rename it again without ALFA.
+   - Visible name: `<title>`, the two `<h1>` titles, `errReport()`, `productName` and `author` (the publisher name is the game name) in `package.json`, the window title in `main.js`.
+   - Internal names stay as they were so old saves keep working: the localStorage keys `deephold_*`, the save file `saves/deephold.json`, `DEEPHOLD_USER_DATA`, `window.__DH` and the server folders in `deploy/web.sh`.
+   - `main.js` copies saves from the old `<appData>/DEEPHOLD` folder once.
+   - Capsules: `python tools/capsules.py`.
 
 ## Task list (in order)
 1. **Run it:** done. `tests/electron_app.js` covers loading in Electron and saves surviving a restart.
@@ -93,11 +94,11 @@ python tests/run_all.py --soak   # + 13-night soak in both modes
    - Fullscreen uses Electron's `win.setFullScreen` through the bridge (`steamBridge.setFullscreen` / `isFullscreen` / `onFullscreen`) and is remembered in `userData/window.json`.
    - Dependency versions are pinned exactly (electron 45.6.0, electron-builder 26.18.0, steamworks.js 0.4.0).
    - The Steamworks redistributable is copied next to the exe (`extraFiles`).
-   - The exe has an icon (`build/icon.png`, a placeholder made from the Core sprite) and the company name from `author` in `package.json`. ALFA chose the game name as the publisher name, so `author` is "DEEPHOLD" (app id `com.deephold.game`); it changes with the rename.
+   - The exe has an icon (`build/icon.png`, a placeholder made from the Core sprite) and the company name from `author` in `package.json`. ALFA chose the game name as the publisher name, so `author` is "Burrowlight" (app id `com.burrowlight.game`).
 3. **Steam integration** (once ALFA has created the app in Steamworks):
    - Set the App ID.
    - Create the 32 achievements from `docs/ACHIEVEMENTS.md`.
-   - Configure Auto-Cloud (root `%APPDATA%/DEEPHOLD`, subdirectory `saves`, `*.json`).
+   - Configure Auto-Cloud (root `%APPDATA%/Burrowlight`, subdirectory `saves`, `*.json`).
    - Add the Steamworks redistributable binaries to the build.
    - Upload with SteamPipe to a private branch.
 4. **Steam Deck / controller:** test the Gamepad API with Steam Input on and off. Every menu must be navigable with D-pad + A/B.

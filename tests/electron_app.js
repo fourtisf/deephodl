@@ -59,7 +59,7 @@ async function closeSettings(win) { await win.click('#setClose'); await win.wait
 
   // ---------- Run 1: fresh install ----------
   let { app, win } = await launch('run1');
-  check('title', /DEEPHOLD/.test(await win.title()), await win.title());
+  check('title', /Burrowlight/.test(await win.title()), await win.title());
   check('steamBridge exposed', await win.evaluate(() => typeof window.steamBridge === 'object'));
   check(`__DH ${expectHook ? 'available' : 'hidden'}`, (await win.evaluate(() => typeof window.__DH)) === (expectHook ? 'object' : 'undefined'));
   check('menu visible', await win.isVisible('#startBtn'));
