@@ -734,7 +734,7 @@ const lcv=document.createElement('canvas'),lctx=lcv.getContext('2d');
 const mini=$('mini'),mctx=mini.getContext('2d');
 const mbase=document.createElement('canvas');mbase.width=240;mbase.height=130;const mbctx=mbase.getContext('2d');
 let VW=0,VH=0,DPR=1,GZ=1,RD=1,UIS=1,LOWG=false;
-function resize(){DPR=Math.min(LOWG?1:1.5,window.devicePixelRatio||1);const iw=window.innerWidth,ih=window.innerHeight;GZ=Math.max(1,Math.round(Math.min(ih/800,iw/1200)*2)/2);RD=DPR*GZ;VW=iw/GZ;VH=ih/GZ;cvs.width=Math.round(iw*DPR);cvs.height=Math.round(ih*DPR);cvs.style.width=iw+'px';cvs.style.height=ih+'px';lcv.width=cvs.width;lcv.height=cvs.height;document.documentElement.style.setProperty('--z',String(Math.max(.5,Math.min(2.6,Math.max(.6,Math.min(2.2,iw/1280,ih/800))*UIS))))}
+function resize(){DPR=Math.min(LOWG?1:1.5,window.devicePixelRatio||1);const iw=window.innerWidth,ih=window.innerHeight;GZ=Math.max(1,Math.round(Math.min(ih/800,iw/1200)*2)/2);RD=DPR*GZ;VW=iw/GZ;VH=ih/GZ;cvs.width=Math.round(iw*DPR);cvs.height=Math.round(ih*DPR);cvs.style.width=iw+'px';cvs.style.height=ih+'px';lcv.width=Math.ceil(cvs.width/2);lcv.height=Math.ceil(cvs.height/2);document.documentElement.style.setProperty('--z',String(Math.max(.5,Math.min(2.6,Math.max(.6,Math.min(2.2,iw/1280,ih/800))*UIS))))}
 window.addEventListener('resize',resize);resize();
 
 /* ================= CONSTANTS ================= */
@@ -2402,7 +2402,7 @@ function onKill(e){burst(cxOf(e),cyOf(e),e.col,e.boss?70:14,e.boss?280:150);burs
  if(S.mods.volatile){rings.push({x:cxOf(e),y:cyOf(e),r:2*TS,life:.3,max:.3,col:'255,122,61'});for(const o of enemies)if(o!==e&&!o.dead&&Math.hypot(cxOf(o)-cxOf(e),cyOf(o)-cyOf(e))<2*TS)hurtEnemy(o,S.mods.volatile)}}
 function damageCore(d){core.hp-=d*(1-(S.mods.shield||0));core.flash=.15;S.coreHitT=S.time;sfx('core');burst(cxOf(core),cyOf(core),'#3ef0c3',6,120);
  const sx=cxOf(core)-cam.x,sy=cyOf(core)-cam.y;if((sx<0||sx>VW||sy<0||sy>VH)&&S.time-S.coreAlertT>6){S.coreAlertT=S.time;toast(T('t_core'))}}
-function destroyTurret(t){const i=turrets.indexOf(t);if(i<0)return;turrets.splice(i,1);burst(t.x+10,t.y+10,'#8f7bff',20,160);toast(F('t_tdead',{n:tName(t.type)}));if(S.hover===t)S.hover=null}
+function destroyTurret(t){const i=turrets.indexOf(t);if(i<0)return;turrets.splice(i,1);if(!t.free)S.owned[t.type]=Math.max(0,(S.owned[t.type]||0)-1);burst(t.x+10,t.y+10,'#8f7bff',20,160);toast(F('t_tdead',{n:tName(t.type)}));if(S.hover===t)S.hover=null}
 function strike(e,tgt){
  if(tgt==='p')hurtPlayer(e.dmg,Math.sign(P.x-e.x)||1);
  else if(tgt==='c'){damageCore(e.dmg);shake(e.boss?9:3);if(S.mods.thorns)hurtEnemy(e,S.mods.thorns)}
@@ -2446,6 +2446,8 @@ function groundAI(e,dt){
   else if(e.atk<=0){let trg=null;for(let r=bot-1;r>=top-1;r--)if(solid(fc,r)){trg=[fc,r];break}
    if(!trg&&head)trg=head;if(!trg&&solid(fc,bot))trg=[fc,bot];
    if(trg){if(hitTileBy(e,trg[0],trg[1]))e.lastDig=S.time;e.atk=e.cd;e.swing=.2}}}
+ // Standing on a roof right above the Core: dig down (monsters otherwise only dig sideways and would wait there forever).
+ if(!tgt&&e.onGround&&cdx<core.w/2+e.w/2&&e.y+e.h<core.y-2&&e.atk<=0){const r=Math.floor((e.y+e.h+2)/TS);for(let c=Math.floor((e.x+1)/TS);c<=Math.floor((e.x+e.w-1)/TS);c++)if(solid(c,r)&&hitTileBy(e,c,r)){e.lastDig=S.time;e.atk=e.cd;e.swing=.2;break}}
  e.stT+=dt;if(e.stT>=1){const mv=Math.abs(e.x-e.px)+Math.abs(e.y-e.py);if(!tgt&&mv<6&&S.time-e.lastDig>1.5)e.stuck++;else e.stuck=0;e.px=e.x;e.py=e.y;e.stT=0;if(e.stuck>=3)burrow(e);
   const dc=Math.abs(cxOf(core)-cxOf(e))+Math.max(0,e.y+e.h-(core.y+core.h));
   if(e.bestD===undefined||dc<e.bestD-8){e.bestD=dc;e.noProg=0}else if(!tgt&&S.time-(e.lastBrick||-9)>2)e.noProg=(e.noProg||0)+1;
@@ -2510,36 +2512,38 @@ function updateEnemies(dt){
 function nearest(x,y,range,groundOnly,needLos){let best=null,bd=range;for(const e of enemies){if(e.dead||e.inRock||(groundOnly&&e.fly))continue;const d=Math.hypot(cxOf(e)-x,cyOf(e)-y);if(d<bd&&(!needLos||los(x,y,cxOf(e),cyOf(e)))){bd=d;best=e}}return best}
 function updateTurrets(dt){
  for(const t of turrets.slice()){
-  while(t.ty<H-3&&!solid(t.tx,t.ty+1))t.ty++;t.x=t.tx*TS;t.y=t.ty*TS;
+  while(t.ty<H-3&&!solid(t.tx,t.ty+1)&&!turrets.some(o=>o!==t&&o.tx===t.tx&&o.ty===t.ty+1))t.ty++;t.x=t.tx*TS;t.y=t.ty*TS;
   if(t.frz>0){t.frz-=dt;t.flash-=dt;continue}
   t.cd-=dt;t.flash-=dt;const st=tStat(t),tx=t.x+TS/2,ty=t.y+3;
   if(t.type==='bolt'){const e=nearest(tx,ty,st.range*TS,false,true);if(e){t.ang=Math.atan2(cyOf(e)-ty,cxOf(e)-tx);if(t.cd<=0){t.cd=1/st.rate;const n=t.lvl>=3?2:1;
     for(let k=0;k<n;k++){const a=t.ang+(n>1?(k?.06:-.06):0)+(Math.random()-.5)*.05;shoot(tx+Math.cos(a)*11,ty+Math.sin(a)*11,a,640,.75,st.dmg,st.pierce,'62,240,195',0,0,false)}sfx('shoot')}}}
   else if(t.type==='frost'){if(t.cd<=0&&nearest(tx,ty,st.range*TS,false)){t.cd=1/st.rate;rings.push({x:tx,y:ty,r:st.range*TS,life:.55,max:.55,col:'124,245,255'});
     for(const e of enemies){if(e.dead)continue;if(Math.hypot(cxOf(e)-tx,cyOf(e)-ty)<st.range*TS){e.slow=Math.max(e.slow,st.slowT);hurtEnemy(e,st.dmg)}}sfx('zap')}}
-  else if(t.type==='mortar'){const e=nearest(tx,ty,st.range*TS,true);if(e){t.ang=cxOf(e)>tx?-1.05:-2.09;if(t.cd<=0&&Math.abs(cxOf(e)-tx)>2*TS){t.cd=1/st.rate;const T=1.1,g=700,sx=tx,sy=t.y-4,ex=cxOf(e)+e.vx*T,ey=cyOf(e);
+  else if(t.type==='mortar'){let e=null,bd=st.range*TS;for(const o of enemies){if(o.dead||o.inRock||o.fly||Math.abs(cxOf(o)-tx)<=2*TS)continue;const dd=Math.hypot(cxOf(o)-tx,cyOf(o)-ty);if(dd<bd){bd=dd;e=o}}if(e){t.ang=cxOf(e)>tx?-1.05:-2.09;if(t.cd<=0){t.cd=1/st.rate;const T=1.1,g=700,sx=tx,sy=t.y-4,ex=cxOf(e)+e.vx*T,ey=cyOf(e);
     shells.push({x:sx,y:sy,vx:(ex-sx)/T,vy:(ey-sy)/T-.5*g*T,age:0,T,g,dmg:st.dmg,R:st.R});sfx('boom')}}}
   else if(t.type==='flame'){const fy=t.y+8,e=nearest(tx,fy,st.range*TS,false,true);t.fl=Math.max(0,(t.fl||0)-dt);
    if(e){t.ang=Math.atan2(cyOf(e)-fy,cxOf(e)-tx);t.fl=.25;if(t.cd<=0){t.cd=1/st.rate;for(const o of enemies){if(o.dead||o.inRock)continue;const ex=cxOf(o)-tx,ey=cyOf(o)-fy,dd=Math.hypot(ex,ey);if(dd<st.range*TS+o.w/2){let da=Math.atan2(ey,ex)-t.ang;da=Math.atan2(Math.sin(da),Math.cos(da));if(Math.abs(da)<.45){hurtEnemy(o,st.dmg,0,false,true);o.burn=Math.max(o.burn||0,st.burnT)}}}if(Math.random()<.3)sfx('flame')}}
    if(t.fl>0)for(let k=0;k<2;k++){const a=t.ang+(Math.random()-.5)*.55,sp=170+Math.random()*130;parts.push({x:tx+Math.cos(t.ang)*12,y:fy+Math.sin(t.ang)*12,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,life:.3+Math.random()*.2,max:.5,col:Math.random()<.5?'#ff7a3d':'#ffd08a',sz:3+Math.random()*3,g:-100})}}
   else if(t.type==='tesla'){const e=nearest(tx,t.y-8,st.range*TS,false,true);if(e&&t.cd<=0){t.cd=1/st.rate;arcs.push({x1:tx,y1:t.y-10,x2:cxOf(e),y2:cyOf(e),life:.18});hurtEnemy(e,st.dmg);chainArc(e,st.dmg*.7,2+t.lvl+st.chain);t.flash=.08;sfx('zap')}}
   else if(t.type==='spike'){t.pop=Math.max(0,(t.pop||0)-dt);if(t.cd<=0){let hit=false;const cell={x:t.x,y:t.y-4,w:TS,h:TS+4};for(const o of enemies){if(o.dead||o.fly)continue;if(ov(o,cell,1)){hurtEnemy(o,st.dmg,0,false,true);hit=true}}if(hit){t.cd=1/st.rate;t.pop=.22;sfx('hit')}}}
-  else if(t.type==='mine'){t.arm=(t.arm||0)+dt;if(t.arm>1)for(const o of enemies){if(o.dead||o.fly||o.inRock)continue;if(Math.hypot(cxOf(o)-tx,cyOf(o)-(t.y+14))<st.range*TS+o.w/2){explode(tx,t.y+12,2.7*TS,st.dmg,false);burst(tx,t.y+12,'#ff7a3d',20,200);const i=turrets.indexOf(t);if(i>=0)turrets.splice(i,1);S.owned.mine=Math.max(0,S.owned.mine-1);if(S.hover===t)S.hover=null;break}}}}}
+  else if(t.type==='mine'){t.arm=(t.arm||0)+dt;if(t.arm>1)for(const o of enemies){if(o.dead||o.fly||o.inRock)continue;if(Math.hypot(cxOf(o)-tx,cyOf(o)-(t.y+14))<Math.min(st.range*TS+o.w/2,2.7*TS*(S.mods.blast||1)-2)){explode(tx,t.y+12,2.7*TS,st.dmg,false);burst(tx,t.y+12,'#ff7a3d',20,200);const i=turrets.indexOf(t);if(i>=0)turrets.splice(i,1);S.owned.mine=Math.max(0,S.owned.mine-1);if(S.hover===t)S.hover=null;break}}}}}
 function explode(x,y,R,d,air){R*=S.mods.blast||1;for(const e of enemies){if(e.dead||(e.fly&&!air))continue;const dd=Math.hypot(cxOf(e)-x,cyOf(e)-y);if(dd<R)hurtEnemy(e,d*(1-.5*dd/R))}
  rings.push({x,y,r:R,life:.35,max:.35,col:'143,123,255'});flashes.push({x,y,r:R*2.4,life:.25,max:.25});burst(x,y,'#8f7bff',18,200);burst(x,y,'#c9b8ff',8,120);shake(5);sfx('boom')}
 function chainArc(from,d,n){let cur=from;const hit=new Set([from]);for(let k=0;k<n;k++){let nx=null,bd=4.5*TS;for(const e of enemies){if(e.dead||hit.has(e))continue;const dd=Math.hypot(cxOf(e)-cxOf(cur),cyOf(e)-cyOf(cur));if(dd<bd){bd=dd;nx=e}}
  if(!nx)break;arcs.push({x1:cxOf(cur),y1:cyOf(cur),x2:cxOf(nx),y2:cyOf(nx),life:.16});hit.add(nx);hurtEnemy(nx,d);cur=nx}}
 function updateProjectiles(dt){
- for(const b of bullets){b.life-=dt;for(let s=0;s<3&&b.life>0;s++){b.x+=b.vx*dt/3;b.y+=b.vy*dt/3;const tx=Math.floor(b.x/TS),ty=Math.floor(b.y/TS);
+ for(const b of bullets){b.life-=dt;const ns=Math.max(3,Math.ceil(Math.hypot(b.vx,b.vy)*dt/12));for(let s=0;s<ns&&b.life>0;s++){b.x+=b.vx*dt/ns;b.y+=b.vy*dt/ns;const tx=Math.floor(b.x/TS),ty=Math.floor(b.y/TS);
    if(tx>=0&&tx<W&&ty>=0&&ty<H&&tiles[ty*W+tx]){b.life=0;spark(b.x,b.y,'rgb('+b.col+')');break}
    for(const e of enemies){if(e.dead||b.hit.has(e))continue;if(b.x>e.x-3&&b.x<e.x+e.w+3&&b.y>e.y-3&&b.y<e.y+e.h+3){
      let d=b.dmg,crit=false;if(b.p&&S.mods.crit&&Math.random()<S.mods.crit){d*=2;crit=true}
      hurtEnemy(e,d,b.kb?Math.sign(b.vx)*b.kb:0,crit);if(b.p&&S.mods.chill)e.slow=Math.max(e.slow,1);if(b.chain)chainArc(e,b.dmg*.75,b.chain);
      b.hit.add(e);spark(b.x,b.y,'rgb('+b.col+')');if(b.pierce>0)b.pierce--;else{b.life=0;break}}}}}
  bullets=bullets.filter(b=>b.life>0);
- for(const s of shells){s.age+=dt;s.vy+=s.g*dt;s.x+=s.vx*dt;s.y+=s.vy*dt;let bm=s.age>=s.T+.15;
-  if(!bm&&s.age>(s.rocket?.03:.3)&&solid(Math.floor(s.x/TS),Math.floor(s.y/TS)))bm=true;if(s.rocket&&Math.random()<.7)parts.push({x:s.x,y:s.y,vx:(Math.random()-.5)*30,vy:(Math.random()-.5)*30,life:.45,max:.45,col:'rgba(200,190,210,.45)',sz:4,g:-30,gr:10});
-  if(!bm)for(const e of enemies)if(!e.dead&&(!e.fly||s.air)&&!e.inRock&&s.x>e.x&&s.x<e.x+e.w&&s.y>e.y&&s.y<e.y+e.h){bm=true;break}
+ for(const s of shells){const ns=Math.max(1,Math.ceil(Math.hypot(s.vx,s.vy)*dt/12)),h=dt/ns;let bm=false;
+  for(let k=0;k<ns&&!bm;k++){s.age+=h;s.vy+=s.g*h;s.x+=s.vx*h;s.y+=s.vy*h;bm=s.age>=s.T+.15;
+   if(!bm&&s.age>(s.rocket?.03:.3)&&solid(Math.floor(s.x/TS),Math.floor(s.y/TS)))bm=true;
+   if(!bm)for(const e of enemies)if(!e.dead&&(!e.fly||s.air)&&!e.inRock&&s.x>e.x&&s.x<e.x+e.w&&s.y>e.y&&s.y<e.y+e.h){bm=true;break}}
+  if(s.rocket&&Math.random()<.7)parts.push({x:s.x,y:s.y,vx:(Math.random()-.5)*30,vy:(Math.random()-.5)*30,life:.45,max:.45,col:'rgba(200,190,210,.45)',sz:4,g:-30,gr:10});
   if(bm){s.dead=true;explode(s.x,s.y,s.R,s.dmg,s.air)}}
  shells=shells.filter(s=>!s.dead);
  for(const s of eshots){s.age+=dt;s.life-=dt;s.vy+=s.g*dt;s.x+=s.vx*dt;s.y+=s.vy*dt;let hit=false;
@@ -2670,6 +2674,7 @@ function renderChunk(c,a,b){if(!c.cv){c.cv=document.createElement('canvas');c.cv
   const cut=(x,y)=>{if(und){g.fillStyle=ty-surf[tx]<6?'#24170f':'#171a2f';g.fillRect(x,y,2,2)}else g.clearRect(x,y,2,2)};
   if(aU&&aL)cut(px,py);if(aU&&aR)cut(px+TS-2,py);if(aD&&aL)cut(px,py+TS-2);if(aD&&aR)cut(px+TS-2,py+TS-2);
   if(dmg[i]>0){g.save();g.beginPath();g.rect(px,py,TS,TS);g.clip();const rr2=Math.min(1,dmg[i]/tileHP(t)),st=Math.max(1,Math.ceil(rr2*4));g.strokeStyle='rgba(10,8,20,'+(.5+rr2*.4).toFixed(2)+')';g.lineWidth=1.5;g.beginPath();const qx=px+8+(v&3),qy=py+8+((v>>2)&3),dirs=[[-1,-.9],[1,-.6],[.4,1],[-.8,.7]];for(let k=0;k<st;k++){const d=dirs[(k+(v&3))%4],l1=4+((v>>k)&3),l2=3+((v>>(k+2))&3);g.moveTo(qx,qy);const mx=qx+d[0]*l1,my=qy+d[1]*l1;g.lineTo(mx,my);g.lineTo(mx+d[0]*l2+(k%2?2:-2),my+d[1]*l2)}g.stroke();if(st>=3){g.fillStyle='rgba(10,8,20,.22)';g.fillRect(px,py,TS,TS)}g.restore()}}
+ if(oy+CH<H)for(let tx=ox;tx<Math.min(W,ox+CH);tx++){const i=(oy+CH)*W+tx;if(tiles[i]===GRASS&&!tiles[i-W])g.drawImage(GRASST[vari[i]&3],(tx-ox)*TS,CH*TS-8,TS,8)}
  c.dirty=false}
 function drawTiles(cx,cy){ctx.imageSmoothingEnabled=false;const CS=CH*TS;
  const c0=Math.max(0,Math.floor(cx/CS)),c1=Math.min(CHW-1,Math.floor((cx+VW)/CS)),r0=Math.max(0,Math.floor(cy/CS)),r1=Math.min(CHH-1,Math.floor((cy+VH)/CS));let n=0;
@@ -2747,15 +2752,14 @@ function drawPlayer(){if(P.dead)return;if(P.inv>0&&((S.time*20)|0)%2===0&&mode==
 function drawParts(){for(const p of parts){ctx.globalAlpha=clamp(p.life/p.max*1.4,0,1);ctx.fillStyle=p.col;const z=p.sz+(p.gr||0)*(1-p.life/p.max);if(p.gr){ctx.beginPath();ctx.arc(p.x,p.y,z/2,0,6.283);ctx.fill()}else ctx.fillRect(p.x-z/2,p.y-z/2,z,z)}ctx.globalAlpha=1}
 function drawDrops(){for(const d of drops){const b=Math.round(Math.sin(S.time*6+d.x)*1.5);ctx.drawImage(TSPR.gem[d.k],Math.round(d.x-9),Math.round(d.y-9+b),18,18);glows.push([d.x,d.y,15,d.k==='c'?'236,143,78':d.k==='i'?'207,220,240':'124,245,255',.55]);lights.push({x:d.x,y:d.y,r:1.4*TS,i:.6})}}
 function drawLighting(cx,cy){
- const nA=.62*nightFactor();lctx.setTransform(RD,0,0,RD,0,0);lctx.globalCompositeOperation='source-over';lctx.clearRect(0,0,VW,VH);
+ const nA=.62*nightFactor();lctx.setTransform(RD/2,0,0,RD/2,0,0);lctx.globalCompositeOperation='source-over';lctx.clearRect(0,0,VW,VH);
  const ys=(SURF+3+nA*15)*TS-cy,ye=(SURF+3+.94*15)*TS-cy;
- if(nA>.01&&ys>0){lctx.fillStyle='rgba(5,7,22,'+nA.toFixed(3)+')';lctx.fillRect(0,0,VW,Math.min(VH,ys))}
- if(ye>0&&ys<VH){const gg=lctx.createLinearGradient(0,ys,0,ye);gg.addColorStop(0,'rgba(5,7,22,'+nA.toFixed(3)+')');gg.addColorStop(1,'rgba(5,7,22,.94)');lctx.fillStyle=gg;const a0=Math.max(0,ys),a1=Math.min(VH,ye);lctx.fillRect(0,a0,VW,a1-a0)}
- if(ye<VH){lctx.fillStyle='rgba(5,7,22,.94)';lctx.fillRect(0,Math.max(0,ye),VW,VH-Math.max(0,ye))}
+ // One fill: the gradient keeps its end colours above ys and below ye (separate fills leave a seam at half resolution).
+ {const gg=lctx.createLinearGradient(0,ys,0,ye);gg.addColorStop(0,'rgba(5,7,22,'+(nA>.01?nA:0).toFixed(3)+')');gg.addColorStop(1,'rgba(5,7,22,.94)');lctx.fillStyle=gg;lctx.fillRect(0,0,VW,VH)}
  lctx.globalCompositeOperation='destination-out';
  for(const L of lights){const x=L.x-cx,y=L.y-cy;if(x<-L.r||x>VW+L.r||y<-L.r||y>VH+L.r)continue;const g=lctx.createRadialGradient(x,y,0,x,y,L.r);
   g.addColorStop(0,'rgba(0,0,0,'+L.i+')');g.addColorStop(.55,'rgba(0,0,0,'+(L.i*.55)+')');g.addColorStop(1,'rgba(0,0,0,0)');lctx.fillStyle=g;lctx.beginPath();lctx.arc(x,y,L.r,0,6.283);lctx.fill()}
- ctx.setTransform(1,0,0,1,0,0);ctx.drawImage(lcv,0,0);ctx.setTransform(RD,0,0,RD,0,0)}
+ ctx.setTransform(1,0,0,1,0,0);const sm=ctx.imageSmoothingEnabled;ctx.imageSmoothingEnabled=true;ctx.drawImage(lcv,0,0,cvs.width,cvs.height);ctx.imageSmoothingEnabled=sm;ctx.setTransform(RD,0,0,RD,0,0)}
 function glow(x,y,r,col,a){if(LOWG){ctx.fillStyle='rgba('+col+','+(a*.3).toFixed(3)+')';ctx.beginPath();ctx.arc(x,y,r*.7,0,6.283);ctx.fill();return}const g=ctx.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,'rgba('+col+','+a+')');g.addColorStop(1,'rgba('+col+',0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,r,0,6.283);ctx.fill()}
 function drawGlow(cx,cy){ctx.save();ctx.translate(-cx,-cy);ctx.globalCompositeOperation='lighter';
  for(const g of glows)glow(g[0],g[1],g[2],g[3],g[4]);

@@ -47,7 +47,7 @@ npm install                 # electron, electron-builder, steamworks.js
 npm start                   # run in Electron
 npm run dist:win            # Windows build -> dist/
 pip install playwright && python -m playwright install chromium
-python tests/run_all.py     # fast suite (smoke, tutorial, cozy, gamepad, flowfield, i18n, save, touch, demo, content, extras) + Electron shell test
+python tests/run_all.py     # fast suite (smoke, tutorial, cozy, gamepad, flowfield, i18n, save, touch, demo, content, extras, combat) + Electron shell test
 npm run test:electron       # Electron shell test only (saves, fullscreen, __DH hidden when packaged)
 python tests/run_all.py --soak   # + 13-night soak in both modes
 ```
