@@ -81,10 +81,18 @@ async def main():
         await pg.wait_for_timeout(500);await shot('05_cozy_village')
 
         # 6) The big map of an explored world.
-        await ev("""()=>{const D=__DH,E=D.explored;for(let y=0;y<130;y++)for(let x=0;x<240;x++){E[y*240+x]=1}
+        await ev("""()=>{const D=__DH,E=D.explored;for(let y=0;y<D.H;y++)for(let x=0;x<D.W;x++){E[y*D.W+x]=1}
           for(const [x0,y0,r] of [[120,70,7],[112,84,6],[131,96,6],[124,108,7]])D.reveal(x0,y0,r)
           for(const f of D.finds)D.reveal(f.tx,f.ty,5);D.openMap()}""")
         await pg.wait_for_timeout(600);await shot('06_world_map')
+        # 7) The Rift Heart at the bottom of the world (v1.5): bolts, helpers and the Rift Lance.
+        await scene('cozy',30117,9)
+        await ev("""()=>{const D=__DH,cx=D.W>>1,fy=D.H-7;D.S.weapons.push('lance');D.S.wi=D.S.weapons.indexOf('lance');D.P.tool=0;D.S.drill=3;D.S.maxD=D.H-8;
+          for(let x=cx-11;x<=cx+11;x+=5)torch(x,fy-2);goTo((cx-7)*20,fy*20-35);calm();Object.assign(D.S.ore,{c:212,i:96,x:41,b:36,r:18});D.S.placing=null;
+          D.HRT.hp=D.HRT.maxHp*.46;D.S.hhp=Math.round(D.HRT.hp);for(let k=0;k<26;k++){D.P.fireCd=9;D.tick(5);calm()}
+          D.mouse.x=D.HRT.x+30-D.cam.x;D.mouse.y=D.HRT.y+30-D.cam.y;for(let k=0;k<6;k++){D.mouse.l=true;D.tick(2);calm()}D.mouse.l=false}""")
+        await pg.wait_for_timeout(300);await shot('07_rift_heart')
+
         if errs: print('page errors:',errs)
         await b.close()
 asyncio.run(main())

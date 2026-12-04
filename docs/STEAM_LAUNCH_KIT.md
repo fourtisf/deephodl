@@ -119,7 +119,7 @@ Each game can take part in **only one** Next Fest, so pick carefully.
 
 1. Choose the final name, then check the trademark, domain and X handle.
 2. Create the app in Steamworks (Steam Direct fee). Put the App ID in `steam_appid.txt`.
-3. Create the 21 achievements from `ACHIEVEMENTS.md`.
+3. Create the 36 achievements from `ACHIEVEMENTS.md`.
 4. Set up Auto-Cloud (see README).
 5. Final capsules, 5+ screenshots and the trailer.
 6. Publish the store page as "Coming Soon" as early as possible to start collecting wishlists.

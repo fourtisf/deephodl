@@ -102,7 +102,7 @@ New numbers from the world, Rift, event and building parts, for review (no exist
 | Rift Drill | 3 levels: 24 Iron + 12 Crystal, then 14 Crystal + 10 Rift Ore, then 20 Crystal + 15 Rift Ore; +20% digging each | `UPS` (`rdrill`) |
 | Rift Lance | 12 Crystal + 14 Rift Ore; 3 shots/s, 30 damage, pierces 3 | `WDEF.lance` |
 | Rift Heart | 4200 health, wakes within 12 tiles, bolts every 2.4 s (1.6 s angry) for 10 damage, up to 5 helpers every 9 s (6.5 s angry), heals 3% of its health per second when nobody is within 24 tiles; pays 60 Copper, 40 Iron, 24 Crystal, 20 Rift Ore and 40 Rift Shards (×0.5 on easy, +30% per difficulty level above normal) | `HEART` |
-| Rift quests | Rift Drill +8 Iron, Rift Depths +6 Crystal, 10 Rift Ore +8 Crystal, Rift Heart +20 Crystal | `QUESTS` 38-41 |
+| Rift quests | Rift Drill +8 Iron, Rift Depths +6 Crystal, 10 Rift Ore +8 Crystal, Rift Heart +20 Crystal | quests 39-42 (`QUESTS[38]`-`[41]`) |
 | Events | meteor shower, trader and vein 15% each of mornings from day 2; 5 meteors, 7-13 s apart; trades 20 Copper→6 Iron, 10 Iron→4 Crystal, 30 Copper→4 Crystal, 5 Crystal→40 Copper, 12 Copper→30 Blocks, 10 Crystal→3 Rift Ore, 2 Rift Ore→8 Crystal | `EVT`, `TRADES` |
 | Rift Storm | 1 night in 6 from night 3; monsters ×1.2 speed; dawn bonus 10+2×night Copper and 3+night/3 Crystal | `EVT`, `STORM_BONUS` |
 | Building styles | 1 Block each, health of a Brick | `BSTYLES`, `THP` |
