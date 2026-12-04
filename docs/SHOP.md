@@ -149,3 +149,20 @@ steamBridge.shop = {
 5. Store page: tick "In-App Purchases" and mention the gems and skin bonuses in the description. Decide the refund policy for unused gems (recommended: 14 days).
 6. Write a privacy policy (what the shop server keeps: SteamID, gems, suits, purchase history; how to ask for deletion) and link it on the store page. Check Indonesian registration duties (PSE, game rating) with an advisor.
 7. Test a purchase on a real Steam Deck (Game Mode and Desktop Mode) and do one sandbox refund to confirm the claw-back.
+
+## Bundles (v1.6.1, approved by ALFA)
+
+Bundles are bought with real money like gem packs (same `/v1/buy {pack}` with the bundle id) and are Steam items 4-7. They are in `server/catalog.json` under `bundles: [{id, itemid, gems, skins:[ids], once?, description, prices:{USD, IDR, EUR}}]`.
+
+| Id | Item | Contents | USD | IDR | EUR |
+|---|---|---|---|---|---|
+| `starter` | 4 | 500 gems, once per account | 2.99 | 27.999 | 2.99 |
+| `fighter` | 5 | Aurora + Circuit + Bastion | 12.49 | 112.999 | 12.49 |
+| `explorer` | 6 | Quartz + Comet + Aegis | 12.49 | 112.999 | 12.49 |
+| `complete` | 7 | all 6 Gem Suits + the exclusive **Prism Suit** (looks only, no bonus) | 22.99 | 206.999 | 22.99 |
+
+- On credit the server adds the bundle's gems and its suits. A suit the player already owns is paid back as its gem price (500), so nothing in a bundle is wasted. The Prism Suit has no gem price: it comes only with the Complete Bundle (`/v1/unlock prism` gives `skin`); owning it already is paid back as nothing.
+- `/v1/buy` refuses `starter` when the player already has a done order for it (error `once`), and refuses a bundle whose suits are all owned (error `owned`).
+- `store.bundles` = `[{id, gems, skins, amount, currency, once, bought}]` (`bought` true for a starter the player already used). Errors `once` and `owned` are added to the client and bridge error lists.
+- Refunds take back the order's gems and every suit the order granted (not suits the player already had), then the usual negative-balance rule.
+- The game shows bundles at the top of the Top up screen (and in the web preview with the same fallback prices): the suits' character previews, "Save N%" computed against 500 gems = USD 4.99 per suit, a "Most popular" tag on Complete, and "Once per account" on Starter (hidden after it is bought). No timers, no loot boxes. `SKINS` gets a `prism` entry (`bundle:'complete'`, no `fx`, no `gem`).
