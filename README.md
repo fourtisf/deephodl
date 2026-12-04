@@ -38,7 +38,7 @@ cd /opt/deephold && bash deploy/web.sh --port 8080
 
 | Piece | Where | What it does |
 |---|---|---|
-| Achievements | `preload.js` → `window.steamBridge.achieve(id)` → `main.js` → `steam.achievement.activate(id)` | The game calls this whenever an achievement unlocks. The 21 API names are listed in `docs/ACHIEVEMENTS.md`. |
+| Achievements | `preload.js` → `window.steamBridge.achieve(id)` → `main.js` → `steam.achievement.activate(id)` | The game calls this whenever an achievement unlocks. The 34 API names are listed in `docs/ACHIEVEMENTS.md`. |
 | Overlay | end of `main.js` | `electronEnableSteamOverlay()` |
 | Saves | `preload.js` | Restores the `deephold_*` localStorage keys from `userData/saves/deephold.json` at startup and writes them back every 10 seconds, on quit, and whenever the game asks (`steamBridge.flush()` right after a pause / leave / quit save). Writes go to a temp file first, then replace the save. |
 | Quit and error log | `main.js` + `preload.js` | `steamBridge.quit()` closes the app. `steamBridge.logError(text)` appends to `userData/logs/errors.log` (main-process crashes are logged there too). |
@@ -54,12 +54,30 @@ cd /opt/deephold && bash deploy/web.sh --port 8080
 | `deephold_save` | Cozy game in progress |
 | `deephold_save_ch` | Challenge game in progress |
 | `deephold_save_dy` | Daily Challenge game in progress |
+| `deephold_save_wk` | Weekly Challenge game in progress |
 | `deephold_save_pc` | Peaceful game in progress |
 | `deephold_meta` | Shards, unlocks, achievements, stats |
 | `deephold_set` | Settings and keybinds |
 | `deephold_best` | Best run |
 | `deephold_won` | Whether the game has been beaten |
 | `deephold_tut` | Tutorial completed |
+
+## What's new in v1.5
+
+- **Curses (Challenge).** Six optional curses can be switched on under the Challenge card in the mode picker. Each makes the game harder and adds a Rift Shard bonus for that game; the bonuses add up, at most +100%:
+  - Glass Core: the Core starts with 40% less max HP (+20%).
+  - Swarm: 25% more monsters of each kind every night, rounded up; bosses unchanged (+25%).
+  - Darkness: your light reaches 35% less far (+15%).
+  - Thick Hide: monsters have 25% more HP (+25%).
+  - No Repairs: the Shop does not sell Repair Core (+15%).
+  - Frenzy: monsters move 15% faster (+20%).
+
+  The choice is remembered for the next Challenge game (`META.sel.curses`) and saved with the game (`S.curses`). The HUD shows a small "CURSES ×n" badge on the day/night panel, the pause screen lists the curses and the bonus, and the Game Over and Win screens show the bonus next to the shards. The bonus is part of `calcShards()`, so it is paid (and saved) wherever Challenge pays. Curses are never used in Cozy, Peaceful or the Daily Challenge; the demo allows them. Code: `/* ----- curses and weekly ----- */` (`CURSES`, `curseV()`, `curseBonus()`, `applyCurses()`, `curseWave()`).
+- **Weekly Challenge.** A fifth mode card: Challenge rules on normal difficulty in a world seeded from the UTC ISO week (`weekKey()`, e.g. "2026-W49"), plus 2 curses picked from the week's seed (`weekCurses()`), the same for every player that week. The card shows the two curses, their bonus and the best score of the week (`META.weekly`, also in Records). It has its own save (`deephold_save_wk`); "Start over" asks first; a game from an earlier week is paid once and closed, like the Daily. Like the Daily, it is not in the demo and a typed world code is ignored.
+- **Mode picker layout.** Five cards in three columns: Cozy and Peaceful, Challenge with its curses, Daily and Weekly. The demo keeps two columns. Long badges wrap instead of running under the icon.
+- **2 more achievements** (34 in all, see `docs/ACHIEVEMENTS.md`): Curse Breaker (win a Challenge game with 3 or more curses) and Weekly Warrior (survive 10 nights in a Weekly Challenge).
+
+New numbers introduced in v1.5, for review: the six curse effects and shard bonuses above, the +100% cap (`CURSES`, `CURSE_CAP`), and which 2 curses a week gets (`weekCurses()`). No existing number was changed.
 
 ## What's new in v1.4.2
 
@@ -229,7 +247,7 @@ No gameplay numbers changed.
 
 ## Tests
 
-Run `python tests/run_all.py` (smoke, tutorial, cozy, gamepad, flowfield, i18n, save, touch, demo, content, extras, combat, padui). Add `--soak` for 13 nights in both modes. `tests/extras.py` covers the v1.3 features and the save audit, `tests/combat.py` the combat audit, blood, the death animation, hit-stop and the monster sounds and `tests/padui.py` the gamepad menus and controller prompts.
+Run `python tests/run_all.py` (smoke, tutorial, cozy, gamepad, flowfield, i18n, save, touch, demo, content, extras, combat, padui, curses). Add `--soak` for 13 nights in both modes. `tests/extras.py` covers the v1.3 features and the save audit, `tests/combat.py` the combat audit, blood, the death animation, hit-stop and the monster sounds and `tests/padui.py` the gamepad menus and controller prompts and `tests/curses.py` the curses and the Weekly Challenge (effects, shard bonus and cap, saves, ISO weeks, save slot, best score, gamepad and phone layout).
 
 After `npm install`, `run_all.py` also runs `tests/electron_app.js` (or run `npm run test:electron`). It starts the real Electron app three times with a throwaway save folder and checks: the game loads, saves survive a restart and a "fresh machine" restore from `saves/deephold.json`, and the Settings fullscreen toggle. To check a packaged build, run `node tests/electron_app.js --exe dist/linux-unpacked/deephold` (`__DH` must be hidden) or add `--dh-debug`.
 

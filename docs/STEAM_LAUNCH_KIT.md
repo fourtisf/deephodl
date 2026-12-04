@@ -41,13 +41,13 @@ Renaming is a one-string change in the game plus regenerating the capsules.
 > **Grow stronger between games.** Earn Rift Shards to unlock new characters (Miner, Engineer, Gunner, Scout), costumes, new perks, permanent upgrades and five Depth difficulty levels.
 
 **Features (short list)**
-- Four ways to play: Cozy (no timer, you never lose your world), Peaceful (no monsters at all), Challenge (classic 10-night roguelite) and the Daily Challenge.
+- Five ways to play: Cozy (no timer, you never lose your world), Peaceful (no monsters at all), Challenge (classic 10-night roguelite, with optional curses for more Rift Shards), the Daily Challenge and the Weekly Challenge.
 - A village that grows: 5 villagers with services, 8 decorations, a pet fox, 35 quests and a journal with treasures to collect.
 - Simple controls: smart tool and auto-shoot. Easy to pick up, great with a controller.
 - Dig-and-defend loop: mining by day, tower defense plus action by night.
 - Smart Burrower AI that uses your own tunnels against you.
 - 7 defenses with masteries, 5 weapons, bombs, 24 perks, 13 monsters including 5 bosses, 3 underground biomes.
-- 4 characters, 5 costumes, permanent upgrades, 6 difficulty levels, 32 achievements, lifetime records.
+- 4 characters, 5 costumes, permanent upgrades, 6 difficulty levels, 34 achievements, lifetime records.
 - Full controller support, touch controls, rebindable keys, photo mode, low-graphics option.
 - Languages: English, Indonesian, Spanish, Simplified Chinese.
 
