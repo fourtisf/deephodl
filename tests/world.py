@@ -190,7 +190,8 @@ async def main():
         # Rift Storm
         st=await ev("()=>{const D=__DH,s=[];for(let n=1;n<80;n++)if(D.stormNight(n))s.push(n);return s}")
         boss=await ev("(s)=>s.filter(n=>{const w=__DH.waveFor(n);return w.titan||w.colossus||w.queen||w.warden||w.tyrant})",st)
-        check('Rift Storms come from night 3, never on a boss night',len(st)>=5 and min(st)>=3 and boss==[],st)
+        blocks=[(n-3)//6 for n in st]
+        check('one Rift Storm in every 6 nights from night 3, never on a boss night',len(st)>=10 and 3<=min(st)<=8 and boss==[] and len(set(blocks))==len(blocks),st)
         n=st[0]
         await ev("(n)=>{const D=__DH;D.S.day=n;D.S.phase='day'}",n);await pg.wait_for_timeout(350)
         check('the day before says a storm is coming',await ev("()=>document.getElementById('phW').textContent.includes('RIFT STORM')"))

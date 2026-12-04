@@ -221,7 +221,7 @@ async def main():
         rp=await ev("()=>({phase:__DH.S.phase,kills:__DH.S.kills,meta:__DH.META.st.kills||0})")
         await ev("()=>{const D=__DH;D.setModeRaw('menu');D.cont('ch')}")
         rp2=await ev("()=>({phase:__DH.S.phase,meta:__DH.META.st.kills||0})")
-        rp3=await ev("()=>{const D=__DH;D.startNight(false);D.S.spawnQ=[];D.enemies.length=0;for(let k=0;k<2;k++)D.spawnEdge('crawler',1,false);const e0=D.enemies[0];D.P.x=e0.x-40;D.P.y=e0.y-20;D.mouse.x=e0.x+8-D.cam.x;D.mouse.y=e0.y+8-D.cam.y;for(const e of D.enemies)e.hp=.01;D.tick(120);D.enemies.length=0;D.S.spawnQ=[];D.tick(30);return {kills:D.S.kills,meta:D.META.st.kills||0,phase:D.S.phase}}")
+        rp3=await ev("()=>{const D=__DH;D.startNight(false);D.S.spawnQ=[];D.enemies.length=0;for(let k=0;k<2;k++)D.spawnEdge('crawler',1,false);const e0=D.enemies[0];D.P.x=e0.x-40;D.P.y=e0.y-20;D.mouse.x=e0.x+8-D.cam.x;D.mouse.y=e0.y+8-D.cam.y;for(const e of D.enemies)e.hp=.01;D.tick(120);for(const e of D.enemies.slice())if(!e.dead)D.hurtEnemy(e,99);D.tick(5);D.enemies.length=0;D.S.spawnQ=[];D.tick(30);return {kills:D.S.kills,meta:D.META.st.kills||0,phase:D.S.phase}}")
         check('kills from a night that is left are not counted; a finished night adds its own',rp['kills']>=1 and rp['meta']==0 and rp2['meta']==0 and rp3['kills']>=1 and rp3['meta']==rp3['kills'],[rp,rp2,rp3])
         await fresh()
         bt=await ev("()=>{const D=__DH;D.META.sel.mode='peace';D.start();const x=Math.floor(D.core.x/20)+8;let y=0;while(!D.tiles[y*240+x])y++;D.bombs.push({x:x*20+10,y:(y+3)*20+10,vy:0,t:.01,st:true});D.tick(10);return D.META.st.bombT||0}")
