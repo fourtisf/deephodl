@@ -36,7 +36,9 @@ Create these in Steamworks (App Admin → Stats & Achievements). Use the **API n
 | 30 | `master` | Master Builder | Give a turret a mastery. |
 | 31 | `warden` | Ice Breaker | Defeat the Frost Warden. |
 | 32 | `tyrant` | Fire Fighter | Defeat the Magma Tyrant. |
+| 33 | `rift` | Into the Rift | Reach the Rift Depths. |
+| 34 | `heart` | Heartbreaker | Destroy the Rift Heart. |
 
 Translated names and descriptions for Steam's achievement localisation are in the game's language tables in `game/index.html`: keys `n_a_<api name>` (name) and `d_a_<api name>` (description) in `L.id`, `L.es` and `L.zh`.
 
-Achievements are not given in Peaceful mode (no monsters). Achievements 22-32 were added in version 1.3.
+Achievements are not given in Peaceful mode (no monsters). Achievements 22-32 were added in version 1.3, 33-34 in version 1.5.
