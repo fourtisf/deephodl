@@ -486,6 +486,27 @@ body.touch #savedTag.show{transform:none}
 @media (max-width:620px){.crgrid{grid-template-columns:1fr}.crlogo b{font-size:24px}}
 @media (max-width:1240px){.keys{display:none}}
 @media (max-width:520px){.hero h1{font-size:60px}.pgrid,.ctrl{grid-template-columns:1fr}}
+/* ----- farming and cooking ----- */
+#mealRow{margin-top:7px}
+.meal{display:flex;align-items:center;gap:7px;padding:4px 8px 4px 5px;border-radius:10px;background:rgba(var(--c),.1);border:1px solid rgba(var(--c),.38)}
+.meal img{width:20px;height:20px;image-rendering:pixelated;flex:none}
+.meal b{display:block;font-size:10.5px;font-weight:800;letter-spacing:.03em;color:rgb(var(--c))}
+.meal em{display:block;font-style:normal;font-size:9.5px;line-height:1.3;color:#c8cde8}
+.fmbag{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.fmc{display:flex;align-items:center;gap:5px;padding:3px 10px 3px 5px;border-radius:99px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);font-size:12.5px}
+.fmc img{width:18px;height:18px;image-rendering:pixelated}
+.fmc.zero{opacity:.45}
+.fsi{width:30px;height:30px;flex:none;image-rendering:pixelated}
+.cost img.fmg{width:15px;height:15px;image-rendering:pixelated}
+.sv .cost span.no{color:#ff8a98}
+.sv.on{border-color:rgba(62,240,195,.45);background:rgba(62,240,195,.06)}
+.sv b em{font-style:normal;font-size:10.5px;letter-spacing:.1em;color:var(--teal)}
+.sv .pips{margin-top:7px}
+.fmcard{width:min(600px,calc(92vw / var(--z,1)))}
+.fmcard .npi img{width:47px;height:52px}
+.fmbl{font-size:10px;font-weight:800;letter-spacing:.2em;text-transform:uppercase;color:var(--muted);align-self:center;margin-right:2px}
+:lang(zh) :is(.meal em,.meal b,.fmc,.fmbl){font-size:12px}
+@media (max-width:620px){.fmcard .sv{flex-wrap:wrap}.fmcard .sv>div:not(.cost){min-width:60%}}
 </style>
 </head>
 <body>
@@ -499,6 +520,7 @@ body.touch #savedTag.show{transform:none}
     <div class="row"><span class="lbl" data-i18n="h_you"></span><div class="bar hp"><i id="hpBar"></i></div><span class="num" id="hpTxt">100</span></div>
     <div class="row"><span class="lbl" data-i18n="h_jet"></span><div class="bar jet"><i id="jetBar"></i></div><span class="num" id="jetTxt" style="color:var(--muted)"></span></div>
     <div id="perkRow"></div>
+    <div id="mealRow" class="hidden"></div>
     <div class="msn hidden" id="msn"><div class="mh2"><b data-i18n="q_h"></b><span id="msnN"></span></div><div class="mt" id="msnT"></div><div class="bar thin"><i id="msnBar"></i></div></div>
   </div>
   <div class="panel tc" id="phase">
@@ -624,6 +646,16 @@ body.touch #savedTag.show{transform:none}
   </div>
 </div>
 
+<div id="farm" class="modal hidden">
+  <div class="mcard npcard fmcard">
+    <div class="nph"><div class="npi"><img class="pix" id="fmIc" alt=""></div><div><div class="tag" id="fmTag"></div><h2 class="mtitle" id="fmName"></h2></div></div>
+    <p class="npl" id="fmLine"></p>
+    <div class="fmbag" id="fmBag"></div>
+    <div class="npsv" id="fmList"></div>
+    <div class="btns mbtns"><button class="btn sm" id="fmClose" data-i18n="i_menu"></button></div>
+  </div>
+</div>
+
 <div id="journal" class="modal hidden">
   <div class="sheet">
     <header><div><h2 data-i18n="j_title"></h2><p data-i18n="j_sub"></p></div><button class="x" id="jClose" data-i18n="x_close"></button></header>
@@ -631,6 +663,7 @@ body.touch #savedTag.show{transform:none}
     <h3 data-i18n="j_b"></h3><div class="bgrid" id="jB"></div>
     <h3 data-i18n="j_d"></h3><div class="bgrid" id="jD"></div>
     <h3><span data-i18n="j_f"></span> · <span id="jFN"></span></h3><div class="bgrid fgrid" id="jF"></div>
+    <h3 id="jPH"><span data-i18n="j_p"></span> · <span id="jPN"></span></h3><div class="bgrid" id="jP"></div>
   </div>
 </div>
 
@@ -1000,7 +1033,19 @@ const L={en:{
  tb_def:'Defenses',tb_arm:'Weapons',
  key_enter:'Enter',key_tap:'TAP',pad_hold:'HOLD {k}',
  g_blood:'Blood',
- m_cred:'Credits',cr_sub:'How Burrowlight was made.',cr_ver:'Version {n}',cr_by:'Created by',cr_lang:'Languages',cr_made:'Art, music and sound',cr_made_v:'Every picture, song and sound effect is made by the game\'s own code. No outside assets.',cr_tech:'Built with',cr_tech_v:'PC version. Both are open source (MIT License).',cr_thanks:'Special thanks',cr_thanks_v:'Everyone who plays, tests and shares feedback.',cr_end:'Thanks for playing!'
+ m_cred:'Credits',cr_sub:'How Burrowlight was made.',cr_ver:'Version {n}',cr_by:'Created by',cr_lang:'Languages',cr_made:'Art, music and sound',cr_made_v:'Every picture, song and sound effect is made by the game\'s own code. No outside assets.',cr_tech:'Built with',cr_tech_v:'PC version. Both are open source (MIT License).',cr_thanks:'Special thanks',cr_thanks_v:'Everyone who plays, tests and shares feedback.',cr_end:'Thanks for playing!',
+ d_d_plot:'Grow crops here and cook them at the Campfire. Build up to 4.',v_cnt:'BUILT {n} / {m}',
+ d_rc_stew:'Dig 20% faster until morning.',d_rc_soup:'Your light reaches 40% farther until morning.',d_rc_pie:'+25 max health until morning.',d_rc_jam:'All turrets deal 15% more damage tonight.',
+ fx_stew:'+20% digging',fx_soup:'+40% light',fx_pie:'+25 max health',fx_jam:'+15% turret damage',ml_until:'until morning',fm_open:'{K_talk} · FARM',ck_open:'{K_talk} · COOK',
+ fm_empty:'Empty plot',fm_ripe:'Ripe!',fm_left:'Days left: {n}',fm_seeds:'Seeds: {n}',fm_crop_d:'Ripe after {d} days · harvest {n}',fm_plant:'PLANT',fm_harvest:'HARVEST',fm_hv_d:'You get {n} {c}.',fm_grow:'Growth {n} / {m}',
+ fm_l_none:'You have no seeds yet. Pip the gardener gives free Sunroot seeds every day, and Mira the merchant sells the others.',fm_l_plant:'Pick a seed to plant. Crops grow every morning, and faster when it rains.',
+ fm_l_grow:'Growing. It grows every morning, and faster when it rains.',fm_l_ripe:'Ripe! Harvest it, then cook a meal at the Campfire.',
+ t_fmplot:'Farm Plot ready, on the left of the Core. Walk up to it and press {K_talk}.',t_fmfree:'Your first Farm Plot comes with 2 free Sunroot seeds!',t_seed:'+{n} seeds: {c}',t_plant:'Planted: {c}',
+ t_ripe:'Ripe crops in your farm: {n}',t_fmrain:'Rain waters your crops: they grow an extra day.',t_ate:'You ate {n}: {f} until morning.',t_mealend:'{n} wore off.',
+ ck_title:'Cook a meal',ck_line:'Cooking is eating: the meal helps you until the next morning. One meal at a time.',ck_none:'Grow crops on your Farm Plots, then cook them here.',ck_now:'You ate {n}. It helps you until the next morning.',
+ ck_cook:'COOK',ck_on:'EATEN',ck_rep_t:'Eat a new meal?',ck_rep_s:'{o} still helps you until morning. {n} will replace it.',ck_rep_y:'Eat it',
+ nt_pip_seed:'Sunroot seeds',nd_pip_seed:'2 seeds for your Farm Plots. Free once per day',nt_mira_sg:'Glowcap seeds',nd_mira_sg:'2 Glowcap seeds for 4 Copper',nt_mira_sb:'Rift Berry seed',nd_mira_sb:'1 Rift Berry seed for 1 Crystal',
+ j_p:'Pantry',jp_crop:'{n} in the pantry · {s} seeds',jp_crop0:'Not grown yet',jp_meal:'Cooked: {n}',jp_meal0:'Not cooked yet',qs_35:'Harvest 5 crops',qs_36:'Cook 3 meals',qs_37:'Harvest a Rift Berry'
 },id:{
  m_tag:'GALI · BANGUN · BERTAHAN',m_tagline:'Gali di siang hari. Bertahan di malam hari. Lewati 10 malam untuk menang.',m_how:'Cara bermain',m_tut:'Tutorial',m_start:'Mulai Main',m_new:'Main Baru',m_cont:'Lanjutkan · Hari {n}',
  m_how1:'<h4>SIANG HARI</h4>Gali <b style="color:var(--copper)">Tembaga</b>, <b style="color:var(--iron)">Besi</b> dan <b style="color:var(--crystal)">Kristal</b>. Makin dalam, makin banyak. Pakai jetpack untuk terbang naik lagi.',
@@ -1105,7 +1150,19 @@ const L={en:{
  tb_def:'Pertahanan',tb_arm:'Senjata',
  key_enter:'Enter',key_tap:'KETUK',pad_hold:'TAHAN {k}',
  g_blood:'Darah',
- m_cred:'Kredit',cr_sub:'Bagaimana Burrowlight dibuat.',cr_ver:'Versi {n}',cr_by:'Dibuat oleh',cr_lang:'Bahasa',cr_made:'Gambar, musik dan suara',cr_made_v:'Semua gambar, lagu dan efek suara dibuat oleh kode game itu sendiri. Tanpa aset dari luar.',cr_tech:'Dibuat dengan',cr_tech_v:'Versi PC. Keduanya open source (lisensi MIT).',cr_thanks:'Terima kasih khusus',cr_thanks_v:'Semua yang bermain, mencoba dan memberi masukan.',cr_end:'Terima kasih sudah bermain!'
+ m_cred:'Kredit',cr_sub:'Bagaimana Burrowlight dibuat.',cr_ver:'Versi {n}',cr_by:'Dibuat oleh',cr_lang:'Bahasa',cr_made:'Gambar, musik dan suara',cr_made_v:'Semua gambar, lagu dan efek suara dibuat oleh kode game itu sendiri. Tanpa aset dari luar.',cr_tech:'Dibuat dengan',cr_tech_v:'Versi PC. Keduanya open source (lisensi MIT).',cr_thanks:'Terima kasih khusus',cr_thanks_v:'Semua yang bermain, mencoba dan memberi masukan.',cr_end:'Terima kasih sudah bermain!',
+ n_d_plot:'Petak Kebun',d_d_plot:'Tanam hasil kebun di sini, lalu masak di Api Unggun. Bisa dibangun sampai 4.',v_cnt:'ADA {n} / {m}',
+ d_rc_stew:'Menggali 20% lebih cepat sampai pagi.',d_rc_soup:'Cahayamu menjangkau 40% lebih jauh sampai pagi.',d_rc_pie:'+25 HP maksimal sampai pagi.',d_rc_jam:'Damage semua turret +15% malam ini.',
+ fx_stew:'+20% menggali',fx_soup:'+40% cahaya',fx_pie:'+25 HP maksimal',fx_jam:'+15% damage turret',ml_until:'sampai pagi',fm_open:'{K_talk} · BERTANI',ck_open:'{K_talk} · MASAK',
+ fm_empty:'Petak kosong',fm_ripe:'Siap panen!',fm_left:'Sisa hari: {n}',fm_seeds:'Bibit: {n}',fm_crop_d:'Siap panen setelah {d} hari · hasil {n}',fm_plant:'TANAM',fm_harvest:'PANEN',fm_hv_d:'Kamu dapat {n} {c}.',fm_grow:'Tumbuh {n} / {m}',
+ fm_l_none:'Kamu belum punya bibit. Pip si tukang kebun memberi bibit Sunroot gratis setiap hari, dan Mira si pedagang menjual bibit lainnya.',fm_l_plant:'Pilih bibit untuk ditanam. Tanaman tumbuh setiap pagi, dan lebih cepat saat hujan.',
+ fm_l_grow:'Sedang tumbuh. Tanaman tumbuh setiap pagi, dan lebih cepat saat hujan.',fm_l_ripe:'Siap panen! Panen, lalu masak hidangan di Api Unggun.',
+ t_fmplot:'Petak Kebun siap, di sebelah kiri Core. Datangi lalu tekan {K_talk}.',t_fmfree:'Petak Kebun pertamamu dapat 2 bibit Sunroot gratis!',t_seed:'+{n} bibit: {c}',t_plant:'Ditanam: {c}',
+ t_ripe:'Tanaman siap panen di kebunmu: {n}',t_fmrain:'Hujan menyiram tanamanmu: tumbuh satu hari lebih cepat.',t_ate:'Kamu makan {n}: {f} sampai pagi.',t_mealend:'Efek {n} sudah habis.',
+ ck_title:'Masak hidangan',ck_line:'Memasak berarti makan: hidangan membantumu sampai pagi berikutnya. Hanya satu hidangan dalam satu waktu.',ck_none:'Tanam di Petak Kebun, lalu masak hasilnya di sini.',ck_now:'Kamu sudah makan {n}. Efeknya sampai pagi berikutnya.',
+ ck_cook:'MASAK',ck_on:'AKTIF',ck_rep_t:'Makan hidangan baru?',ck_rep_s:'{o} masih membantumu sampai pagi. {n} akan menggantinya.',ck_rep_y:'Makan',
+ nt_pip_seed:'Bibit Sunroot',nd_pip_seed:'2 bibit untuk Petak Kebunmu. Gratis sekali sehari',nt_mira_sg:'Bibit Glowcap',nd_mira_sg:'2 bibit Glowcap untuk 4 Tembaga',nt_mira_sb:'Bibit Rift Berry',nd_mira_sb:'1 bibit Rift Berry untuk 1 Kristal',
+ j_p:'Persediaan',jp_crop:'{n} tersimpan · {s} bibit',jp_crop0:'Belum ditanam',jp_meal:'Dimasak: {n}',jp_meal0:'Belum dimasak',qs_35:'Panen 5 hasil kebun',qs_36:'Masak 3 hidangan',qs_37:'Panen 1 Rift Berry'
 },es:{
  m_tag:'CAVA · CONSTRUYE · DEFIENDE',m_tagline:'Cava de día. Defiende de noche. Sobrevive 10 noches para ganar.',m_how:'Cómo jugar',m_tut:'Tutorial',m_start:'Jugar',m_new:'Nueva partida',m_cont:'Continuar · Día {n}',
  m_how1:'<h4>DE DÍA</h4>Cava para conseguir <b style="color:var(--copper)">Cobre</b>, <b style="color:var(--iron)">Hierro</b> y <b style="color:var(--crystal)">Cristal</b>. Cuanto más profundo, más encuentras. Usa tu jetpack para volver a subir.',
@@ -1221,7 +1278,20 @@ const L={en:{
  tb_def:'Defensas',tb_arm:'Armas',
  key_enter:'Enter',key_tap:'TOQUE',pad_hold:'MANTÉN {k}',
  g_blood:'Sangre',
- m_cred:'Créditos',cr_sub:'Cómo se hizo Burrowlight.',cr_ver:'Versión {n}',cr_by:'Creado por',cr_lang:'Idiomas',cr_made:'Arte, música y sonido',cr_made_v:'Cada imagen, canción y efecto de sonido lo crea el propio código del juego. Sin recursos externos.',cr_tech:'Hecho con',cr_tech_v:'Versión de PC. Ambos son de código abierto (licencia MIT).',cr_thanks:'Agradecimientos',cr_thanks_v:'A todos los que juegan, prueban y comparten su opinión.',cr_end:'¡Gracias por jugar!'
+ m_cred:'Créditos',cr_sub:'Cómo se hizo Burrowlight.',cr_ver:'Versión {n}',cr_by:'Creado por',cr_lang:'Idiomas',cr_made:'Arte, música y sonido',cr_made_v:'Cada imagen, canción y efecto de sonido lo crea el propio código del juego. Sin recursos externos.',cr_tech:'Hecho con',cr_tech_v:'Versión de PC. Ambos son de código abierto (licencia MIT).',cr_thanks:'Agradecimientos',cr_thanks_v:'A todos los que juegan, prueban y comparten su opinión.',cr_end:'¡Gracias por jugar!',
+ n_d_plot:'Parcela de Cultivo',d_d_plot:'Cultiva aquí y cocina la cosecha en la Fogata. Puedes construir hasta 4.',v_cnt:'TIENES {n} / {m}',
+ n_cr_sun:'Raíz Solar',n_cr_glow:'Seta Luminosa',n_cr_berry:'Baya de la Grieta',n_rc_stew:'Guiso del Minero',n_rc_soup:'Sopa Luminosa',n_rc_pie:'Pastel de Brasas',n_rc_jam:'Mermelada de la Grieta',
+ d_rc_stew:'Cavas un 20% más rápido hasta la mañana.',d_rc_soup:'Tu luz llega un 40% más lejos hasta la mañana.',d_rc_pie:'+25 de vida máxima hasta la mañana.',d_rc_jam:'Todas las torretas hacen un 15% más de daño esta noche.',
+ fx_stew:'+20% excavación',fx_soup:'+40% luz',fx_pie:'+25 vida máx.',fx_jam:'+15% daño de torretas',ml_until:'hasta la mañana',fm_open:'{K_talk} · CULTIVAR',ck_open:'{K_talk} · COCINAR',
+ fm_empty:'Parcela vacía',fm_ripe:'¡Lista!',fm_left:'Días restantes: {n}',fm_seeds:'Semillas: {n}',fm_crop_d:'Lista en {d} días · cosechas {n}',fm_plant:'PLANTAR',fm_harvest:'COSECHAR',fm_hv_d:'Obtienes {n} de {c}.',fm_grow:'Crecimiento {n} / {m}',
+ fm_l_none:'Aún no tienes semillas. Pip el jardinero regala semillas de Raíz Solar cada día y Mira la comerciante vende las demás.',fm_l_plant:'Elige una semilla para plantar. Los cultivos crecen cada mañana, y más rápido cuando llueve.',
+ fm_l_grow:'Creciendo. Crece cada mañana, y más rápido cuando llueve.',fm_l_ripe:'¡Lista para cosechar! Cosecha y luego cocina algo en la Fogata.',
+ t_fmplot:'Parcela de Cultivo lista, a la izquierda del Núcleo. Acércate y pulsa {K_talk}.',t_fmfree:'¡Tu primera Parcela de Cultivo trae 2 semillas de Raíz Solar gratis!',t_seed:'+{n} semillas: {c}',t_plant:'Plantado: {c}',
+ t_ripe:'Cultivos listos en tu huerto: {n}',t_fmrain:'La lluvia riega tus cultivos: crecen un día extra.',t_ate:'Comiste {n}: {f} hasta la mañana.',t_mealend:'El efecto de {n} terminó.',
+ ck_title:'Cocinar',ck_line:'Cocinar es comer: la comida te ayuda hasta la mañana siguiente. Una comida a la vez.',ck_none:'Cultiva en tus Parcelas de Cultivo y cocina la cosecha aquí.',ck_now:'Comiste {n}. Te ayuda hasta la mañana siguiente.',
+ ck_cook:'COCINAR',ck_on:'ACTIVA',ck_rep_t:'¿Comer otra comida?',ck_rep_s:'{o} todavía te ayuda hasta la mañana. {n} la reemplazará.',ck_rep_y:'Comer',
+ nt_pip_seed:'Semillas de Raíz Solar',nd_pip_seed:'2 semillas para tus parcelas. Gratis una vez al día',nt_mira_sg:'Semillas de Seta Luminosa',nd_mira_sg:'2 semillas de Seta Luminosa por 4 de Cobre',nt_mira_sb:'Semilla de Baya de la Grieta',nd_mira_sb:'1 semilla de Baya de la Grieta por 1 de Cristal',
+ j_p:'Despensa',jp_crop:'{n} en la despensa · {s} semillas',jp_crop0:'Aún sin cultivar',jp_meal:'Cocinado: {n}',jp_meal0:'Aún sin cocinar',qs_35:'Cosecha 5 cultivos',qs_36:'Cocina 3 comidas',qs_37:'Cosecha una Baya de la Grieta'
 },zh:{
  m_tag:'挖掘 · 建造 · 防守',m_tagline:'白天挖矿，夜晚防守。撑过 10 个夜晚即可获胜。',m_how:'玩法说明',m_tut:'新手教程',m_start:'开始游戏',m_new:'新游戏',m_cont:'继续 · 第 {n} 天',
  m_how1:'<h4>白天</h4>挖掘<b style="color:var(--copper)">铜</b>、<b style="color:var(--iron)">铁</b>和<b style="color:var(--crystal)">水晶</b>。挖得越深，收获越多。用喷气背包飞回地面。',m_how2:'<h4>商店</h4>建造炮塔，购买武器和升级。每天早上可以从 3 个增益中选 1 个。',
@@ -1288,7 +1358,20 @@ const L={en:{
  tb_def:'防御',tb_arm:'武器',
  key_enter:'回车键',key_tap:'触屏',pad_hold:'按住 {k}',
  g_blood:'血液效果',
- m_cred:'制作人员',cr_sub:'Burrowlight 是怎样做出来的。',cr_ver:'版本 {n}',cr_by:'制作',cr_lang:'语言',cr_made:'美术、音乐和音效',cr_made_v:'所有图像、音乐和音效都由游戏自己的代码生成，没有使用外部素材。',cr_tech:'使用技术',cr_tech_v:'电脑版。两者均为开源软件（MIT 许可证）。',cr_thanks:'特别感谢',cr_thanks_v:'每一位游玩、测试并提出意见的玩家。',cr_end:'感谢游玩！'
+ m_cred:'制作人员',cr_sub:'Burrowlight 是怎样做出来的。',cr_ver:'版本 {n}',cr_by:'制作',cr_lang:'语言',cr_made:'美术、音乐和音效',cr_made_v:'所有图像、音乐和音效都由游戏自己的代码生成，没有使用外部素材。',cr_tech:'使用技术',cr_tech_v:'电脑版。两者均为开源软件（MIT 许可证）。',cr_thanks:'特别感谢',cr_thanks_v:'每一位游玩、测试并提出意见的玩家。',cr_end:'感谢游玩！',
+ n_d_plot:'农田',d_d_plot:'在这里种植作物，然后在篝火旁烹饪。最多可建 4 块。',v_cnt:'已建 {n} / {m}',
+ n_cr_sun:'太阳根',n_cr_glow:'荧光菇',n_cr_berry:'裂隙莓',n_rc_stew:'矿工炖菜',n_rc_soup:'荧光汤',n_rc_pie:'余烬派',n_rc_jam:'裂隙果酱',
+ d_rc_stew:'直到早上，挖掘速度提高 20%。',d_rc_soup:'直到早上，你的光照范围扩大 40%。',d_rc_pie:'直到早上，最大生命 +25。',d_rc_jam:'今晚所有炮塔伤害提高 15%。',
+ fx_stew:'挖掘 +20%',fx_soup:'光照 +40%',fx_pie:'最大生命 +25',fx_jam:'炮塔伤害 +15%',ml_until:'持续到早上',fm_open:'{K_talk} · 种田',ck_open:'{K_talk} · 烹饪',
+ fm_empty:'空农田',fm_ripe:'成熟了！',fm_left:'还剩 {n} 天',fm_seeds:'种子：{n}',fm_crop_d:'{d} 天后成熟 · 收获 {n} 个',fm_plant:'种植',fm_harvest:'收获',fm_hv_d:'你会得到 {n} 个{c}。',fm_grow:'生长 {n} / {m}',
+ fm_l_none:'你还没有种子。园丁 Pip 每天免费送太阳根种子，商人 Mira 出售其他种子。',fm_l_plant:'选一颗种子种下。作物每天早上生长，下雨时长得更快。',
+ fm_l_grow:'正在生长。每天早上都会长大，下雨时长得更快。',fm_l_ripe:'成熟了！收获后去篝火旁烹饪一道菜。',
+ t_fmplot:'农田建好了，就在核心左边。走过去按 {K_talk}。',t_fmfree:'第一块农田附赠 2 颗太阳根种子！',t_seed:'+{n} 颗种子：{c}',t_plant:'已种下：{c}',
+ t_ripe:'农田里有作物成熟了：{n}',t_fmrain:'雨水浇灌了作物：多长了一天。',t_ate:'你吃了{n}：{f}，持续到早上。',t_mealend:'{n}的效果结束了。',
+ ck_title:'烹饪',ck_line:'烹饪就是吃饭：饭菜的效果持续到第二天早上。一次只能有一道菜的效果。',ck_none:'先在农田里种作物，再到这里烹饪。',ck_now:'你吃了{n}，效果持续到第二天早上。',
+ ck_cook:'烹饪',ck_on:'生效中',ck_rep_t:'吃一道新菜？',ck_rep_s:'{o}的效果会持续到早上。{n}会替换它。',ck_rep_y:'吃吧',
+ nt_pip_seed:'太阳根种子',nd_pip_seed:'给你的农田 2 颗种子。每天免费一次',nt_mira_sg:'荧光菇种子',nd_mira_sg:'4 铜换 2 颗荧光菇种子',nt_mira_sb:'裂隙莓种子',nd_mira_sb:'1 水晶换 1 颗裂隙莓种子',
+ j_p:'储藏室',jp_crop:'储存 {n} 个 · 种子 {s} 颗',jp_crop0:'尚未种植',jp_meal:'已烹饪：{n} 次',jp_meal0:'尚未烹饪',qs_35:'收获 5 个作物',qs_36:'烹饪 3 道菜',qs_37:'收获 1 个裂隙莓'
 }};
 // Languages: [code, own name, short label, html lang]. To add one: add a row here and a table with the same keys in L.
 const LANGS=[['en','English','EN','en'],['id','Bahasa Indonesia','ID','id'],['es','Español','ES','es'],['zh','简体中文','中文','zh-CN']];
@@ -1785,12 +1868,12 @@ function newRun(seed){NST={};
  if(S.tut>=0)P.tool=1;
  enemies=[];turrets=[];bullets=[];shells=[];eshots=[];arcs=[];parts=[];texts=[];rings=[];flashes=[];drops=[];bombs=[];stains=[];corpses=[];HSTOP=0;
  for(const k in NPCS)delete NPCS[k];PET=null;BFLY=[];FFLY=[];TQ.length=0;
- applyRunSetup();placeFreeBolt();FF=null;ffDirty=true;
+ applyRunSetup();farmFix();placeFreeBolt();FF=null;ffDirty=true;
  cam.x=P.x-VW/2;cam.y=P.y-VH/2;mbT=0;
 }
 
 /* ================= SAVE / LOAD ================= */
-const SAVE_KEYS=['t','peace','bombs','bombN','daily','eliteWarn','tboost','iMined','blocksPlaced','cozy','ease','vil','deco','kt','quest','weather','maxD','npcUse','burK','xMined','torchN','day','kills','mined','cMined','ore','blaster','pick','vit','plate','repair','jet','walls','owned','weapons','wi','fuelMax','wallMul','perks','mods','endless','char','diff','dm','rerolls','bossK','chestsOpened','awN','awK','awB','counted','burWarn','lavaWarn','perkDue'];
+const SAVE_KEYS=['t','peace','bombs','bombN','daily','eliteWarn','tboost','iMined','blocksPlaced','cozy','ease','vil','deco','kt','quest','weather','maxD','npcUse','burK','xMined','torchN','day','kills','mined','cMined','ore','blaster','pick','vit','plate','repair','jet','walls','owned','weapons','wi','fuelMax','wallMul','perks','mods','endless','char','diff','dm','rerolls','bossK','chestsOpened','awN','awK','awB','counted','burWarn','lavaWarn','perkDue','farm','seeds','crops','meal','fmLog'];
 function save(){try{const s={};for(const k of SAVE_KEYS)s[k]=S[k];s.bombs=(S.bombs||0)+bombs.length;
  if(S.placing){s.ore=Object.assign({},S.ore);for(const r in S.placing.cost)s.ore[r]=(s.ore[r]||0)+S.placing.cost[r];s.owned=Object.assign({},S.owned);s.owned[S.placing.type]=Math.max(0,(s.owned[S.placing.type]||0)-1)}
  META.last=slotOf();saveMeta();
@@ -1798,7 +1881,7 @@ function save(){try{const s={};for(const k of SAVE_KEYS)s[k]=S[k];s.bombs=(S.bom
   turrets:turrets.map(t=>({type:t.type,tx:t.tx,ty:t.ty,lvl:t.lvl,hp:t.hp,spent:t.spent,m:t.m,f:t.free?1:undefined})),finds,torches:[...torches],surf:Array.from(surf),tiles:u8ToB64(tiles),exp:u8ToB64(explored),lava:u8ToB64(lava),chests}))}catch(e){}}
 // Autosave. The game can only be saved by day (a night is always replayed from its start). It saves when the night
 // starts, every 20 s by day, when the game is paused, and before leaving to the menu, quitting or closing the tab.
-function canSave(){return !!S&&S.phase==='day'&&S.tut<0&&!P.dead&&(mode==='play'||mode==='paused'||mode==='shop'||mode==='npc'||mode==='journal'||mode==='map'||mode==='photo'||mode==='mast'||(mode==='settings'&&setBack==='paused'))}
+function canSave(){return !!S&&S.phase==='day'&&S.tut<0&&!P.dead&&(mode==='play'||mode==='paused'||mode==='shop'||mode==='npc'||mode==='farm'||mode==='journal'||mode==='map'||mode==='photo'||mode==='mast'||(mode==='settings'&&setBack==='paused'))}
 let savedT=0;function autoSave(full,quiet){if(!canSave())return false;save();
  if(full){try{if(window.steamBridge&&window.steamBridge.flush)window.steamBridge.flush()}catch(e){}}
  const el=$('savedTag');if(el&&!quiet){el.classList.add('show');clearTimeout(savedT);savedT=setTimeout(()=>el.classList.remove('show'),1500)}return true}
@@ -1819,7 +1902,7 @@ function load(sl){try{return loadRaw(sl)}catch(e){reportErr(e);newRun();return f
 function loadRaw(sl){const d=readSave(sl);if(!d)return false;
  newRun();WS=d.WS;tiles=b64ToU8(d.tiles);explored=b64ToU8(d.exp);surf=Int16Array.from(d.surf);dmg=new Float32Array(W*H);torches=new Set(d.torches);lava=d.lava?b64ToU8(d.lava):new Uint8Array(W*H);chests=d.chests||[];if(Array.isArray(d.finds))finds=d.finds;else genFinds();
  for(let y=0;y<H;y++)for(let x=0;x<W;x++)vari[y*W+x]=(hash(x,y)*256)|0;initChunks();genDeco();
- Object.assign(S,JSON.parse(JSON.stringify(d.S)));S.phase='day';S.t=typeof d.S.t==='number'?clamp(d.S.t,3,dayLen()):dayLen();S.nextWave=waveFor(S.day);setLook(S.char);S.cozy=!!d.S.cozy;S.peace=!!d.S.peace;S.daily=d.S.daily||'';S.perkDue=S.perkDue|0;S.vil=S.vil||{};S.deco=S.deco||{};S.kt=S.kt||{};S.quest=S.quest||0;S.npcUse=S.npcUse||{};S.ease=S.ease||0;S.dawnT=0;S.duskT=0;
+ Object.assign(S,JSON.parse(JSON.stringify(d.S)));S.phase='day';S.t=typeof d.S.t==='number'?clamp(d.S.t,3,dayLen()):dayLen();S.nextWave=waveFor(S.day);setLook(S.char);S.cozy=!!d.S.cozy;S.peace=!!d.S.peace;S.daily=d.S.daily||'';S.perkDue=S.perkDue|0;S.vil=S.vil||{};S.deco=S.deco||{};S.kt=S.kt||{};S.quest=S.quest||0;S.npcUse=S.npcUse||{};S.ease=S.ease||0;S.dawnT=0;S.duskT=0;farmFix();
  core.hp=d.core.hp;core.maxHp=d.core.maxHp;P.hp=d.P.hp;P.maxHp=d.P.maxHp;P.fuel=S.fuelMax;
  for(const k in TDEF)if(S.owned[k]===undefined)S.owned[k]=0;
  turrets=(d.turrets||[]).filter(t=>t&&TDEF[t.type]).map(t=>Object.assign(makeTurret(t.type,t.tx,t.ty,t.lvl,t.spent,t.hp,t.m),t.f?{free:true}:{}));return true}
@@ -1836,7 +1919,7 @@ function countUp(id,n){const el=$(id);n=+n;if(!isFinite(n)||n<=0){el.textContent
 document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('.btn,.x,.tgl,.kb,.lang button,.mapchip,.qskip'))sfx('ui')},true);
 function seedLine(){$('seedTxt').innerHTML=F('x_seed',{c:'<b>'+seedCode(WS)+'</b>'});$('seedCopy').textContent=T('x_copy')}
 function setMode(m){const was=mode;mode=m;HSTOP=0;
- for(const [id,mm] of [['menu','menu'],['pause','paused'],['over','over'],['shop','shop'],['perk','perk'],['win','win'],['intro','intro'],['lab','lab'],['settings','settings'],['modes','modes'],['npc','npc'],['journal','journal'],['ask','ask'],['demo','demo'],['map','map'],['rec','rec'],['cred','cred'],['mast','mast']])$(id).classList.toggle('hidden',m!==mm);
+ for(const [id,mm] of [['menu','menu'],['pause','paused'],['over','over'],['shop','shop'],['perk','perk'],['win','win'],['intro','intro'],['lab','lab'],['settings','settings'],['modes','modes'],['npc','npc'],['journal','journal'],['ask','ask'],['demo','demo'],['map','map'],['rec','rec'],['cred','cred'],['mast','mast'],['farm','farm']])$(id).classList.toggle('hidden',m!==mm);
  $('hud').classList.toggle('hidden',!(m==='play'||m==='shop'||m==='paused'||m==='perk'||m==='intro'));
  if(m!=='play'){mouse.l=false;mouse.r=false;wTouch=null}
  if(m==='paused')seedLine();
@@ -1988,9 +2071,9 @@ function arrive(id){const cc=Math.floor(cxOf(core)/TS),col=clamp(cc+VIL[id].dx,8
  for(let x=col-3;x<=col+3;x++){for(let y=gy-7;y<gy;y++)if(y>0&&tiles[y*W+x]&&tiles[y*W+x]!==FOUND){tiles[y*W+x]=AIR;markDirty(x,y)}for(let y=gy;y<=gy+2;y++)if(!tiles[y*W+x]&&!turrets.some(t=>t.tx===x&&t.ty===y)){tiles[y*W+x]=y===gy?GRASS:DIRT;markDirty(x,y)}}
  if(!P.dead&&ov(P,{x:(col-3)*TS,y:gy*TS,w:7*TS,h:3*TS},0)){P.y=gy*TS-P.h-1;P.vy=0}
  S.vil[id]={col,gy};NPCS[id]=null;if(Object.keys(S.vil).length>=Object.keys(VIL).length)achv('village');burst(col*TS+10,gy*TS-30,'#ffd36a',26,180)}
-function villageDawn(){if(S.tut>=0)return;for(const id in VIL){if(S.vil[id])continue;if(VIL[id].cond()){arrive(id);qtoast(F('t_arrive',{n:VIL[id].n,r:T('vr_'+id)}));break}}
+function villageDawn(){farmDawn();if(S.tut>=0)return;for(const id in VIL){if(S.vil[id])continue;if(VIL[id].cond()){arrive(id);qtoast(F('t_arrive',{n:VIL[id].n,r:T('vr_'+id)}));break}}
  if(S.deco.farm){S.ore.c+=5;qtoast(F('t_farm',{n:5}))}if(S.deco.mill){S.ore.b+=6;qtoast(F('t_mill',{n:6}))}if(S.deco.well&&!P.dead)P.hp=P.maxHp;
- const r=Math.random();S.weather=r<.25?'rain':r<.45?'cloud':'clear';if(S.weather==='rain')qtoast(T('t_rain'))}
+ const r=Math.random();S.weather=r<.25?'rain':r<.45?'cloud':'clear';if(S.weather==='rain')qtoast(T('t_rain'));farmGrow()}
 function npcGroundY(x){return topSolid(clamp(Math.floor(x/TS),0,W-1))*TS}
 function updateVillage(dt){const night=S.phase==='night';
  for(const id in S.vil){let n=NPCS[id];const hx=S.vil[id].col*TS+10;if(!n)n=NPCS[id]={x:hx,tx:hx,wait:1+Math.random()*2,face:1,anim:0,moving:false};
@@ -2002,9 +2085,9 @@ function updateVillage(dt){const night=S.phase==='night';
 function nearNpc(){if(S.phase==='night'||P.dead)return null;let best=null,bd=56;for(const id in S.vil){const n=NPCS[id];if(!n)continue;const d=Math.abs(n.x-cxOf(P));if(d<bd&&Math.abs(npcGroundY(n.x)-(P.y+P.h))<70){bd=d;best=id}}return best}
 let npcId=null;
 function openNpc(id){npcId=id;const v=VIL[id];$('npcIc').src=ICON['npc_'+id];$('npcName').textContent=v.n;$('npcRole').textContent=T('vr_'+id);$('npcLine').textContent='“'+T('vl_'+id+'_'+((Math.random()*3)|0))+'”';renderNpc();setMode('npc');fresh('npc');sfx('coin')}
-function renderNpc(){$('npcSv').innerHTML=NSV[npcId].map((sv,i)=>{const lv=S.npcUse[npcId+'_'+sv.id+'_lv']||0,used=sv.daily&&S.npcUse[npcId+'_'+sv.id]===S.day,mx=sv.max&&lv>=sv.max,c=sv.cost(lv),np=S.peace&&sv.np,ok=!used&&!mx&&!np&&afford(c),free=!Object.keys(c).length;
+function renderNpc(){$('npcSv').innerHTML=NSV[npcId].map((sv,i)=>{if(sv.cz&&!S.cozy)return '';const lv=S.npcUse[npcId+'_'+sv.id+'_lv']||0,used=sv.daily&&S.npcUse[npcId+'_'+sv.id]===S.day,mx=sv.max&&lv>=sv.max,c=sv.cost(lv),np=S.peace&&sv.np,ok=!used&&!mx&&!np&&afford(c),free=!Object.keys(c).length;
   return `<div class="sv"><div><b>${T('nt_'+npcId+'_'+sv.id)}${sv.max?` · ${lv}/${sv.max}`:''}</b><span>${T('nd_'+npcId+'_'+sv.id)}</span></div><div class="cost">${free?'':costHTML(c)}</div><button class="buy" data-sv="${i}" ${ok?'':'disabled'}>${np?T('sv_np'):used?T('sv_done'):mx?T('sh_max'):free?T('sv_go'):T('sv_buy')}</button></div>`}).join('')}
-$('npcSv').addEventListener('click',e=>{const b=e.target.closest('[data-sv]');if(!b||b.disabled)return;const sv=NSV[npcId][+b.dataset.sv],lk=npcId+'_'+sv.id+'_lv',lv=S.npcUse[lk]||0,c=sv.cost(lv);if(!afford(c)||(S.peace&&sv.np)||(sv.daily&&S.npcUse[npcId+'_'+sv.id]===S.day)||(sv.max&&lv>=sv.max))return;pay(c);sv.go();if(sv.daily)S.npcUse[npcId+'_'+sv.id]=S.day;if(sv.max)S.npcUse[lk]=lv+1;sfx('buy');renderNpc();autoSave(false,true)});
+$('npcSv').addEventListener('click',e=>{const b=e.target.closest('[data-sv]');if(!b||b.disabled)return;const sv=NSV[npcId][+b.dataset.sv],lk=npcId+'_'+sv.id+'_lv',lv=S.npcUse[lk]||0,c=sv.cost(lv);if(!afford(c)||(sv.cz&&!S.cozy)||(S.peace&&sv.np)||(sv.daily&&S.npcUse[npcId+'_'+sv.id]===S.day)||(sv.max&&lv>=sv.max))return;pay(c);sv.go();if(sv.daily)S.npcUse[npcId+'_'+sv.id]=S.day;if(sv.max)S.npcUse[lk]=lv+1;sfx('buy');renderNpc();autoSave(false,true)});
 $('npcClose').onclick=()=>setMode('play');
 function drawRain(cx,cy){const t=performance.now()/1000;ctx.strokeStyle='rgba(170,190,255,.32)';ctx.lineWidth=1.2;ctx.beginPath();
  for(let k=0;k<(LOWG?70:170);k++){const sx=(ah(k,7)*VW*1.2+t*60)%(VW*1.2)-VW*.1,sy=(ah(k,11)*VH+t*(520+ah(k,3)*200))%(VH+40)-20,x=cx+sx,y=cy+sy,col=clamp(Math.floor(x/TS),0,W-1);if(y>topSolid(col)*TS)continue;ctx.moveTo(x,y);ctx.lineTo(x-3,y+11)}ctx.stroke()}
@@ -2014,7 +2097,7 @@ function drawVillage(cx,cy){const cc=Math.floor(cxOf(core)/TS),night=nightFactor
   if(id==='brann'&&Math.random()<.08)parts.push({x:hx+28,y:gy-76,vx:6,vy:-30,life:1.6,max:1.6,col:'rgba(200,200,215,.35)',sz:4,g:-10,gr:8})}
  for(const id in NPCS){const n=NPCS[id];if(!n||S.phase==='night'||!inV(n.x))continue;const sp=NPCSPR[id],fr=n.moving?sp.walk[((n.anim)|0)%4]:sp.idle[((S.time*1.5)|0)%2],gy=npcGroundY(n.x);
   ctx.save();ctx.translate(Math.round(n.x),gy-44);if(n.face<0){ctx.scale(-1,1);ctx.drawImage(fr,-13,0,26,44)}else ctx.drawImage(fr,-13,0,26,44);ctx.restore();
-  if(nearNpc()===id){ctx.font='800 10px Inter,system-ui,sans-serif';ctx.textAlign='center';const tx=VIL[id].n+'  ·  '+T('talk');const w=ctx.measureText(tx).width+14;ctx.fillStyle='rgba(10,13,32,.85)';rr(ctx,n.x-w/2,gy-64,w,16,6);ctx.fill();ctx.fillStyle='#ffd36a';ctx.fillText(tx,n.x,gy-53)}}
+  if(talkNpc()===id){ctx.font='800 10px Inter,system-ui,sans-serif';ctx.textAlign='center';const tx=VIL[id].n+'  ·  '+T('talk');const w=ctx.measureText(tx).width+14;ctx.fillStyle='rgba(10,13,32,.85)';rr(ctx,n.x-w/2,gy-64,w,16,6);ctx.fill();ctx.fillStyle='#ffd36a';ctx.fillText(tx,n.x,gy-53)}}
  const gAt=col=>topSolid(col)*TS;
  if(S.deco.fire){const x=(cc-6)*TS+10,y=gAt(cc-6);ctx.fillStyle='#6b4423';ctx.fillRect(x-10,y-5,20,4);ctx.fillStyle='#8a5a30';ctx.fillRect(x-7,y-8,14,3);const f=Math.sin(S.time*14)*2;ctx.fillStyle='#ff7a3d';ctx.fillRect(x-5,y-18+f,10,10);ctx.fillStyle='#ffb067';ctx.fillRect(x-3,y-22-f,6,12);ctx.fillStyle='#fff1c8';ctx.fillRect(x-1,y-15,3,5);
   glows.push([x,y-14,30,'255,140,60',.55]);lights.push({x,y:y-14,r:4.5*TS,i:.95});if(Math.random()<.2)parts.push({x:x+(Math.random()-.5)*8,y:y-20,vx:(Math.random()-.5)*20,vy:-60,life:.7,max:.7,col:'#ffb067',sz:2,g:-20})}
@@ -2032,6 +2115,138 @@ function drawVillage(cx,cy){const cc=Math.floor(cxOf(core)/TS),night=nightFactor
  if(S.phase==='night'||nightFactor()>.3){if(FFLY.length<22)for(let k=0;k<22;k++)FFLY.push({x:(cc-30+Math.random()*60)*TS,y:(SURF-6+Math.random()*5)*TS,ph:Math.random()*9});
   for(const f of FFLY){f.ph+=.016;const x=f.x+Math.sin(f.ph*.6)*30,y=f.y+Math.cos(f.ph*.9)*14,a=(Math.sin(f.ph*3)+1)/2;if(!inV(x))continue;ctx.fillStyle='rgba(220,255,150,'+(.4+a*.6).toFixed(2)+')';ctx.fillRect(x,y,2,2);glows.push([x,y,7,'200,255,120',.25+a*.3])}}}
 
+/* ----- farming and cooking ----- */
+// Cozy and Peaceful only (S.cozy). Farm Plots are a decoration bought up to 4 times (Shop > Village). A planted crop grows one
+// step at every dawn (two on a rainy dawn) and is ripe after CROPS[k].days steps. Meals are cooked at the Campfire: cooking
+// is eating, the buff lasts until the next dawn and only one meal is active at a time.
+// New numbers for ALFA's review: DECO_DEF.plot (price, max), CROPS (days, harvest), RECIPES (ingredients, effects), and the
+// seed services appended to NSV.pip / NSV.mira. No existing number changed.
+// Save fields: S.farm [{c:crop id or '',g:growth steps}], S.seeds, S.crops ({sun,glow,berry}), S.meal {id,day,hp} or null,
+// S.fmLog {h:{crop:harvested},k:{recipe:cooked}}. farmFix() fills the defaults (new games and old saves).
+const CROPS={
+ sun:{n:'Sunroot',days:2,get:2,col:'255,176,74'},
+ glow:{n:'Glowcap',days:3,get:2,col:'62,240,195'},
+ berry:{n:'Rift Berry',days:4,get:1,col:'143,123,255'}};
+const RECIPES={
+ stew:{n:"Miner's Stew",need:{sun:2},fx:{mine:.2},col:'255,176,74'},
+ soup:{n:'Glow Soup',need:{glow:2},fx:{light:.4},col:'62,240,195'},
+ pie:{n:'Ember Pie',need:{sun:1,glow:1},cost:{c:3},fx:{hp:25},col:'255,122,61'},
+ jam:{n:'Rift Jam',need:{berry:2},fx:{tdmg:.15},col:'143,123,255'}};
+DECO_DEF.plot={n:'Farm Plot',ic:'plot',cost:{c:12,i:2},max:4,cz:true};
+NSV.pip.push({id:'seed',daily:true,cz:true,cost:()=>({}),go:()=>addSeeds('sun',2)});
+NSV.mira.push({id:'sg',cz:true,cost:()=>({c:4}),go:()=>addSeeds('glow',2)},{id:'sb',cz:true,cost:()=>({x:1}),go:()=>addSeeds('berry',1)});
+const FARM_Q=new Set([35,36,37]);// the farming quests (skipped outside Cozy and Peaceful)
+const crName=k=>NM('n_cr_'+k,CROPS[k].n),rcName=k=>NM('n_rc_'+k,RECIPES[k].n);
+// decorations: `max` = can be built several times (S.deco[k] is then the count), `cz` = only where farming exists
+function decoOwned(k){const d=DECO_DEF[k];return d.max?(S.deco[k]|0)>=d.max:!!S.deco[k]}
+function decoAll(){return Object.keys(DECO_DEF).filter(k=>!DECO_DEF[k].cz||S.cozy).length}
+function farmFix(){const bag=o=>{const r={};for(const k in CROPS)r[k]=Math.max(0,(o&&o[k])|0);return r};
+ S.farm=(Array.isArray(S.farm)?S.farm:[]).filter(p=>p&&typeof p==='object').slice(0,DECO_DEF.plot.max).map(p=>({c:CROPS[p.c]?p.c:'',g:p.c&&CROPS[p.c]?clamp(p.g|0,0,CROPS[p.c].days):0}));
+ S.deco=S.deco||{};const n=Math.min(DECO_DEF.plot.max,Math.max(S.farm.length,S.deco.plot|0));while(S.farm.length<n)S.farm.push({c:'',g:0});if(n)S.deco.plot=n;else delete S.deco.plot;
+ S.seeds=bag(S.seeds);S.crops=bag(S.crops);const lg=S.fmLog||{};S.fmLog={h:bag(lg.h),k:{}};for(const k in RECIPES)S.fmLog.k[k]=Math.max(0,(lg.k&&lg.k[k])|0);
+ const m=S.meal;S.meal=m&&RECIPES[m.id]?{id:m.id,day:m.day|0,hp:Math.max(0,m.hp|0)}:null}
+function mealFx(k){const m=S&&S.meal&&RECIPES[S.meal.id];return m&&m.fx[k]||0}
+function addSeeds(k,n){S.seeds[k]=(S.seeds[k]||0)+n;toast(F('t_seed',{n,c:crName(k)}))}
+function addPlot(){S.farm.push({c:'',g:0});S.deco.plot=S.farm.length;const x=plotX(S.farm.length-1);burst(x,plotGY(S.farm.length-1)-6,'#7fd96a',18,150);
+ if(S.farm.length===1){qtoast(T('t_fmplot'));if(!S.vil.pip){S.seeds.sun+=2;qtoast(T('t_fmfree'))}}}
+// Plots sit in a row left of the Core, between the Campfire spot (cc-6) and the lantern at cc-10, 16 px apart.
+function farmCC(){return Math.floor(cxOf(core)/TS)}
+function plotX(i){return (farmCC()-7)*TS+10-i*16}
+function plotGY(i){return topSolid(clamp(Math.floor(plotX(i)/TS),0,W-1))*TS}
+function fireX(){return (farmCC()-6)*TS+10}
+function ripe(p){return !!p.c&&p.g>=CROPS[p.c].days}
+function cropStage(p){return ripe(p)?2:p.g>0?1:0}
+function nearFarm(){if(!S||!S.cozy||S.phase==='night'||P.dead||!S.farm)return null;const px=cxOf(P),py=P.y+P.h;let best=null,bd=1e9;
+ const at=(o,x,r)=>{const d=Math.abs(x-px);if(d<r&&d<bd&&Math.abs(topSolid(clamp(Math.floor(x/TS),0,W-1))*TS-py)<44){bd=d;best=Object.assign(o,{d})}};
+ S.farm.forEach((p,i)=>at({k:'plot',i},plotX(i),12));if(S.deco.fire)at({k:'cook'},fireX(),18);return best}
+// The talk key opens whatever is closest: a villager, a plot or the Campfire.
+function talkPick(){const f=nearFarm(),n=nearNpc();if(f&&(!n||!NPCS[n]||f.d<=Math.abs(NPCS[n].x-cxOf(P))))return{f};return n?{n}:null}
+function talkNpc(){const t=talkPick();return t&&t.n||null}
+function talkGo(){const t=talkPick();if(!t)return;if(t.n)openNpc(t.n);else openFarm(t.f)}
+function plantCrop(i,k){const p=S.farm[i];if(!S.cozy||!p||p.c||!CROPS[k]||!(S.seeds[k]>0))return false;S.seeds[k]--;p.c=k;p.g=0;
+ burst(plotX(i),plotGY(i)-4,'#7fd96a',12,110);sfx('place');toast(F('t_plant',{c:crName(k)}));return true}
+function harvestPlot(i){const p=S.farm[i];if(!S.cozy||!p||!ripe(p))return false;const k=p.c,n=CROPS[k].get;S.crops[k]+=n;S.fmLog.h[k]+=n;p.c='';p.g=0;
+ const x=plotX(i),y=plotGY(i);burst(x,y-8,'rgb('+CROPS[k].col+')',18,150);ftext(x,y-20,'+'+n+' '+crName(k),'rgb('+CROPS[k].col+')',12);sfx('coin');return true}
+function canCook(id){const r=RECIPES[id];if(!S.cozy||!r||!S.deco.fire||S.phase!=='day')return false;for(const k in r.need)if((S.crops[k]||0)<r.need[k])return false;return !r.cost||afford(r.cost)}
+function endMeal(){const m=S.meal;if(!m)return null;S.meal=null;if(m.hp){P.maxHp=Math.max(1,P.maxHp-m.hp);P.hp=Math.min(P.hp,P.maxHp);if(!P.dead)P.hp=Math.max(1,P.hp)}return m.id}
+function cook(id){if(!canCook(id))return;const r=RECIPES[id],go=()=>{if(!canCook(id))return;for(const k in r.need)S.crops[k]-=r.need[k];if(r.cost)pay(r.cost);endMeal();
+  S.meal={id,day:S.day,hp:r.fx.hp||0};if(r.fx.hp){P.maxHp+=r.fx.hp;if(!P.dead)P.hp=Math.min(P.maxHp,P.hp+r.fx.hp)}S.fmLog.k[id]++;
+  const x=fireX(),y=topSolid(farmCC()-6)*TS;burst(x,y-16,'rgb('+r.col+')',22,160);rings.push({x,y:y-14,r:44,life:.45,max:.45,col:r.col});sfx('perk');toast(F('t_ate',{n:rcName(id),f:T('fx_'+id)}));
+  if(mode==='farm')renderFarm();autoSave(false,true)};
+ if(S.meal)ask(T('ck_rep_t'),F('ck_rep_s',{o:rcName(S.meal.id),n:rcName(id)}),T('ck_rep_y'),go);else go()}
+// Dawn: the meal ends first (before the Stone Well fills your health), the crops grow after the new weather is rolled.
+function farmDawn(){const id=endMeal();if(id)qtoast(F('t_mealend',{n:rcName(id)}))}
+function farmGrow(){if(!S.cozy||!S.farm)return;const rain=S.weather==='rain';let n=0,grew=false;
+ for(const p of S.farm){if(!p.c||ripe(p))continue;p.g=Math.min(CROPS[p.c].days,p.g+1+(rain?1:0));grew=true;if(ripe(p))n++}
+ if(rain&&grew)qtoast(T('t_fmrain'));if(n)qtoast(F('t_ripe',{n}))}
+// ---- farm / cook window (mode 'farm')
+let fmAt=null;
+function openFarm(f){if(!f)return;fmAt={k:f.k,i:f.i};renderFarm();setMode('farm');fresh('farm');sfx('coin')}
+const fmIcon=(src,n,cls)=>`<span class="fmc ${cls||''}"><img class="pix" src="${src}" alt=""><b>${n}</b></span>`;
+function needHTML(r){return Object.keys(r.need).map(k=>`<span title="${crName(k)}" class="${(S.crops[k]||0)<r.need[k]?'no':''}"><img class="pix fmg" src="${ICON['cr_'+k]}" alt="">${r.need[k]}</span>`).join('')+(r.cost?costHTML(r.cost):'')}
+function renderFarm(){const f=fmAt;if(!f)return;let ic,tag,name,line,bag,list;
+ if(f.k==='plot'){const p=S.farm[f.i];if(!p){setMode('play');return}const c=p.c&&CROPS[p.c],has=Object.keys(CROPS).some(k=>S.seeds[k]>0);
+  ic=c?FARMICO[p.c][cropStage(p)]:ICON.plot;tag=NM('n_d_plot',DECO_DEF.plot.n)+' '+(f.i+1);name=c?crName(p.c):T('fm_empty');
+  line=!c?T(has?'fm_l_plant':'fm_l_none'):ripe(p)?T('fm_l_ripe'):T('fm_l_grow');
+  bag='';
+  if(!c)list=Object.keys(CROPS).map(k=>{const d=CROPS[k],ok=S.seeds[k]>0;return `<div class="sv"><img class="pix fsi" src="${ICON['cr_'+k]}" alt=""><div><b>${crName(k)} · ${F('fm_seeds',{n:S.seeds[k]})}</b><span>${F('fm_crop_d',{d:d.days,n:d.get})}</span></div><button class="buy" data-fm="p:${k}" ${ok?'':'disabled'}>${T('fm_plant')}</button></div>`}).join('');
+  else if(ripe(p))list=`<div class="sv"><img class="pix fsi" src="${ICON['cr_'+p.c]}" alt=""><div><b>${T('fm_ripe')}</b><span>${F('fm_hv_d',{n:c.get,c:crName(p.c)})}</span></div><button class="buy" data-fm="h">${T('fm_harvest')}</button></div>`;
+  else list=`<div class="sv"><img class="pix fsi" src="${ICON['cr_'+p.c]}" alt=""><div><b>${F('fm_grow',{n:p.g,m:c.days})} · ${F('fm_left',{n:c.days-p.g})}</b>${pipHTML(p.g,c.days)}</div></div>`}
+ else{ic=ICON.fire;tag=NM('n_d_fire',DECO_DEF.fire.n);name=T('ck_title');const any=Object.keys(CROPS).some(k=>S.crops[k]>0);
+  line=S.meal?F('ck_now',{n:rcName(S.meal.id)}):T(any?'ck_line':'ck_none');
+  bag=`<span class="fmbl">${T('j_p')}</span>`+Object.keys(CROPS).map(k=>fmIcon(ICON['cr_'+k],S.crops[k],S.crops[k]?'':'zero')).join('');
+  list=Object.keys(RECIPES).map(id=>{const r=RECIPES[id],ok=canCook(id),on=S.meal&&S.meal.id===id;return `<div class="sv${on?' on':''}"><img class="pix fsi" src="${ICON['rc_'+id]}" alt=""><div><b>${rcName(id)}${on?` <em>${T('ck_on')}</em>`:''}</b><span>${T('d_rc_'+id)}</span></div><div class="cost">${needHTML(r)}</div><button class="buy" data-fm="c:${id}" ${ok?'':'disabled'}>${T('ck_cook')}</button></div>`}).join('')}
+ $('fmIc').src=ic;$('fmTag').textContent=tag;$('fmName').textContent=name;$('fmLine').textContent=line;$('fmBag').innerHTML=bag;$('fmBag').classList.toggle('hidden',!bag);$('fmList').innerHTML=list}
+$('fmList').addEventListener('click',e=>{const b=e.target.closest('[data-fm]');if(!b||b.disabled||!fmAt)return;const [a,k]=b.dataset.fm.split(':');
+ if(a==='p'){if(plantCrop(fmAt.i,k)){renderFarm();autoSave(false,true)}}else if(a==='h'){if(harvestPlot(fmAt.i)){renderFarm();autoSave(false,true)}}else if(a==='c')cook(k)});
+$('fmClose').onclick=()=>setMode('play');
+// ---- HUD chip and journal
+function farmHud(){const el=$('mealRow'),m=S.meal&&RECIPES[S.meal.id],key=m?S.meal.id+LANG:'';if(hc.meal===key)return;hc.meal=key;el.classList.toggle('hidden',!m);
+ el.innerHTML=m?`<div class="meal" style="--c:${m.col}"><img class="pix" src="${ICON['rc_'+S.meal.id]}" alt=""><div><b>${rcName(S.meal.id)}</b><em>${T('fx_'+S.meal.id)} · ${T('ml_until')}</em></div></div>`:''}
+function farmJournal(){const on=!!S.cozy;$('jPH').classList.toggle('hidden',!on);$('jP').classList.toggle('hidden',!on);if(!on)return;
+ const seen=k=>S.fmLog.h[k]>0||S.crops[k]>0||S.seeds[k]>0||S.farm.some(p=>p.c===k),done=Object.keys(RECIPES).filter(id=>S.fmLog.k[id]>0).length;
+ $('jPN').textContent=done+' / '+Object.keys(RECIPES).length;
+ $('jP').innerHTML=Object.keys(CROPS).map(k=>{const s=seen(k);return `<div class="bc ${s?'':'unk'}"><img class="pix" src="${ICON['cr_'+k]}" alt=""><div><b>${s?crName(k):'???'}</b><span>${s?F('jp_crop',{n:S.crops[k],s:S.seeds[k]}):T('jp_crop0')}</span></div></div>`}).join('')+
+  Object.keys(RECIPES).map(id=>{const n=S.fmLog.k[id];return `<div class="bc ${n?'':'unk'}"><img class="pix" src="${ICON['rc_'+id]}" alt=""><div><b>${n?rcName(id):'???'}</b><span>${n?F('jp_meal',{n}):T('jp_meal0')}</span></div></div>`}).join('')}
+// ---- pixel art: soil bed, 3 growth stages per crop, icons for crops, seeds and meals
+const FARMSPR={},FARMICO={};
+function buildFarmArt(){const mk=(w,h,fn)=>{const c=cv(w,h),g=c.getContext('2d');g.imageSmoothingEnabled=false;fn(g);return outl(c,'#0a0c20')};
+ FARMSPR.bed=mk(16,7,g=>{pxr(g,'#5c3a27',2,1,12,3);pxr(g,'#6b4530',3,1,10,1);for(const x of [3,7,11])pxr(g,'#3a2417',x,2,2,1);pxr(g,'#7a5230',1,4,14,2);pxr(g,'#9a6a40',1,4,14,1)});
+ const ST={
+  sun:[g=>{pxr(g,'#4fae4a',7,14,1,3);pxr(g,'#7fd96a',5,13,2,1);pxr(g,'#7fd96a',8,12,2,1)},
+   g=>{pxr(g,'#3f8a3a',7,9,1,7);pxr(g,'#5fbf5a',4,10,3,2);pxr(g,'#5fbf5a',8,8,3,2);pxr(g,'#7fd96a',5,12,2,1);pxr(g,'#7fd96a',9,11,2,1);pxr(g,'#e8833a',6,15,3,2);pxr(g,'#ffc06a',6,15,2,1)},
+   g=>{pxr(g,'#3f8a3a',6,7,1,6);pxr(g,'#3f8a3a',8,7,1,6);pxr(g,'#5fbf5a',2,5,4,3);pxr(g,'#5fbf5a',8,4,4,3);pxr(g,'#5fbf5a',5,3,4,3);pxr(g,'#8fe07a',3,5,2,1);pxr(g,'#8fe07a',6,3,2,1);pxr(g,'#8fe07a',9,4,2,1);
+    pxr(g,'#f08a34',4,11,6,6);pxr(g,'#ffc06a',5,11,4,1);pxr(g,'#ffc06a',4,12,1,3);pxr(g,'#b85a1f',6,14,1,1);pxr(g,'#b85a1f',8,15,1,1);pxr(g,'#ffd36a',6,1,2,2);pxr(g,'#fff3c8',6,1)}],
+  glow:[g=>{pxr(g,'#e8eeff',6,14,2,3);pxr(g,'#3ef0c3',5,12,4,2);pxr(g,'#b8fff0',6,12)},
+   g=>{pxr(g,'#e8eeff',6,11,2,6);pxr(g,'#b8c4e0',7,11,1,6);pxr(g,'#3ef0c3',3,8,8,3);pxr(g,'#3ef0c3',4,7,6,1);pxr(g,'#b8fff0',5,8,2,1);pxr(g,'#b8fff0',8,9);pxr(g,'#1fae8c',4,11,6,1)},
+   g=>{pxr(g,'#e8eeff',6,8,3,9);pxr(g,'#b8c4e0',8,8,1,9);pxr(g,'#3ef0c3',1,4,12,4);pxr(g,'#3ef0c3',2,3,10,1);pxr(g,'#3ef0c3',3,2,8,1);pxr(g,'#d8fff6',4,3,3,1);pxr(g,'#b8fff0',9,5,2,1);pxr(g,'#b8fff0',3,6);pxr(g,'#179a7a',2,8,10,1);
+    pxr(g,'#e8eeff',11,13,1,4);pxr(g,'#3ef0c3',10,11,3,2);pxr(g,'#b8fff0',10,11)}],
+  berry:[g=>{pxr(g,'#2f7a4a',7,14,1,3);pxr(g,'#3f9a5a',5,13,2,1);pxr(g,'#3f9a5a',8,13,2,1)},
+   g=>{pxr(g,'#2f7a4a',4,10,6,7);pxr(g,'#3f9a5a',3,12,8,4);pxr(g,'#5fbf7a',5,11,2,1);pxr(g,'#b8aaff',5,13);pxr(g,'#b8aaff',9,12);pxr(g,'#b8aaff',7,15)},
+   g=>{pxr(g,'#2f7a4a',2,7,10,10);pxr(g,'#3f9a5a',1,9,12,6);pxr(g,'#5fbf7a',3,8,3,1);pxr(g,'#5fbf7a',8,9,2,1);for(const [x,y] of [[3,10],[8,7],[10,12],[5,13],[7,10]]){pxr(g,'#a58fff',x,y,2,2);pxr(g,'#f0eaff',x,y)}}]};
+ for(const k in ST){FARMSPR[k]=ST[k].map(fn=>mk(14,18,fn));FARMICO[k]=FARMSPR[k].map(c=>{const o=cv(18,20),g=o.getContext('2d');g.imageSmoothingEnabled=false;g.drawImage(FARMSPR.bed,1,13);g.drawImage(c,2,0);return o.toDataURL()})}
+ const mkI=fn=>mk(16,16,fn).toDataURL();
+ ICON.plot=mkI(g=>{pxr(g,'#5c3a27',2,10,12,3);pxr(g,'#6b4530',3,10,10,1);pxr(g,'#7a5230',1,12,14,2);pxr(g,'#9a6a40',1,12,14,1);pxr(g,'#4fae4a',7,5,2,5);pxr(g,'#7fd96a',4,5,3,2);pxr(g,'#7fd96a',9,3,3,2)});
+ ICON.cr_sun=mkI(g=>{pxr(g,'#f08a34',5,6,6,6);pxr(g,'#f08a34',6,12,4,1);pxr(g,'#f08a34',7,13,2,2);pxr(g,'#ffc06a',6,6,2,4);pxr(g,'#b85a1f',9,9,1,1);pxr(g,'#5fbf5a',5,1,2,5);pxr(g,'#5fbf5a',8,0,2,6);pxr(g,'#8fe07a',10,2,2,4)});
+ ICON.cr_glow=mkI(g=>{pxr(g,'#3ef0c3',2,3,12,5);pxr(g,'#3ef0c3',4,2,8,1);pxr(g,'#d8fff6',4,3,3,1);pxr(g,'#b8fff0',10,5,2,1);pxr(g,'#179a7a',3,8,10,1);pxr(g,'#e8eeff',6,9,4,6);pxr(g,'#b8c4e0',9,9,1,6)});
+ ICON.cr_berry=mkI(g=>{pxr(g,'#3f9a5a',6,1,4,2);pxr(g,'#2f7a4a',7,3,2,2);for(const [x,y] of [[3,6],[8,5],[5,10],[10,9]]){pxr(g,'#8f7bff',x,y,4,4);pxr(g,'#6d59e0',x+2,y+2,2,2);pxr(g,'#d8ccff',x,y)}});
+ for(const k in CROPS)ICON['sd_'+k]=mkI(g=>{pxr(g,'#c9a97a',3,5,10,9);pxr(g,'#b08a5a',4,13,8,1);pxr(g,'#b08a5a',5,3,6,2);pxr(g,'#7a5230',4,4,8,1);pxr(g,'rgb('+CROPS[k].col+')',6,8,4,4);pxr(g,'#fff3c8',6,8)});
+ const bowl=(g,a,b,c)=>{pxr(g,'#7a5230',2,9,12,4);pxr(g,'#5e3d22',3,13,10,1);pxr(g,'#a87a4a',1,8,14,1);pxr(g,a,2,7,12,1);pxr(g,b,4,7);pxr(g,b,9,7);pxr(g,c,11,7);pxr(g,'#cfdcf0',5,2,1,3);pxr(g,'#cfdcf0',9,1,1,3)};
+ ICON.rc_stew=mkI(g=>bowl(g,'#e8833a','#ffc06a','#5fbf5a'));
+ ICON.rc_soup=mkI(g=>bowl(g,'#3ef0c3','#d8fff6','#b8fff0'));
+ ICON.rc_pie=mkI(g=>{pxr(g,'#c8803a',1,9,14,4);pxr(g,'#a8602a',2,13,12,1);pxr(g,'#e0a050',2,7,12,2);pxr(g,'#ff5d3d',4,8,8,1);for(const x of [3,7,11])pxr(g,'#a8602a',x,7);pxr(g,'#ffb067',7,3,2,3);pxr(g,'#fff1c8',7,4)});
+ ICON.rc_jam=mkI(g=>{pxr(g,'#c9d3ff',3,2,10,2);pxr(g,'#9aa3c0',3,3,10,1);pxr(g,'#8f7bff',4,4,8,10);pxr(g,'#6d59e0',4,12,8,2);pxr(g,'#d8ccff',5,5,1,6);pxr(g,'#e9e4ff',6,8,5,3)})}
+buildFarmArt();
+// ---- world: plots, crops and the "press talk" prompt
+function farmTag(x,y,txt){ctx.font='800 10px Inter,system-ui,sans-serif';ctx.textAlign='center';const w=ctx.measureText(txt).width+14;ctx.fillStyle='rgba(10,13,32,.85)';rr(ctx,x-w/2,y,w,16,6);ctx.fill();ctx.fillStyle='#ffd36a';ctx.fillText(txt,x,y+11)}
+function drawFarm(cx){if(!S||!S.cozy||!S.farm)return;const night=nightFactor()>.5,t=mode==='play'?talkPick():null,fk=t&&t.f;
+ S.farm.forEach((p,i)=>{const x=plotX(i),y=plotGY(i);if(x<cx-60||x>cx+VW+60)return;ctx.drawImage(FARMSPR.bed,x-8,y-5);
+  if(p.c){const st=cropStage(p),sp=FARMSPR[p.c][st],sw=Math.sin(S.time*1.6+i)*(st===2?.6:.3);ctx.save();ctx.translate(x,y-3);ctx.transform(1,0,sw*.08,1,0,0);ctx.drawImage(sp,-7,-18);ctx.restore();
+   if(p.c!=='sun'&&st>0)glows.push([x,y-9,st===2?13:8,CROPS[p.c].col,night?.6:.22]);
+   if(st===2&&Math.random()<.04)parts.push({x:x+(Math.random()-.5)*12,y:y-12-Math.random()*8,vx:0,vy:-14,life:.7,max:.7,col:'rgb('+CROPS[p.c].col+')',sz:2,g:0})}
+  if(fk&&fk.k==='plot'&&fk.i===i)farmTag(x,y-66,(p.c?crName(p.c)+'  ·  '+(ripe(p)?T('fm_ripe'):F('fm_left',{n:CROPS[p.c].days-p.g})):NM('n_d_plot',DECO_DEF.plot.n))+'  ·  '+T('fm_open'))});
+ if(fk&&fk.k==='cook'){const x=fireX();farmTag(x,topSolid(farmCC()-6)*TS-66,NM('n_d_fire',DECO_DEF.fire.n)+'  ·  '+T('ck_open'))}}
+
 /* ----- quests & journal ----- */
 const QUESTS=[
  [15,()=>S.cMined,{c:5}],[2,()=>turrets.length,{c:6}],[1,()=>S.day-1,{c:8}],
@@ -2044,21 +2259,23 @@ const QUESTS=[
  // long-term goals (after the first ten nights)
  [12,()=>S.day-1,{x:6}],[1,()=>turrets.some(t=>t.lvl>=3)?1:0,{i:10}],[10,()=>turrets.length,{x:5}],[5,()=>S.kt.elite||0,{i:12}],[6,()=>S.chestsOpened||0,{x:5}],
  [4,()=>Object.keys(S.vil).length,{x:5}],[8,()=>comfort(),{x:6}],[1,()=>S.kt.colossus||0,{x:10}],[5,()=>Object.keys(S.vil).length,{x:8}],[15,()=>S.day-1,{x:10}],
- [30,()=>S.xMined||0,{c:60}],[11,()=>comfort(),{x:10}],[20,()=>S.day-1,{x:15}],[30,()=>S.day-1,{x:25}]].map((q,i)=>({n:q[0],v:q[1],r:q[2],k:'qs_'+i}));
+ [30,()=>S.xMined||0,{c:60}],[11,()=>comfort(),{x:10}],[20,()=>S.day-1,{x:15}],[30,()=>S.day-1,{x:25}],
+ // farming and cooking (Cozy and Peaceful only, see FARM_Q)
+ [5,()=>S.fmLog?Object.values(S.fmLog.h).reduce((a,b)=>a+b,0):0,{c:15}],[3,()=>S.fmLog?Object.values(S.fmLog.k).reduce((a,b)=>a+b,0):0,{i:8}],[1,()=>S.fmLog?S.fmLog.h.berry:0,{x:4}]].map((q,i)=>({n:q[0],v:q[1],r:q[2],k:'qs_'+i}));
 const PEACE_SKIP=new Set([1,9,14,17,19,22,23,24,28]);
 function rewTxt(r){return Object.keys(r).map(k=>'+'+r[k]+' '+rn(k)).join(' · ')}
-function questTick(){if(!S||S.tut>=0)return;if(S.peace)while(PEACE_SKIP.has(S.quest))S.quest++;const q=QUESTS[S.quest];if(!q||q.v()<q.n)return;for(const k in q.r){S.ore[k]=(S.ore[k]||0)+q.r[k];pulseChip(k)}S.quest++;if(S.quest>=20)achv('quest20');sfx('perk');rekick($('msn'),'flash');burst(cxOf(P),P.y,'#ffd36a',18,150);
+function questTick(){if(!S||S.tut>=0)return;while((S.peace&&PEACE_SKIP.has(S.quest))||(!S.cozy&&FARM_Q.has(S.quest)))S.quest++;const q=QUESTS[S.quest];if(!q||q.v()<q.n)return;for(const k in q.r){S.ore[k]=(S.ore[k]||0)+q.r[k];pulseChip(k)}S.quest++;if(S.quest>=20)achv('quest20');sfx('perk');rekick($('msn'),'flash');burst(cxOf(P),P.y,'#ffd36a',18,150);
  qtoast(F('q_done',{t:T(q.k),r:rewTxt(q.r)}));if(!QUESTS[S.quest])qtoast(T('q_all'))}
 let jBack='play';
 function openJournal(){jBack=mode==='paused'?'paused':'play';
- $('jQ').innerHTML=QUESTS.map((q,i)=>{const sk=S.peace&&PEACE_SKIP.has(i),st=sk?'lock':i<S.quest?'done':i===S.quest?'act':i<=S.quest+2?'':'lock';return `<div class="qi ${st}"><span>${sk?'— '+T(q.k):st==='lock'?'???':(st==='done'?'✓ ':'')+T(q.k)}</span><em>${st==='done'?'':st==='lock'?'':rewTxt(q.r)}</em></div>`}).join('');
+ $('jQ').innerHTML=QUESTS.map((q,i)=>{const sk=(S.peace&&PEACE_SKIP.has(i))||(!S.cozy&&FARM_Q.has(i)),st=sk?'lock':i<S.quest?'done':i===S.quest?'act':i<=S.quest+2?'':'lock';return `<div class="qi ${st}"><span>${sk?'— '+T(q.k):st==='lock'?'???':(st==='done'?'✓ ':'')+T(q.k)}</span><em>${st==='done'?'':st==='lock'?'':rewTxt(q.r)}</em></div>`}).join('');
  $('jB').innerHTML=['crawler','brute','flyer','spitter','bomber','burrower','frostbat','cinder','titan','queen','colossus','warden','tyrant'].map(t=>{const n=(S.kt&&S.kt[t])||0;return `<div class="bc ${n?'':'unk'}"><img class="pix" src="${ICON['e_'+t]}" alt=""><div><b>${n?eName(t):'???'}</b><span>${n?F('j_def',{n}):T('j_unk')}</span></div></div>`}).join('');
  const md=S.maxD||0,nv=Object.keys(S.vil).length,nc=S.chestsOpened||0,D=[[T('jd_surface'),true,'forge'],[T('jd_caves'),md>=12,'pick'],[T('jd_frost'),md>=50,'frost'],[T('jd_magma'),md>=74,'flame'],
   [F('jd_chests',{n:nc,m:chests.length}),nc>0,'chest'],[F('jd_vil',{n:nv,m:Object.keys(VIL).length}),nv>0,'npc_mira'],[F('jd_comf',{n:comfort()}),comfort()>0,'fire']];
  $('jD').innerHTML=D.map(d=>`<div class="bc ${d[1]?'':'unk'}"><img class="pix" src="${ICON[d[2]]}" alt=""><div><b>${d[0]}</b><span>${d[1]?T('j_found'):T('j_nf')}</span></div></div>`).join('');
  {const got=id=>finds.some(o=>o.id===id&&o.got);$('jFN').textContent=FINDS.filter(f=>got(f.id)).length+' / '+FINDS.length;
   $('jF').innerHTML=FINDS.map(f=>{const g=got(f.id);return `<div class="bc ${g?'':'unk'}"><img class="pix" src="${ICON['fd_'+f.id]}" alt=""><div><b>${g?NM('n_fd_'+f.id,f.n):'???'}</b><span>${g?T('fd_'+f.id):T(f.d0<28?'fh_caves':f.d0<50?'fh_deep':f.d0<70?'fh_frost':'fh_magma')}</span></div></div>`}).join('')}
- setMode('journal');fresh('journal')}
+ farmJournal();setMode('journal');fresh('journal')}
 $('jClose').onclick=()=>setMode(jBack);$('pJBtn').onclick=openJournal;
 
 /* ----- big map ----- */
@@ -2129,10 +2346,10 @@ $('repBtn').onclick=()=>{const b=$('repBtn'),n=errLog().length;if(n)copyText(err
 $('setClose').onclick=closeSettings;$('setBtn').onclick=openSettings;$('pSetBtn').onclick=openSettings;
 /* ----- gamepad ----- */
 const PAD={on:false,prev:[],ax:0,jump:false,id:'',rt:false,lt:false,held:false,sx:false,sy:false};
-const MODAL_OF={mast:'mast',map:'map',rec:'rec',cred:'cred',ask:'ask',demo:'demo',menu:'menu',paused:'pause',over:'over',shop:'shop',perk:'perk',win:'win',intro:'intro',lab:'lab',settings:'settings',modes:'modes',npc:'npc',journal:'journal'};
+const MODAL_OF={mast:'mast',map:'map',rec:'rec',cred:'cred',ask:'ask',demo:'demo',menu:'menu',paused:'pause',over:'over',shop:'shop',perk:'perk',win:'win',intro:'intro',lab:'lab',settings:'settings',modes:'modes',npc:'npc',journal:'journal',farm:'farm'};
 function padItems(){const el=$(MODAL_OF[mode]);if(!el)return[];return[...el.querySelectorAll('button:not([disabled]),input[type=range],input[type=text]')].filter(x=>x.offsetParent!==null&&!x.classList.contains('hidden'))}
 // The focused button is remembered by a stable key (PAD.key) so a list that re-renders after a purchase keeps the same button focused.
-const PADK=['data-buy','data-lab','data-sv','data-stab','data-perk','data-m','data-kb','data-lang','data-tool','id'];
+const PADK=['data-buy','data-lab','data-sv','data-fm','data-stab','data-perk','data-m','data-kb','data-lang','data-tool','id'];
 function padKey(x){for(const a of PADK){const v=x.getAttribute(a);if(v)return[a,v]}return['#',padItems().indexOf(x)]}
 function padFind(k){const el=$(MODAL_OF[mode]);if(!k||!el)return null;if(k[0]==='#')return k[1]>=0?padItems()[k[1]]||null:null;for(const o of el.querySelectorAll('['+k[0]+']'))if(o.getAttribute(k[0])===k[1]&&o.offsetParent!==null)return o;return null}
 function padDef(it){return it.find(x=>x.classList.contains('primary'))||it.find(x=>x.classList.contains('rec'))||it.find(x=>x.classList.contains('buy'))||it.find(x=>x.classList.contains('mode'))||it[0]}
@@ -2172,7 +2389,7 @@ function pollPad(){if(PAD.blocked)return;let gps=[];try{gps=navigator.getGamepad
   const u=pr(12)||(ay<-.6&&!PAD.sy),d=pr(13)||(ay>.6&&!PAD.sy),l=pr(14)||(ax<-.6&&!PAD.sx),r=pr(15)||(ax>.6&&!PAD.sx);PAD.sy=Math.abs(ay)>.6;PAD.sx=Math.abs(ax)>.6;
   if(PAD.cur&&!PAD.cur.isConnected&&PAD.kmode===mode)padCur();if(Math.abs(ry)>.3)padScroll(ry*16);
   if(u||d||l||r)padNav(u?'u':d?'d':l?'l':'r');if(pr(0)){if(mode==='photo')closePhoto();else padClick()}if(pr(1)||pr(9))onPress('escape');
-  if(pr(8)&&mode==='map')onPress(KB.map);if(pr(11)&&mode==='journal')onPress(KB.journal);if(pr(10)&&mode==='npc')onPress(KB.talk);if(mode==='shop'&&pr(3))closeShop();if(mode==='shop'&&pr(4))shopTabStep(-1);if(mode==='shop'&&pr(5))shopTabStep(1)}
+  if(pr(8)&&mode==='map')onPress(KB.map);if(pr(11)&&mode==='journal')onPress(KB.journal);if(pr(10)&&(mode==='npc'||mode==='farm'))onPress(KB.talk);if(mode==='shop'&&pr(3))closeShop();if(mode==='shop'&&pr(4))shopTabStep(-1);if(mode==='shop'&&pr(5))shopTabStep(1)}
  PAD.prev=gp.buttons.map(x=>x.pressed)}
 window.addEventListener('gamepadconnected',()=>{toast(T('t_pad'));if(mode==='settings')renderSettings()});
 
@@ -2315,8 +2532,8 @@ function renderShop(){
   return `<div class="card ${ok?'can':'cant'} ${S.tut===1&&k==='bolt'?'hl':''}"><div class="ic" style="--icc:${TIC[k]||'143,123,255'}"><img class="pix" src="${ICON[d.ic]}" alt=""></div><div class="cb"><div class="ct">${tName(k)}<em>${n?F('sh_built',{n}):''}</em></div><div class="cd">${T('d_t_'+k)}</div>${tagHTML(d.tg)}${ok?'':needTxt(c)}<div class="cf"><div class="cost">${costHTML(c)}</div><button class="buy" data-buy="t:${k}" ${ok?'':'disabled'}>${T('sh_build')}</button></div></div></div>`}).join('');
  $('gridArm').innerHTML=Object.keys(WDEF).map(k=>{const d=WDEF[k],own=S.weapons.includes(k),eq=S.weapons[S.wi]===k,ok=own||afford(d.cost);
   return `<div class="card ${eq?'eq':''} ${ok?'can':'cant'}"><div class="ic"><img class="pix" src="${ICON[d.ic]}" alt=""></div><div class="cb"><div class="ct">${wName(k)}<em>${eq?T('sh_inuse'):own?T('sh_have'):''}</em></div><div class="cd">${T('d_w_'+k)}</div>${tagHTML(d.tg)}${ok?'':needTxt(d.cost)}<div class="cf"><div class="cost">${own?'':costHTML(d.cost)}</div><button class="buy" data-buy="w:${k}" ${eq||!ok?'disabled':''}>${eq?T('sh_inuse'):own?T('sh_use'):T('sh_buy')}</button></div></div></div>`}).join('');
- {const cf=comfort();$('comfTxt').textContent=F('comf',{n:cf,p:cf*4});$('gridVil').innerHTML=Object.keys(DECO_DEF).map(k=>{const d=DECO_DEF[k],own=!!S.deco[k],lock=d.need&&!S.vil[d.need],ok=!own&&!lock&&afford(d.cost);
-  return `<div class="card ${own?'eq':''} ${lock?'lock':''} ${ok?'can':own||lock?'':'cant'}"><div class="ic"><img class="pix" src="${ICON[d.ic]}" alt=""></div><div class="cb"><div class="ct">${NM('n_d_'+k,d.n)}<em>${own?T('v_built'):lock?F('v_need',{n:VIL[d.need].n}):T('sh_comf')}</em></div><div class="cd">${T('d_d_'+k)}</div>${ok||own||lock?'':needTxt(d.cost)}<div class="cf"><div class="cost">${own?'':costHTML(d.cost)}</div><button class="buy" data-buy="v:${k}" ${ok?'':'disabled'}>${own?'✓':T('sv_buy')}</button></div></div></div>`}).join('')}
+ {const cf=comfort();$('comfTxt').textContent=F('comf',{n:cf,p:cf*4});$('gridVil').innerHTML=Object.keys(DECO_DEF).filter(k=>!DECO_DEF[k].cz||S.cozy).map(k=>{const d=DECO_DEF[k],own=decoOwned(k),cnt=S.deco[k]|0,lock=d.need&&!S.vil[d.need],ok=!own&&!lock&&afford(d.cost);
+  return `<div class="card ${own?'eq':''} ${lock?'lock':''} ${ok?'can':own||lock?'':'cant'}"><div class="ic"><img class="pix" src="${ICON[d.ic]}" alt=""></div><div class="cb"><div class="ct">${NM('n_d_'+k,d.n)}<em>${own?T('v_built'):lock?F('v_need',{n:VIL[d.need].n}):d.max&&cnt?F('v_cnt',{n:cnt,m:d.max}):T('sh_comf')}</em></div><div class="cd">${T('d_d_'+k)}</div>${ok||own||lock?'':needTxt(d.cost)}<div class="cf"><div class="cost">${own?'':costHTML(d.cost)}</div><button class="buy" data-buy="v:${k}" ${ok?'':'disabled'}>${own?'✓':T('sv_buy')}</button></div></div></div>`}).join('')}
  $('gridUp').innerHTML=UPS.map(u=>{const l=u.lv(),maxed=l>=u.max,blk=u.block&&u.block(),c=u.cost(l),ok=!maxed&&!blk&&afford(c);
   return `<div class="card ${ok?'can':maxed||blk?'':'cant'}"><div class="ic"><img class="pix" src="${ICON[u.ic]}" alt=""></div><div class="cb"><div class="ct">${NM('n_u_'+u.id,u.name)}${u.max<99?`<em>${F('sh_lv',{l,m:u.max})}</em>`:''}</div><div class="cd">${upDesc(u,l)}</div>${u.max<99?pipHTML(l,u.max):''}${ok||maxed||blk?'':needTxt(c)}<div class="cf"><div class="cost">${maxed?'':costHTML(c)}</div><button class="buy" data-buy="u:${u.id}" ${ok?'':'disabled'}>${maxed?T('sh_max'):blk?T('sh_full'):T('sh_up')}</button></div></div></div>`}).join('');
  if(shopFlash){const fb=document.querySelector('#shop [data-buy="'+shopFlash+'"]');if(fb)fb.closest('.card').classList.add('bought');shopFlash=null}
@@ -2336,12 +2553,12 @@ $('shop').addEventListener('click',e=>{const b=e.target.closest('[data-buy]');if
 function buy(id){shopFlash=id;const p=id.split(':'),kind=p[0],k=p[1];
  if(kind==='t'){const c=tCost(k);if(!afford(c))return;pay(c);S.owned[k]++;S.placing={type:k,cost:c};closeShop();sfx('buy');if(S.tut<0)toast(T('t_place'))}
  else if(kind==='w'){const d=WDEF[k];if(!S.weapons.includes(k)){if(!afford(d.cost))return;pay(d.cost);S.weapons.push(k);if(k==='rail')achv('rail');toast(F('t_wgot',{n:wName(k)}))}S.wi=S.weapons.indexOf(k);P.tool=0;sfx('buy');renderShop()}
- else if(kind==='v'){const d=DECO_DEF[k];if(S.deco[k]||(d.need&&!S.vil[d.need])||!afford(d.cost))return;pay(d.cost);S.deco[k]=1;if(Object.keys(S.deco).length>=Object.keys(DECO_DEF).length)achv('home');sfx('perk');burst(cxOf(core),core.y,'#ffd36a',24,180);toast(NM('n_d_'+k,d.n)+' ✓');renderShop()}
+ else if(kind==='v'){const d=DECO_DEF[k];if(!d||decoOwned(k)||(d.need&&!S.vil[d.need])||(d.cz&&!S.cozy)||!afford(d.cost))return;pay(d.cost);if(k==='plot')addPlot();else S.deco[k]=1;if(Object.keys(S.deco).length>=decoAll())achv('home');sfx('perk');burst(cxOf(core),core.y,'#ffd36a',24,180);toast(NM('n_d_'+k,d.n)+' ✓');renderShop()}
  else{const u=UPS.find(x=>x.id===k);const l=u.lv();if(l>=u.max||(u.block&&u.block()))return;const c=u.cost(l);if(!afford(c))return;pay(c);u.apply();sfx('buy');renderShop()}}
 function cancelPlace(){if(!S.placing)return;pay(S.placing.cost,-1);S.owned[S.placing.type]--;S.placing=null;toast(T('t_cancel'))}
 function validTurretCell(tx,ty){if(tx<1||tx>=W-1||ty<1||ty>=H-3)return false;const i=ty*W+tx;if(tiles[i]||torches.has(i)||!solid(tx,ty+1))return false;
  const cell={x:tx*TS,y:ty*TS,w:TS,h:TS};if(ov(cell,core))return false;for(const t of turrets)if(t.tx===tx&&t.ty===ty)return false;return true}
-function tStat(t){const d=TDEF[t.type],l=t.lvl-1,M=(t.m&&MAST[t.type]&&MAST[t.type][t.m])||{};return{dmg:d.dmg*(1+.5*l)*S.mods.tdmg*(M.dmg||1),rate:d.rate*(1+.15*l)*S.mods.trate*(S.tboost===S.day?1.15:1)*(M.rate||1),range:d.range+l+(d.trap?0:(S.mods.trange||0))+(M.range||0),maxHp:d.hp*(1+.4*l),R:(2.3+.4*l)*TS*(M.R||1),pierce:M.pierce||0,slowT:M.slowT||2.2,burnT:M.burnT||2.2,chain:M.chain||0}}
+function tStat(t){const d=TDEF[t.type],l=t.lvl-1,M=(t.m&&MAST[t.type]&&MAST[t.type][t.m])||{};return{dmg:d.dmg*(1+.5*l)*S.mods.tdmg*(M.dmg||1)*(1+mealFx('tdmg')),rate:d.rate*(1+.15*l)*S.mods.trate*(S.tboost===S.day?1.15:1)*(M.rate||1),range:d.range+l+(d.trap?0:(S.mods.trange||0))+(M.range||0),maxHp:d.hp*(1+.4*l),R:(2.3+.4*l)*TS*(M.R||1),pierce:M.pierce||0,slowT:M.slowT||2.2,burnT:M.burnT||2.2,chain:M.chain||0}}
 function makeTurret(type,tx,ty,lvl,spent,hp,ms){const t={type,tx,ty,m:ms&&MAST[type]&&MAST[type][ms]?ms:undefined,x:tx*TS,y:ty*TS,w:TS,h:TS,lvl:lvl||1,spent:spent||Object.assign({},TDEF[type].base),cd:.6,ang:-Math.PI/2,flash:0};const m=tStat(t).maxHp;t.maxHp=m;t.hp=hp===undefined?m:Math.min(hp,m);return t}
 function tryPlace(){const m=mw(),tx=Math.floor(m.x/TS),ty=Math.floor(m.y/TS);
  if(!validTurretCell(tx,ty)){toast(T('t_cell'));return}
@@ -2477,6 +2694,7 @@ function onPress(k){
  if(mode==='lab'){if(k==='escape')setMode('menu');return}
  if(mode==='modes'){if(k==='escape')setMode('menu');return}
  if(mode==='npc'){if(k==='escape'||k===KB.talk)setMode('play');return}
+ if(mode==='farm'){if(k==='escape'||k===KB.talk)setMode('play');return}
  if(mode==='journal'){if(k==='escape'||k===KB.journal)setMode(jBack);return}
  if(mode==='map'){if(k==='escape'||k===KB.map)setMode(mapBack);return}
  if(mode==='photo'){if(k==='escape'||k===KB.photo||k==='enter')closePhoto();return}
@@ -2499,7 +2717,7 @@ function onPress(k){
  if(k===KB.up){if(S.hover)upgradeTurret(S.hover);return}
  if(k===KB.sell){if(S.hover)sellTurret(S.hover);return}
  if(k===KB.recall){if(!P.dead&&P.recall<=0){P.recall=.001;sfx('recall')}return}
- if(k===KB.talk){const n=nearNpc();if(n)openNpc(n);return}
+ if(k===KB.talk){talkGo();return}
  if(k===KB.journal){openJournal();return}
  if(k===KB.night){if(S.phase==='day')startNight(true);return}
  if(k===KB.map){openMap();return}
@@ -2639,7 +2857,7 @@ function mineAt(m,dt){const mt=mineTarget(m);
   const back=Math.atan2((P.y+16)-py,(P.x+7)-px);
   for(let k=0;k<5;k++){const a=back+(Math.random()-.5)*1.7,sp=70+Math.random()*130;parts.push({x:px+(Math.random()-.5)*10,y:py+(Math.random()-.5)*10,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp-90,life:.6+Math.random()*.5,max:1.1,col:tileCol(t),sz:2+Math.random()*2.5,g:950,b:1})}
   parts.push({x:px,y:py,vx:0,vy:-14,life:.5,max:.5,col:'rgba(214,196,176,.32)',sz:6,g:0,gr:14});
-  sfx('mine');shake(1.3);damageTile(tx,ty,55*Math.pow(1.38,S.pick-1)*S.mods.mine*(1+.04*comfort())*(S.weather==='rain'?1.1:1)*SW,true)}}
+  sfx('mine');shake(1.3);damageTile(tx,ty,55*Math.pow(1.38,S.pick-1)*S.mods.mine*(1+.04*comfort())*(S.weather==='rain'?1.1:1)*(1+mealFx('mine'))*SW,true)}}
 function aimAssist(){let best=null,bs=.42;const ex=P.x+7,ey=P.y+16;for(const e of enemies){if(e.dead||e.inRock)continue;const dx=cxOf(e)-ex,dy=cyOf(e)-ey,d=Math.hypot(dx,dy);if(d>15*TS)continue;let da=Math.atan2(dy,dx)-P.aim;da=Math.abs(Math.atan2(Math.sin(da),Math.cos(da)));if(da<bs&&los(ex,ey,cxOf(e),cyOf(e))){bs=da;best=e}}
  if(best)P.aim=Math.atan2(cyOf(best)-ey,cxOf(best)-ex)}
 function autoShoot(){if(P.fireCd>0||P.dead)return;const e=nearest(P.x+7,P.y+16,12*TS,false,true);if(!e)return;P.aim=Math.atan2(cyOf(e)-(P.y+16),cxOf(e)-(P.x+7));P.face=cxOf(e)>cxOf(P)?1:-1;P.autoT=S.time;P.autoF=P.face;P.autoA=P.aim;P.look=P.aim;P.tool=0;fire()}
@@ -3056,7 +3274,7 @@ function drawPlayer(){if(P.dead)return;if(P.inv>0&&((S.time*20)|0)%2===0&&mode==
  else if(tool===4){ctx.fillStyle='#3a4068';ctx.beginPath();ctx.arc(11,0,4.5,0,6.283);ctx.fill();ctx.fillStyle='#8a6a4a';ctx.fillRect(12,-6,1.5,2.5);ctx.fillStyle='#ffb067';ctx.fillRect(13,-7.5,2,2)}
  else{ctx.fillStyle='#7a5a3c';ctx.fillRect(4,-1,10,2);ctx.fillStyle='#ff9a55';ctx.beginPath();ctx.arc(15,0,3,0,6.283);ctx.fill()}
  ctx.fillStyle='#2b3466';ctx.fillRect(0,-2,7,4);ctx.restore();
- lights.push({x:x+7+f*4,y:y+8,r:7.5*TS,i:1});if(tool===3)lights.push({x:x+7+Math.cos(P.aim)*15,y:y+16+Math.sin(P.aim)*15,r:5*TS,i:.8})}
+ lights.push({x:x+7+f*4,y:y+8,r:7.5*TS*(1+mealFx('light')),i:1});if(tool===3)lights.push({x:x+7+Math.cos(P.aim)*15,y:y+16+Math.sin(P.aim)*15,r:5*TS,i:.8})}
 function drawParts(){for(const p of parts){ctx.globalAlpha=clamp(p.life/p.max*1.4,0,1);ctx.fillStyle=p.col;const z=p.sz+(p.gr||0)*(1-p.life/p.max);if(p.gr){ctx.beginPath();ctx.arc(p.x,p.y,z/2,0,6.283);ctx.fill()}else ctx.fillRect(p.x-z/2,p.y-z/2,z,z)}ctx.globalAlpha=1}
 function drawDrops(){for(const d of drops){const b=Math.round(Math.sin(S.time*6+d.x)*1.5);ctx.drawImage(TSPR.gem[d.k],Math.round(d.x-9),Math.round(d.y-9+b),18,18);glows.push([d.x,d.y,15,d.k==='c'?'236,143,78':d.k==='i'?'207,220,240':'124,245,255',.55]);lights.push({x:d.x,y:d.y,r:1.4*TS,i:.6})}}
 function drawLighting(cx,cy){
@@ -3125,7 +3343,7 @@ function render(){
  const cx=Math.round(cam.x+sx),cy=Math.round(cam.y+sy);
  drawSky(cx,cy);drawMountains(cx,cy);if(S&&mode!=='menu'&&S.weather&&S.weather!=='clear'){ctx.fillStyle=S.weather==='rain'?'rgba(28,34,56,.4)':'rgba(40,46,70,.22)';ctx.fillRect(0,0,VW,VH)}
  ctx.save();ctx.translate(-cx,-cy);
- drawDeco(cx);drawTiles(cx,cy);drawStains(cx,cy);drawChests(cx,cy);drawFinds(cx,cy);safe(()=>drawVillage(cx,cy),'village');if(S.weather==='rain')safe(()=>drawRain(cx,cy),'rain');drawTorches(cx,cy);drawCore();for(const t of turrets)drawTurret(t);for(const e of enemies)drawEnemy(e);drawCorpses();drawPlayer();drawDrops();drawBombs();drawParts();
+ drawDeco(cx);drawTiles(cx,cy);drawStains(cx,cy);drawChests(cx,cy);drawFinds(cx,cy);safe(()=>drawVillage(cx,cy),'village');safe(()=>drawFarm(cx),'farm');if(S.weather==='rain')safe(()=>drawRain(cx,cy),'rain');drawTorches(cx,cy);drawCore();for(const t of turrets)drawTurret(t);for(const e of enemies)drawEnemy(e);drawCorpses();drawPlayer();drawDrops();drawBombs();drawParts();
  ctx.restore();
  drawLighting(cx,cy);drawGlow(cx,cy);if(mode!=='photo')drawOverlay(cx,cy)}
 
@@ -3158,7 +3376,7 @@ function hud(){{const ms=$('msn'),q=QUESTS[S.quest],show=mode==='play'&&S.tut<0&
  setW('coreBar',core.hp/core.maxHp);setTxt('coreTxt',Math.ceil(core.hp)+' / '+core.maxHp);
  setW('hpBar',P.hp/P.maxHp);setTxt('hpTxt',P.dead?F('h_down',{s:Math.ceil(P.respawnT)}):Math.ceil(P.hp)+' / '+P.maxHp);
  setW('jetBar',P.fuel/S.fuelMax);setTxt('jetTxt',P.jetting?T('h_boost'):P.fuel<S.fuelMax-.01?T('h_rech'):T('h_hold'));
- if(TOUCH){const hv=!!S.hover&&mode==='play';$('tbUp').classList.toggle('hidden',!hv||(S.hover.lvl>=3&&(!!S.hover.m||!MAST[S.hover.type])));$('tbSell').classList.toggle('hidden',!hv);$('tbTalk').classList.toggle('hidden',!(mode==='play'&&nearNpc()));$('tbSwap').classList.toggle('hidden',S.weapons.length<2)}
+ if(TOUCH){const hv=!!S.hover&&mode==='play';$('tbUp').classList.toggle('hidden',!hv||(S.hover.lvl>=3&&(!!S.hover.m||!MAST[S.hover.type])));$('tbSell').classList.toggle('hidden',!hv);$('tbTalk').classList.toggle('hidden',!(mode==='play'&&talkPick()));$('tbSwap').classList.toggle('hidden',S.weapons.length<2)}
  $('tl').classList.toggle('alert',S.time-S.coreHitT<.3);$('tl').classList.toggle('low',!P.dead&&P.hp<P.maxHp*.3);$('tl').classList.toggle('corelow',core.hp<core.maxHp*.3);
  for(const k of ['c','i','x','b']){const v=S.ore[k],o=hc['o'+k];if(o!==undefined&&o!==v)rekick($('chip-'+k),v>o?'gain':'spend');hc['o'+k]=v}
  setTxt('rc',String(S.ore.c));setTxt('ri',String(S.ore.i));setTxt('rx',String(S.ore.x));setTxt('rb',String(S.ore.b));setTxt('blkCnt',String(S.ore.b));setTxt('bmbCnt',String(S.bombs||0));
@@ -3171,6 +3389,7 @@ function hud(){{const ms=$('msn'),q=QUESTS[S.quest],show=mode==='play'&&S.tut<0&
  slotEls.forEach((el,i)=>{el.classList.toggle('on',P.tool===i);el.classList.toggle('tp',S.tut===3&&i===2&&P.tool!==2)});
  const wk=S.weapons[S.wi]+(S.weapons.length>1?'+':'');if(hc.wpn!==wk){hc.wpn=wk;const d=WDEF[S.weapons[S.wi]];$('slot0').innerHTML=`<kbd>1</kbd>${S.weapons.length>1?'<em class="cnt">'+KL('swap')+'</em>':''}<img class="pix" src="${ICON[d.ic]}" alt=""><span>${wName(S.weapons[S.wi])}</span>`}
  const pk=JSON.stringify(S.perks);if(hc.perks!==pk){hc.perks=pk;$('perkRow').innerHTML=PERKS.filter(p=>S.perks[p.id]).map(p=>`<span class="pp" style="--c:${p.c}">${pName(p)}${S.perks[p.id]>1?' ×'+S.perks[p.id]:''}</span>`).join('')}
+ farmHud();
  const depth=Math.floor((P.y+P.h)/TS)-SURF;setTxt('depthTxt',depth<=1?T('h_surface'):F('h_depth',{n:depth}));
  const q=$('quest');
  if(S.tut>=0&&S.tut<TUT.length&&mode!=='perk'&&mode!=='intro'){q.classList.remove('hidden','tip');setTxt('qStep',F('q_step',{n:S.tut+1,t:TUT.length}));setTxt('qSkip',T('q_skip'));if(hc.qT!=='t'+S.tut+LANG){hc.qT='t'+S.tut+LANG;$('qText').innerHTML=T('tu_'+S.tut);popQuest()}setW('qBar',TUT[S.tut].p())}
@@ -3195,7 +3414,8 @@ buildVillageArt();newRun();applyLang();setMode('menu');requestAnimationFrame(fra
 // Test hook for the automated tests: exposed for local files / localhost (the Python tests) or with ?debug.
 // Hidden on a public website and in the Electron/Steam build (main.js adds ?debug for npm start and --dh-debug).
 if((!window.steamBridge&&(location.protocol==='file:'||/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)))||/[?&]debug\b/.test(location.search))window.__DH={get S(){return S},get P(){return P},get core(){return core},get enemies(){return enemies},get stains(){return stains},get corpses(){return corpses},VOICE,VVOL,EVOICE,sfxPos,get HSTOP(){return HSTOP},hitStop,get parts(){return parts},hurtEnemy,get turrets(){return turrets},get mode(){return mode},get tiles(){return tiles},
- start,cont,startNight,tutTarget,pickPerk,buildFF,markDirty,get chests(){return chests},get lava(){return lava},get FF(){return FF},tick:n=>{for(let i=0;i<n;i++){if(mode!=='play')break;update(1/30)}},setModeRaw:m=>{mode=m},spawnAt,villageDawn,comfort,openNpc,openShop,buy,tryPlace,spawnEdge,upgradeTurret,sellTurret,keys,mouse,cam,endNight,save,readSave,get META(){return META},PERKS,QUESTS,VIL,DECO_DEF,perkPool,tStat,tCost,hurtPlayer,damageCore,gameOver,dayKey,openLab,openMap,openPhoto,closePhoto,openRecords,openCredits,seedCode,parseSeed,SKINS,get WS(){return WS},get LOWG(){return LOWG},peaceDawn,questTick,get finds(){return finds},get bombs(){return bombs},FINDS,MAST,EDEF,throwBomb,takeFind,openMast,pickMast,waveFor,frostPulse,lobFire,openJournal,get ACH(){return ACH},NPCS,TQ,get eshots(){return eshots},get torches(){return torches},get explored(){return explored},reveal,perkRec,get perkOpts(){return perkOpts},bombSpot,T,KL,setDev,get INDEV(){return INDEV}};
+ start,cont,startNight,tutTarget,pickPerk,buildFF,markDirty,get chests(){return chests},get lava(){return lava},get FF(){return FF},tick:n=>{for(let i=0;i<n;i++){if(mode!=='play')break;update(1/30)}},setModeRaw:m=>{mode=m},spawnAt,villageDawn,comfort,openNpc,openShop,buy,tryPlace,spawnEdge,upgradeTurret,sellTurret,keys,mouse,cam,endNight,save,readSave,get META(){return META},PERKS,QUESTS,VIL,DECO_DEF,perkPool,tStat,tCost,hurtPlayer,damageCore,gameOver,dayKey,openLab,openMap,openPhoto,closePhoto,openRecords,openCredits,seedCode,parseSeed,SKINS,get WS(){return WS},get LOWG(){return LOWG},peaceDawn,questTick,get finds(){return finds},get bombs(){return bombs},FINDS,MAST,EDEF,throwBomb,takeFind,openMast,pickMast,waveFor,frostPulse,lobFire,openJournal,get ACH(){return ACH},NPCS,TQ,get eshots(){return eshots},get torches(){return torches},get explored(){return explored},reveal,perkRec,get perkOpts(){return perkOpts},bombSpot,T,KL,setDev,get INDEV(){return INDEV},
+ CROPS,RECIPES,openFarm,nearFarm,talkPick,plantCrop,harvestPlot,cook,canCook,mealFx,plotX,plotGY,fireX,farmFix,get fmAt(){return fmAt},renderShop,hud};
 })();
 </script>
 </body>
