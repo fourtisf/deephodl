@@ -1,0 +1,125 @@
+# Gems and paid skins (v1.6)
+
+ALFA's decision (Dec 2026): players top up **gems** with real money through Steam and spend them on **paid skins** that each give a **small bonus** (+5%). Prices were set from market research (see "Prices" below). This file is the contract between the three parts: the shop server, the desktop app, and the game.
+
+```
+game/index.html  --window.steamBridge.shop-->  preload.js / main.js / shop_client.js  --HTTPS-->  server/shop.js  --Web API-->  Steam
+   (Lab > Costumes, Top up screen)                (Steam auth ticket, overlay callback,        (publisher key, orders,
+                                                   pinned TLS, signed entitlement cache)        gems, skins, refunds)
+```
+
+- Real-money purchases exist only in the Steam desktop app. The web build, the demo and a game without Steam show the paid skins as "Steam version only" and have no top-up.
+- Rift Shards are never sold. Gems buy only paid skins.
+- Every existing gameplay number stays the same. Paid skins are new `SKINS` entries; their bonus applies only to the skin being worn, never stacks, and is off in the Daily and Weekly Challenges.
+- The publisher Web API key lives only on the server, never in the app.
+
+## Prices
+
+Base value: 100 gems ≈ USD 1. Every amount is a multiple of 500, and every skin costs 500 gems, so gems never get stranded.
+
+| Pack id | Steam item id | Gems | USD | IDR | EUR |
+|---|---|---|---|---|---|
+| `g500` | 1 | 500 | 4.99 | 44.999 | 4.99 |
+| `g1000` | 2 | 1000 | 9.99 | 89.999 | 9.99 |
+| `g3000` | 3 | 3000 (all 6 skins, "6 for the price of 5") | 24.99 | 206.999 | 24.99 |
+
+- Amounts go to Steam in hundredths of the currency (`IDR 44.999` = `4499900`, `USD 4.99` = `499`). IDR must be whole rupiah.
+- A player whose wallet currency is not in the table is charged the USD price; Steam converts it.
+- Why these prices (sources in the research memo): USD 4.99 is the most common entry pack on Steam (Dead by Daylight, Warframe, Palia, Trove); Rp44.999 is what USD 4.99 indies cost in Indonesia (Vampire Survivors) and sits just under Steam's minimum wallet top-up of Rp45.000; Rp89.999 matches Terraria and the top-seller median for USD 9.99; Rp206.999 is Valve's suggested IDR price for USD 24.99 (Hades). No timed offers, no loot boxes, no "first purchase" doubles.
+
+## Paid skins
+
+| Skin id | Name | Bonus | Field | Price |
+|---|---|---|---|---|
+| `aurora` | Aurora Suit | +5% weapon damage | `fx:{dmg:.05}` | 500 gems |
+| `quartz` | Quartz Suit | +5% digging speed | `fx:{mine:.05}` | 500 gems |
+| `bastion` | Bastion Suit | +5% max health | `fx:{hp:.05}` | 500 gems |
+| `comet` | Comet Suit | +5% move speed | `fx:{spd:.05}` | 500 gems |
+| `circuit` | Circuit Suit | +5% turret damage | `fx:{tdmg:.05}` | 500 gems |
+| `aegis` | Aegis Suit | +5% Core max health | `fx:{core:.05}` | 500 gems |
+
+- Appended to `SKINS` as `{id, n, gem:500, fx, pal}`. The existing 5 costumes (Rift Shards, cosmetic only) do not change.
+- The catalog (pack ids, gem amounts, prices, skin ids and gem prices) is defined once on the server in `server/catalog.json` and sent to the app; the game shows what the server sends and uses its own `SKINS` entries for names, colours and bonuses.
+
+## 1. Server (`server/`)
+
+Node 22, no npm dependencies (built-in `http`/`https`, `crypto`, `fetch`, `fs`).
+
+**Environment** (`/etc/burrowlight-shop.env` on the VPS):
+
+| Variable | Meaning |
+|---|---|
+| `STEAM_KEY` | Publisher Web API key with the Microtransactions permission (Steamworks > Users & Permissions > Manage Groups). Never logged. |
+| `STEAM_APPID` | The game's App ID. |
+| `SHOP_SANDBOX` | `1` uses `ISteamMicroTxnSandbox` (no money moves), `0` uses `ISteamMicroTxn`. Default `1`. |
+| `SHOP_PORT` | Default `8443`. |
+| `SHOP_TLS_CERT`, `SHOP_TLS_KEY` | PEM files. Without them the server speaks plain HTTP and binds to 127.0.0.1 only (tests). |
+| `SHOP_DATA` | Data folder (default `server/data`): `db.json`, `ledger.jsonl`, `sign_key.pem`. |
+| `SHOP_STEAM_API` | Base URL of the Steam Web API, default `https://partner.steam-api.com` (tests point it at a mock). |
+| `SHOP_IDENTITY` | Identity string for web API auth tickets, default `burrowlight-shop`. |
+
+**Endpoints** (JSON bodies of at most 4 KB, `Authorization: Bearer <token>` on everything except `/v1/session`):
+
+| Method and path | Body | Does | Returns |
+|---|---|---|---|
+| `POST /v1/session` | `{ticket, lang}` (ticket as hex, lang `en`/`id`/`es`/`zh`) | `ISteamUserAuth/AuthenticateUserTicket/v1` (key, appid, ticket, identity) gives the verified `steamid`; `ISteamMicroTxn(Sandbox)/GetUserInfo/v2` gives `currency`, `country`, `state`/`status` | `{token, steamid, currency, canBuy, store, wallet}` |
+| `GET /v1/wallet` | | | `{wallet}` |
+| `POST /v1/buy` | `{pack, web}` | New unique uint64 `orderid` (decimal string, from 63 random bits, never reused), saved as `pending`; `InitTxn/v3` (POST, form-encoded) with key, orderid, steamid, appid, itemcount=1, language=`en`, currency, `itemid[0]`, `qty[0]=1`, `amount[0]`, `description[0]` (at most 128 chars, English, e.g. "500 Gems"). With `web:true` it also sends `usersession=web` and `ipaddress` (the request's IP) and returns Steam's `steamurl` | `{orderid, steamurl?}` |
+| `POST /v1/confirm` | `{orderid, authorized}` | If not authorized: order `canceled`. Else `FinalizeTxn/v2` (key, orderid, appid); on success, or if `QueryTxn/v3` says `Succeeded` after a failed or timed-out finalize, credit the pack's gems **once** (keyed by orderid) | `{wallet}` |
+| `POST /v1/status` | `{orderid}` | For the web flow: `QueryTxn/v3`; `Approved` → `FinalizeTxn` and credit once; `Succeeded` → credit once; `Failed`/`Refunded`/... → `canceled`; else still pending | `{status: 'pending'\|'done'\|'canceled', wallet}` |
+| `POST /v1/unlock` | `{skin}` | If owned: nothing. If gems >= price: take the gems, record the skin. Else error `gems` | `{wallet}` |
+
+- `store` = `{packs:[{id, gems, amount, currency}], skins:[{id, gems}]}` with amounts in the player's currency (or USD).
+- `wallet` = `{gems, owned:[skin ids], ent}`, where `ent` is the signed entitlement: `{p: base64(JSON {steamid, owned, gems, t}), s: base64(Ed25519 signature of the p string's bytes)}`. The key pair is created on first start in `SHOP_DATA/sign_key.pem`; the public key is printed so it can go into the app's `shop.json`.
+- Errors: HTTP 4xx/5xx with `{error: code}`; codes `auth`, `badreq`, `pack`, `skin`, `gems`, `steam`, `locked`, `rate`, `notfound`.
+- Session tokens: 32 random bytes as hex, valid for 2 hours, kept in memory.
+- Rate limit: 60 requests per minute per IP and per token.
+- Storage: `db.json` (players `{steamid: {gems, owned, since}}`, orders `{orderid: {steamid, pack, currency, amount, status, transid, created, updated}}`, `reportTime`), written atomically (temp file + rename) after every change, and an append-only `ledger.jsonl` line for every gem or skin change. One process; changes are serialized.
+- Orders belong to the session's SteamID: `/v1/confirm` and `/v1/status` on another player's order give `notfound`.
+- Pending sweep: every 2 minutes, every order still `pending` for more than 1 minute is checked with `QueryTxn/v3` (`Approved` → finalize and credit, `Succeeded` → credit, `Failed` or similar → `canceled`); an order still `Init` after 24 hours becomes `expired`. So a player who paid and then lost the connection or closed the game still gets the gems.
+- Steam Web API replies look like `{response:{result:'OK', params:{...}}}` or `{response:{result:'Failure', error:{errorcode, errordesc}}}`; `AuthenticateUserTicket` replies `{response:{params:{result:'OK', steamid, ownersteamid, publisherbanned}}}` or `{response:{error:{...}}}`. The sandbox uses the path `/ISteamMicroTxnSandbox/` instead of `/ISteamMicroTxn/`; `ISteamUserAuth` is the same in both.
+- Refunds: every 10 minutes `GetReport/v5` (key, appid, type `GAMESALES`, time = last report time, maxresults 1000). For orders reported as `Refunded`, `PartialRefund`, `Chargedback`, `RefundedSuspectedFraud` or `RefundedFriendlyFraud`, take the pack's gems back once; if that leaves the balance below 0, remove the most recently unlocked skins (each gives its price back) until it is 0 or more.
+- Logs: one line per request (method, path, status, ms, steamid if known). Never the key, tickets or tokens.
+
+## 2. Desktop app (`shop_client.js`, `main.js`, `preload.js`, `shop.json`)
+
+- `shop.json` next to `main.js` (packaged): `{url, cert, fingerprint, pub, identity}` where `cert` is the server's self-signed TLS certificate (PEM), `fingerprint` its SHA-256 fingerprint (`AA:BB:...`, as Node's `cert.fingerprint256`), and `pub` the server's Ed25519 public key (PEM). An empty `url` turns the shop off.
+- TLS is pinned: requests use `https.request` with an `https.Agent({ca:[cert], checkServerIdentity})` where `checkServerIdentity` accepts only a certificate whose `fingerprint256` equals `fingerprint`. Nothing is sent before the handshake is verified, and no other certificate is trusted for the shop.
+- The certificate is made by `deploy/shop.sh` (tests use the same command with `IP:127.0.0.1`):
+  `openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes -days 3650 -subj "/CN=burrowlight-shop" -addext "subjectAltName=IP:<server ip>" -keyout key.pem -out cert.pem`
+- `shop_client.js` exports a factory `createShop({steam, config, userData, fetchImpl?})` so it can be tested without Electron or Steam (a fake `steam` object with `auth.getAuthTicketForWebApi` and `callback.register`).
+- Auth ticket: `steam.auth.getAuthTicketForWebApi(identity)` → `ticket.getBytes().toString('hex')`.
+- The `MicroTxnAuthorizationResponse` callback (`steam.callback.SteamCallback.MicroTxnAuthorizationResponse`, value 9; payload `{app_id, order_id: number|bigint, authorized}`) is registered once with `steam.callback.register`; `buy()` waits for the callback whose `order_id` matches (compare as strings), up to 10 minutes, then calls `/v1/confirm`.
+- Web fallback: the Steam overlay does not show in Electron on Steam Deck and macOS (steamworks.js issue #160). There (`steam.utils.isSteamRunningOnSteamDeck()` or `process.platform==='darwin'`), `buy()` sends `web:true`, opens the returned `steamurl` with `shell.openExternal` (Steam Deck: `steam.overlay.activateToWebPage` is tried first), and polls `/v1/status` every 3 s for up to 10 minutes.
+- The last verified `wallet.ent` is cached in `userData/saves/shop_ent.json` and verified with `pub` on every start, so owned skins work offline. A cache that fails verification or belongs to another SteamID is ignored.
+- IPC handlers in `main.js`: `shop:info`, `shop:open`, `shop:buy`, `shop:unlock`.
+- **Bridge API** for the game (`preload.js`, inside the existing `window.steamBridge`):
+
+```js
+steamBridge.shop = {
+  info()          // -> Promise<{enabled, owned:[skin ids], gems}>  offline, from the verified cache; enabled=false without Steam or shop.json url
+  open(lang)      // -> Promise<{ok:true, store, wallet, currency, canBuy} | {ok:false, error}>   signs in (auth ticket -> /v1/session)
+  buy(packId)     // -> Promise<{ok:true, wallet} | {ok:false, error}>   error 'canceled' if the player closed the Steam overlay without paying
+  unlock(skinId)  // -> Promise<{ok:true, wallet} | {ok:false, error}>
+}
+```
+
+  `error` is one of `off`, `nosteam`, `offline`, `auth`, `canceled`, `timeout`, `gems`, `locked`, `steam`, `bad`.
+
+## 3. Game (`game/index.html`)
+
+- Paid skins in Lab > Costumes, after the existing costumes: name, colour preview, the bonus tag (e.g. "+5% damage"), and either "Owned"/"Wear" or the gem price. Unowned paid skin: if the player has enough gems, ask (`ask()`, Cancel default) "Unlock Aurora Suit for 500 gems?" then `shop.unlock`; otherwise open the Top up screen.
+- **Top up screen**: gem balance, the 3 packs (gems and the real price formatted with `Intl.NumberFormat` from `amount/100` and `currency`), a Buy button each, a line saying purchases go through Steam and that the shop server keeps the SteamID, gems and skins, and a status line while the Steam overlay is open ("Finish the purchase in the Steam overlay"). Results: success toast with the new balance, canceled, or an error message.
+- Without `steamBridge.shop`, with `info().enabled===false`, in the demo (`DEMO`) or on the web: no Top up button; paid skins show "Steam version" and cannot be worn.
+- The owned list comes only from `steamBridge.shop.info()`/wallet results, never from `META` (so editing local saves cannot unlock paid skins). `META.sel.skin` may hold a paid skin id; if it is not owned, the game shows Classic.
+- Bonus: one function `skinFx(k)` returns `1 + fx[k]` for the worn, owned paid skin and `1` otherwise, and always `1` in the Daily and Weekly Challenges. Damage, digging speed, move speed and turret damage multiply at the point of use. Max health and Core max health are applied so that loading a save, switching skins between sessions or replaying a night never adds up (a test must prove it).
+- Every string in `L.en`, `L.id`, `L.es`, `L.zh`; gamepad focus keys (`PADK`) for the new buttons, `.sheet` for the new screen; check 844×390 touch layout.
+- Tests: `tests/shop.py` drives the UI with a fake `steamBridge.shop` (open the page with `?debug` so `__DH` stays available).
+
+## Setup for launch (ALFA)
+
+1. Create the app in Steamworks and set the real App ID.
+2. Steamworks > Users & Permissions > Manage Groups: create a group with a Web API key that has the Microtransactions permission; restrict it to the VPS IP.
+3. On the VPS: `bash deploy/shop.sh` (installs Node if needed, the service, a self-signed certificate and the signing key), then put `STEAM_KEY` and `STEAM_APPID` in `/etc/burrowlight-shop.env` and restart. The script prints the `fingerprint` and `pub` values for `shop.json`.
+4. Test with `SHOP_SANDBOX=1` (no money moves), then switch to `0` before Valve's review; Valve's reviewers make a real purchase.
+5. Store page: tick "In-App Purchases" and mention the gems and skin bonuses in the description. Decide the refund policy for unused gems (recommended: 14 days).
