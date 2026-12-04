@@ -39,5 +39,13 @@ contextBridge.exposeInMainWorld('steamBridge', {
   flush: () => { try { return ipcRenderer.sendSync('store:saveSync', collect()); } catch (e) { return false; } },
   quit: () => ipcRenderer.send('app:quit'),
   demo: process.argv.includes('--dh-demo'),
-  logError: (text) => ipcRenderer.send('log:error', String(text).slice(0, 4000))
+  logError: (text) => ipcRenderer.send('log:error', String(text).slice(0, 4000)),
+  // Gems shop (v1.6, docs/SHOP.md). Steam and the shop server are reached from main.js; every call resolves
+  // with a result ({enabled, owned, gems} for info, {ok:true, ...} or {ok:false, error} for the others).
+  shop: {
+    info: () => ipcRenderer.invoke('shop:info'),
+    open: (lang) => ipcRenderer.invoke('shop:open', lang),
+    buy: (packId) => ipcRenderer.invoke('shop:buy', packId),
+    unlock: (skinId) => ipcRenderer.invoke('shop:unlock', skinId)
+  }
 });

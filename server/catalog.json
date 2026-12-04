@@ -1,0 +1,15 @@
+{
+  "packs": [
+    { "id": "g500",  "itemid": 1, "gems": 500,  "description": "500 Gems",  "prices": { "USD": 499,  "IDR": 4499900,  "EUR": 499 } },
+    { "id": "g1000", "itemid": 2, "gems": 1000, "description": "1000 Gems", "prices": { "USD": 999,  "IDR": 8999900,  "EUR": 999 } },
+    { "id": "g3000", "itemid": 3, "gems": 3000, "description": "3000 Gems", "prices": { "USD": 2499, "IDR": 20699900, "EUR": 2499 } }
+  ],
+  "skins": [
+    { "id": "aurora",  "gems": 500 },
+    { "id": "quartz",  "gems": 500 },
+    { "id": "bastion", "gems": 500 },
+    { "id": "comet",   "gems": 500 },
+    { "id": "circuit", "gems": 500 },
+    { "id": "aegis",   "gems": 500 }
+  ]
+}

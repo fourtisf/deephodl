@@ -26,6 +26,8 @@
     "files": [
       "main.js",
       "preload.js",
+      "shop_client.js",
+      "shop.json",
       "game/**",
       "package.json"
     ],

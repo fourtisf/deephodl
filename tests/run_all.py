@@ -1,12 +1,12 @@
 """Runs the Burrowlight regression tests. Usage:
    pip install playwright && python -m playwright install chromium
-   python tests/run_all.py            # fast suite (~4 min)
+   python tests/run_all.py            # fast suite (~5 min)
    python tests/run_all.py --soak     # + 13-night soak in both modes (~15 min)
 Set CHROME=/path/to/chrome to use an installed Chrome instead of Playwright's Chromium.
 After `npm install`, the Electron shell test (tests/electron_app.js) runs too."""
 import os,shutil,subprocess,sys,pathlib
 here=pathlib.Path(__file__).resolve().parent
-suite=['smoke.py','tutorial.py','cozy.py','gamepad.py','flowfield.py','i18n.py','save.py','touch.py','demo.py','content.py','extras.py','combat.py','padui.py','world.py','farm.py','curses.py','build.py']+(['soak_challenge.py','soak_cozy.py'] if '--soak' in sys.argv else [])
+suite=['smoke.py','tutorial.py','cozy.py','gamepad.py','flowfield.py','i18n.py','save.py','touch.py','demo.py','content.py','extras.py','combat.py','padui.py','world.py','farm.py','curses.py','build.py','shop.py']+(['soak_challenge.py','soak_cozy.py'] if '--soak' in sys.argv else [])
 failed=[]
 def run(name,cmd):
     print(f'\n=== {name}',flush=True)
@@ -16,6 +16,10 @@ def run(name,cmd):
     if r.returncode!=0 or not any('NO ERRORS' in l for l in out): failed.append(name)
 for t in suite: run(t,[sys.executable,str(here/t)])
 node=shutil.which('node')
+# Gems shop: server (mock Steam), desktop client (pinned TLS), and both together. Plain Node, no npm packages.
+for t in ['shop_server.js','shop_client.js','shop_e2e.js']:
+    if node: run(t,[node,str(here/t)])
+    else: print(f'\n=== {t}\nskipped (Node.js not found)')
 if node and (here.parent/'node_modules'/'electron').is_dir():
     cmd=[node,str(here/'electron_app.js')]
     if sys.platform.startswith('linux') and not os.environ.get('DISPLAY') and shutil.which('xvfb-run'):

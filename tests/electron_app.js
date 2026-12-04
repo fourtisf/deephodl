@@ -1,7 +1,8 @@
 // Electron shell test: the game loads in Electron, saves survive restarts (including a
 // "fresh machine" restore from the Steam Cloud file, and a save deleted in the cloud file staying deleted), the Settings fullscreen toggle drives
 // win.setFullScreen, the window.__DH test hook is hidden unless debugging, the Quit button
-// closes the app, and game errors are written to userData/logs/errors.log.
+// closes the app, game errors are written to userData/logs/errors.log, and the gems shop bridge is there but off
+// (no Steam, shop.json url empty).
 //
 //   npm run test:electron                          # dev run (electron .)
 //   node tests/electron_app.js --exe <path-to-exe> # packaged build, __DH must be hidden
@@ -61,6 +62,14 @@ async function closeSettings(win) { await win.click('#setClose'); await win.wait
   let { app, win } = await launch('run1');
   check('title', /Burrowlight/.test(await win.title()), await win.title());
   check('steamBridge exposed', await win.evaluate(() => typeof window.steamBridge === 'object'));
+  // Gems shop bridge (docs/SHOP.md): exposed, and off in the test run (no Steam, shop.json url empty).
+  check('steamBridge.shop has info/open/buy/unlock', await win.evaluate(() => !!window.steamBridge.shop && ['info', 'open', 'buy', 'unlock'].every((k) => typeof window.steamBridge.shop[k] === 'function')));
+  const shopInfo = await win.evaluate(() => window.steamBridge.shop.info());
+  check('steamBridge.shop.info() -> enabled:false', !!shopInfo && shopInfo.enabled === false && Array.isArray(shopInfo.owned) && shopInfo.owned.length === 0 && shopInfo.gems === 0, shopInfo);
+  const shopOpen = await win.evaluate(() => window.steamBridge.shop.open('en'));
+  check('steamBridge.shop.open() -> off (the game window is accepted, the shop is off)', !!shopOpen && shopOpen.ok === false && shopOpen.error === 'off', shopOpen);
+  const shopBad = await win.evaluate(async () => [await window.steamBridge.shop.buy('../g500'), await window.steamBridge.shop.unlock({ id: 'aurora' }), await window.steamBridge.shop.open('fr')]);
+  check('steamBridge.shop rejects bad arguments', shopBad.every((x) => x && x.ok === false && x.error === 'bad'), shopBad);
   check(`__DH ${expectHook ? 'available' : 'hidden'}`, (await win.evaluate(() => typeof window.__DH)) === (expectHook ? 'object' : 'undefined'));
   check('menu visible', await win.isVisible('#startBtn'));
   check('Quit button shown in the app', await win.isVisible('#mQuitBtn'));

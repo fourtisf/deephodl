@@ -543,6 +543,51 @@ body.touch #savedTag.show{transform:none}
 .curline{margin-top:10px;font-size:12px;letter-spacing:.06em;color:#ffb3cc;text-align:center;line-height:1.5}.curline b{color:#ffe4ec}
 .cush{font-style:normal;margin-left:8px;font-size:.8em;color:#ffb3cc;letter-spacing:.04em}
 :lang(zh) :is(.cuh span,.cchip em,.wcu,.wsh){font-size:12px;letter-spacing:.05em}:lang(zh) #phCur{font-size:11px;letter-spacing:.06em}:lang(zh) .cud{font-size:12.5px}
+/* ================= FEATURES 5: gems shop (v1.6) ================= */
+.gemchip{border-color:rgba(62,240,195,.45);background:linear-gradient(135deg,rgba(62,240,195,.13),rgba(143,123,255,.13))}
+.gemchip img{width:16px;height:16px;image-rendering:pixelated}
+.gemchip span{font-size:10px;letter-spacing:.14em;color:var(--muted);text-transform:uppercase}
+.tubtn{font:inherit;font-size:11px;font-weight:900;letter-spacing:.14em;white-space:nowrap;flex:none;padding:8px 13px;border-radius:9px;border:none;cursor:pointer;color:#07101f;background:linear-gradient(135deg,#3ef0c3,#8f7bff);box-shadow:0 6px 18px rgba(62,240,195,.22);transition:transform .12s,box-shadow .12s,filter .12s}
+.tubtn:hover{transform:translateY(-1px);filter:brightness(1.1);box-shadow:0 8px 22px rgba(62,240,195,.4)}.tubtn:active{transform:scale(.96)}
+.labr{flex-wrap:wrap;justify-content:flex-end;row-gap:6px}
+.gemnote{margin:-2px 2px 10px}
+.gcard .tags{align-items:center}
+.gcard .tags .gfx{background:rgba(62,240,195,.12);border-color:rgba(62,240,195,.42);color:#bdfcea}
+.gcard .sw{display:inline-flex;gap:3px;padding:0;border:none;background:none}
+.gcard .sw i{width:9px;height:9px;border-radius:2px;box-shadow:0 0 0 1px rgba(5,7,22,.9)}
+.gcard.off .ic,.gcard.off .ct,.gcard.off .tags{opacity:.62}
+.gcard:not(.off) .ic{box-shadow:inset 0 0 0 1px rgba(var(--icc),.3),0 0 18px rgba(var(--icc),.18)}
+.cost img.gmi{width:14px;height:14px;image-rendering:pixelated}
+.shopmsg{margin:0 0 10px;padding:9px 14px;border-radius:12px;font-size:12.5px;line-height:1.45;color:#d9ddf7;background:rgba(255,255,255,.04);border:1px solid var(--line)}
+.shopmsg.ok{color:#bdfcea;border-color:rgba(62,240,195,.55);background:rgba(62,240,195,.08)}
+.shopmsg.err{color:#ffd6dc;border-color:rgba(255,93,115,.55);background:rgba(255,93,115,.08)}
+.shopmsg.wait{color:#e0d8ff;border-color:rgba(143,123,255,.5);background:rgba(143,123,255,.08)}
+.shopmsg.pop{animation:cardIn .3s cubic-bezier(.2,.8,.2,1) backwards}
+.tusheet{width:min(820px,calc(94vw / var(--z,1)))}
+.tustat{margin:14px 0 0;padding:9px 14px;border-radius:12px;font-size:13px;line-height:1.45;color:#ffd6dc;background:rgba(255,93,115,.08);border:1px solid rgba(255,93,115,.5)}
+.tustat.wait{color:#e0d8ff;background:rgba(143,123,255,.09);border-color:rgba(143,123,255,.5)}
+@keyframes waitDot{50%{opacity:.25;transform:scale(.7)}}
+.tustat.wait::before{content:'';display:inline-block;width:8px;height:8px;border-radius:50%;background:#3ef0c3;box-shadow:0 0 8px rgba(62,240,195,.8);margin-right:9px;vertical-align:1px;animation:waitDot 1s ease-in-out infinite}
+.tugrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:22px 0 12px}
+.tugrid:empty{display:none}
+.tucard{position:relative;display:flex;flex-direction:column;align-items:center;text-align:center;min-width:0;padding:22px 14px 14px;border-radius:16px;background:linear-gradient(180deg,rgba(143,123,255,.1),rgba(12,16,38,.6) 62%);border:1px solid rgba(143,123,255,.32);transition:transform .15s,border-color .15s,box-shadow .15s}
+.tucard:hover{transform:translateY(-3px);border-color:rgba(62,240,195,.5);box-shadow:0 12px 30px rgba(0,0,0,.32)}
+.tucard.tubv{border-color:rgba(62,240,195,.8);box-shadow:0 0 0 1px rgba(62,240,195,.3),0 14px 36px rgba(62,240,195,.16);background:linear-gradient(180deg,rgba(62,240,195,.16),rgba(143,123,255,.08) 55%,rgba(12,16,38,.6))}
+.tucard img{width:48px;height:48px;image-rendering:pixelated;filter:drop-shadow(0 4px 10px rgba(62,240,195,.35));margin-bottom:6px;animation:bob 2.4s ease-in-out infinite}
+.tug{font-size:28px;font-weight:900;letter-spacing:.04em;line-height:1.1;background:linear-gradient(100deg,#e9fffa,#3ef0c3 50%,#8f7bff);-webkit-background-clip:text;background-clip:text;color:transparent}
+.tugl{font-size:10.5px;letter-spacing:.2em;text-transform:uppercase;color:var(--muted);font-weight:800}
+.tufor{font-size:11.5px;color:#c9cff3;margin-top:6px;line-height:1.35}
+.tup{font-size:18px;font-weight:800;color:#eef1ff;margin:auto 0 10px;padding-top:10px;font-variant-numeric:tabular-nums;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.tubuy{width:100%}
+.tubest{position:absolute;top:-10px;left:50%;transform:translateX(-50%);max-width:calc(100% - 16px);overflow:hidden;text-overflow:ellipsis;font-size:9.5px;font-weight:900;letter-spacing:.16em;white-space:nowrap;color:#07101f;background:linear-gradient(90deg,#3ef0c3,#8ff7dc);padding:3px 10px;border-radius:99px;box-shadow:0 0 14px rgba(62,240,195,.45)}
+.tunote{display:flex;gap:10px;align-items:center;margin-top:4px;padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.07);font-size:12px;line-height:1.45;color:var(--muted)}
+.tunote img{width:20px;height:20px;image-rendering:pixelated;flex:none}
+#topup .shopmsg{margin:0 0 10px}
+.fresh .tugrid>.tucard{animation:cardIn .4s cubic-bezier(.2,.8,.2,1) backwards;animation-delay:calc(.06s + var(--i,0)*.07s)}
+@media (max-width:620px){.tugrid{gap:8px}.tucard{padding:18px 8px 10px}.tug{font-size:22px}.tup{font-size:15px}.tubest{letter-spacing:.06em}}
+@media (max-height:520px){.tugrid{margin:18px 0 10px}.tucard{padding:16px 10px 10px}.tucard img{width:32px;height:32px;margin-bottom:2px}.tug{font-size:22px}.tufor{margin-top:2px}.tup{font-size:15px;padding-top:6px;margin-bottom:8px}.tubuy{padding:8px 10px}.tustat{margin-top:10px;padding:7px 12px}.tunote{padding:8px 10px}}
+:lang(zh) :is(.gemchip span,.tugl,.tubest,.tubtn){font-size:12px;letter-spacing:.06em}
+:lang(zh) :is(.tufor,.tunote,.shopmsg,.tustat){font-size:13px}
 </style>
 </head>
 <body>
@@ -650,13 +695,24 @@ body.touch #savedTag.show{transform:none}
 
 <div id="lab" class="modal hidden">
   <div class="sheet">
-    <header><div><h2 data-i18n="l_title"></h2><p data-i18n="l_sub"></p></div><div class="labr"><div class="chip shardchip"><img class="pix" id="shIc" alt=""><b id="shN">0</b><span data-i18n="l_shards"></span></div><button class="x" id="labClose" data-i18n="x_close"></button></div></header>
+    <header><div><h2 data-i18n="l_title"></h2><p data-i18n="l_sub"></p></div><div class="labr"><div class="chip shardchip"><img class="pix" id="shIc" alt=""><b id="shN">0</b><span data-i18n="l_shards"></span></div><div class="chip gemchip hidden" id="gemChip"><img class="pix" id="gemIc" alt=""><b id="gemN">0</b><span data-i18n="gs_gems"></span></div><button class="tubtn hidden" id="tuBtn" data-tu="open" data-i18n="tu_btn"></button><button class="x" id="labClose" data-i18n="x_close"></button></div></header>
     <h3 data-i18n="l_char"></h3><div class="grid" id="gridChar"></div>
     <h3><span data-i18n="l_skin"></span> <span class="h3n" data-i18n="l_skin_s"></span></h3><div class="grid" id="gridSkin"></div>
+    <h3 class="gemh"><span data-i18n="gs_title"></span> <span class="h3n" data-i18n="gs_sub"></span></h3><div class="shint gemnote" id="gemNote"></div><div class="shopmsg hidden" id="labMsg"></div><div class="grid" id="gridGem"></div>
     <h3 data-i18n="l_diff"></h3><div class="grid" id="gridDiff"></div>
     <h3 data-i18n="l_perm"></h3><div class="grid" id="gridPerm"></div>
     <h3><span data-i18n="l_unl"></span> <span class="h3n" data-i18n="l_unl_s"></span></h3><div class="grid" id="gridUnl"></div>
     <h3><span data-i18n="l_ach"></span> · <span id="achN"></span></h3><div class="achgrid" id="gridAch"></div>
+  </div>
+</div>
+
+<div id="topup" class="modal hidden">
+  <div class="sheet tusheet">
+    <header><div><h2 data-i18n="tu_title"></h2><p data-i18n="tu_sub"></p></div><div class="labr"><div class="chip gemchip"><img class="pix" id="tuIc" alt=""><b id="tuN">0</b><span data-i18n="gs_gems"></span></div><button class="x" id="tuClose" data-i18n="x_close"></button></div></header>
+    <div class="tustat hidden" id="tuStat"></div>
+    <div class="tugrid" id="tuGrid"></div>
+    <div class="shopmsg hidden" id="tuMsg"></div>
+    <p class="tunote"><img class="pix" id="tuLock" alt=""><span data-i18n="tu_priv"></span></p>
   </div>
 </div>
 
@@ -1106,7 +1162,8 @@ const L={en:{
  cu_title:'Curses',cu_opt:'Optional',cu_sum:'+{n}% Rift Shards',cu_help:'Optional. Each curse makes a new Challenge game harder and pays more Rift Shards (up to +100%).',cu_hud:'CURSES ×{n}',cu_line:'Curses: {c} · +{n}% Rift Shards',cu_shb:'curses +{n}%',rc_weekly:'This week\'s Weekly · nights',
  d_cu_glass:'The Core has 40% less max HP.',d_cu_swarm:'25% more monsters every night.',d_cu_dark:'Your light reaches 35% less far.',d_cu_hide:'Monsters have 25% more HP.',d_cu_norep:'The Shop does not sell Repair Core.',d_cu_frenzy:'Monsters move 15% faster.',
  d_a_cursed3:'Win a Challenge game with 3 or more curses.',d_a_weekly:'Survive 10 nights in a Weekly Challenge.',
- act_down:'Drop through platform',bs_brick:'Brick',bs_wood:'Wood',bs_glass:'Glass',bs_plat:'Platform',bs_door:'Door',bsd_brick:'a solid wall. Monsters must break it.',bsd_wood:'a solid wall in warm wood.',bsd_glass:'a solid wall you can see through.',bsd_plat:'stand on it, jump up through it, hold {K_down} to drop. Monsters pass through.',bsd_door:'you walk through it, monsters must break it.',t_bs:'{n}: {d} ({K_swap} to change)',t_bshint:'Press {K_swap} to switch the block: Brick, Wood, Glass, Platform or Door.'
+ act_down:'Drop through platform',bs_brick:'Brick',bs_wood:'Wood',bs_glass:'Glass',bs_plat:'Platform',bs_door:'Door',bsd_brick:'a solid wall. Monsters must break it.',bsd_wood:'a solid wall in warm wood.',bsd_glass:'a solid wall you can see through.',bsd_plat:'stand on it, jump up through it, hold {K_down} to drop. Monsters pass through.',bsd_door:'you walk through it, monsters must break it.',t_bs:'{n}: {d} ({K_swap} to change)',t_bshint:'Press {K_swap} to switch the block: Brick, Wood, Glass, Platform or Door.',
+ gs_title:'Steam Suits',gs_sub:'· unlocked with gems · a small bonus while you wear one',gs_note:'Each suit gives its bonus only while you wear it, and never in the Daily or Weekly Challenge.',gs_off:'Steam Suits are sold only in the Steam version of the game.',gs_gems:'Gems',gs_steam:'STEAM VERSION',gs_wear:'WEAR',gs_ask:'Unlock {n} for {g} gems?',gs_ask_s:'You have {b} gems. While you wear it: {f}.',gs_wait:'Unlocking…',gs_got:'{n} unlocked. You are wearing it now!',gs_fx_dmg:'+{n}% weapon damage',gs_fx_mine:'+{n}% digging speed',gs_fx_hp:'+{n}% max health',gs_fx_spd:'+{n}% move speed',gs_fx_tdmg:'+{n}% turret damage',gs_fx_core:'+{n}% Core max health',tu_btn:'TOP UP',tu_title:'TOP UP GEMS',tu_sub:'Gems unlock Steam Suits. Rift Shards are never sold.',tu_load:'Connecting to Steam…',tu_wait:'Finish the purchase in the Steam overlay.',tu_cant:'This Steam account can\'t make purchases right now.',tu_buy:'BUY',tu_best:'BEST VALUE',tu_for:'{n} of {t} suits',tu_all:'All {t} suits',tu_priv:'Purchases go through Steam. Our shop server keeps only your SteamID, your gems and your suits.',tu_ok:'Thank you! You now have {n} gems.',se_off:'The shop is not available in this version.',se_nosteam:'Steam is not running. Start Steam and try again.',se_offline:'Can\'t reach the shop. Check your internet connection and try again.',se_auth:'Steam could not confirm your account. Restart Steam and try again.',se_canceled:'Purchase canceled. You were not charged.',se_timeout:'This is taking too long. If you paid, your gems arrive on their own within a few minutes.',se_gems:'Not enough gems. Top up first.',se_locked:'Your Steam account can\'t make purchases right now.',se_steam:'Steam reported a problem. Please try again later.',se_bad:'Something went wrong. Please try again.',se_busy:'A purchase is already running. Finish it in the Steam overlay first.'
 },id:{
  m_tag:'GALI · BANGUN · BERTAHAN',m_tagline:'Gali di siang hari. Bertahan di malam hari. Lewati 10 malam untuk menang.',m_how:'Cara bermain',m_tut:'Tutorial',m_start:'Mulai Main',m_new:'Main Baru',m_cont:'Lanjutkan · Hari {n}',
  m_how1:'<h4>SIANG HARI</h4>Gali <b style="color:var(--copper)">Tembaga</b>, <b style="color:var(--iron)">Besi</b> dan <b style="color:var(--crystal)">Kristal</b>. Makin dalam, makin banyak. Pakai jetpack untuk terbang naik lagi.',
@@ -1232,7 +1289,8 @@ const L={en:{
  d_cu_glass:'HP maksimal Core 40% lebih sedikit.',d_cu_swarm:'Monster 25% lebih banyak setiap malam.',d_cu_dark:'Jangkauan cahayamu 35% lebih pendek.',d_cu_hide:'HP monster 25% lebih banyak.',d_cu_norep:'Toko tidak menjual Perbaiki Core.',d_cu_frenzy:'Monster bergerak 15% lebih cepat.',
  d_a_cursed3:'Menangkan permainan Tantangan dengan 3 kutukan atau lebih.',d_a_weekly:'Bertahan 10 malam di Tantangan Mingguan.',n_a_cursed3:'Pematah Kutukan',n_a_weekly:'Pejuang Mingguan',
  n_cu_glass:'Core Kaca',n_cu_swarm:'Gerombolan',n_cu_dark:'Kegelapan',n_cu_hide:'Kulit Tebal',n_cu_norep:'Tanpa Perbaikan',n_cu_frenzy:'Mengamuk',
- act_down:'Turun dari pijakan',bs_brick:'Bata',bs_wood:'Kayu',bs_glass:'Kaca',bs_plat:'Pijakan',bs_door:'Pintu',bsd_brick:'dinding kokoh. Monster harus menghancurkannya.',bsd_wood:'dinding kokoh dari kayu.',bsd_glass:'dinding kokoh yang tembus pandang.',bsd_plat:'berdiri di atasnya, lompat menembusnya, tahan {K_down} untuk turun. Monster bisa lewat.',bsd_door:'kamu bisa lewat, monster harus menghancurkannya.',t_bs:'{n}: {d} ({K_swap} untuk ganti)',t_bshint:'Tekan {K_swap} untuk ganti balok: Bata, Kayu, Kaca, Pijakan, atau Pintu.'
+ act_down:'Turun dari pijakan',bs_brick:'Bata',bs_wood:'Kayu',bs_glass:'Kaca',bs_plat:'Pijakan',bs_door:'Pintu',bsd_brick:'dinding kokoh. Monster harus menghancurkannya.',bsd_wood:'dinding kokoh dari kayu.',bsd_glass:'dinding kokoh yang tembus pandang.',bsd_plat:'berdiri di atasnya, lompat menembusnya, tahan {K_down} untuk turun. Monster bisa lewat.',bsd_door:'kamu bisa lewat, monster harus menghancurkannya.',t_bs:'{n}: {d} ({K_swap} untuk ganti)',t_bshint:'Tekan {K_swap} untuk ganti balok: Bata, Kayu, Kaca, Pijakan, atau Pintu.',
+ gs_title:'Kostum Steam',gs_sub:'· dibuka dengan gem · bonus kecil selama dipakai',gs_note:'Bonus kostum hanya berlaku selama kostum itu dipakai, dan tidak berlaku di Tantangan Harian atau Mingguan.',gs_off:'Kostum Steam hanya dijual di versi Steam.',gs_gems:'Gem',gs_steam:'VERSI STEAM',gs_wear:'PAKAI',gs_ask:'Buka {n} dengan {g} gem?',gs_ask_s:'Gem kamu: {b}. Selama dipakai: {f}.',gs_wait:'Membuka…',gs_got:'{n} terbuka dan langsung kamu pakai!',gs_fx_dmg:'+{n}% damage senjata',gs_fx_mine:'+{n}% kecepatan gali',gs_fx_hp:'+{n}% HP maksimal',gs_fx_spd:'+{n}% kecepatan gerak',gs_fx_tdmg:'+{n}% damage turret',gs_fx_core:'+{n}% HP maksimal Core',tu_btn:'ISI GEM',tu_title:'ISI GEM',tu_sub:'Gem dipakai untuk membuka Kostum Steam. Rift Shard tidak pernah dijual.',tu_load:'Menghubungkan ke Steam…',tu_wait:'Selesaikan pembelian di overlay Steam.',tu_cant:'Akun Steam ini belum bisa melakukan pembelian.',tu_buy:'BELI',tu_best:'PALING HEMAT',tu_for:'{n} dari {t} kostum',tu_all:'Semua {t} kostum',tu_priv:'Pembelian dilakukan lewat Steam. Server toko kami hanya menyimpan SteamID, gem, dan kostummu.',tu_ok:'Terima kasih! Gem kamu sekarang {n}.',se_off:'Toko tidak tersedia di versi ini.',se_nosteam:'Steam belum berjalan. Buka Steam lalu coba lagi.',se_offline:'Tidak bisa terhubung ke toko. Periksa koneksi internet lalu coba lagi.',se_auth:'Steam tidak bisa memastikan akunmu. Mulai ulang Steam lalu coba lagi.',se_canceled:'Pembelian dibatalkan. Kamu tidak ditagih.',se_timeout:'Prosesnya terlalu lama. Kalau kamu sudah bayar, gem akan masuk sendiri dalam beberapa menit.',se_gems:'Gem tidak cukup. Isi gem dulu.',se_locked:'Akun Steam kamu belum bisa melakukan pembelian.',se_steam:'Steam melaporkan masalah. Coba lagi nanti.',se_bad:'Ada yang salah. Coba lagi.',se_busy:'Masih ada pembelian yang berjalan. Selesaikan dulu di overlay Steam.'
 },es:{
  m_tag:'CAVA · CONSTRUYE · DEFIENDE',m_tagline:'Cava de día. Defiende de noche. Sobrevive 10 noches para ganar.',m_how:'Cómo jugar',m_tut:'Tutorial',m_start:'Jugar',m_new:'Nueva partida',m_cont:'Continuar · Día {n}',
  m_how1:'<h4>DE DÍA</h4>Cava para conseguir <b style="color:var(--copper)">Cobre</b>, <b style="color:var(--iron)">Hierro</b> y <b style="color:var(--crystal)">Cristal</b>. Cuanto más profundo, más encuentras. Usa tu jetpack para volver a subir.',
@@ -1370,7 +1428,8 @@ const L={en:{
  d_cu_glass:'El Núcleo tiene un 40% menos de vida máxima.',d_cu_swarm:'Un 25% más de monstruos cada noche.',d_cu_dark:'Tu luz llega un 35% menos lejos.',d_cu_hide:'Los monstruos tienen un 25% más de vida.',d_cu_norep:'La Tienda no vende Reparar Núcleo.',d_cu_frenzy:'Los monstruos se mueven un 15% más rápido.',
  d_a_cursed3:'Gana una partida de Desafío con 3 maldiciones o más.',d_a_weekly:'Sobrevive 10 noches en un Desafío Semanal.',n_a_cursed3:'Rompemaldiciones',n_a_weekly:'Guerrero Semanal',
  n_cu_glass:'Núcleo de Cristal',n_cu_swarm:'Enjambre',n_cu_dark:'Oscuridad',n_cu_hide:'Piel Dura',n_cu_norep:'Sin Reparaciones',n_cu_frenzy:'Frenesí',
- act_down:'Bajar de una plataforma',bs_brick:'Ladrillo',bs_wood:'Madera',bs_glass:'Vidrio',bs_plat:'Plataforma',bs_door:'Puerta',bsd_brick:'un muro sólido. Los monstruos tienen que romperlo.',bsd_wood:'un muro sólido de madera.',bsd_glass:'un muro sólido que deja ver a través.',bsd_plat:'súbete, sáltala desde abajo y mantén {K_down} para bajar. Los monstruos la atraviesan.',bsd_door:'tú la atraviesas, los monstruos tienen que romperla.',t_bs:'{n}: {d} ({K_swap} para cambiar)',t_bshint:'Pulsa {K_swap} para cambiar el bloque: ladrillo, madera, vidrio, plataforma o puerta.'
+ act_down:'Bajar de una plataforma',bs_brick:'Ladrillo',bs_wood:'Madera',bs_glass:'Vidrio',bs_plat:'Plataforma',bs_door:'Puerta',bsd_brick:'un muro sólido. Los monstruos tienen que romperlo.',bsd_wood:'un muro sólido de madera.',bsd_glass:'un muro sólido que deja ver a través.',bsd_plat:'súbete, sáltala desde abajo y mantén {K_down} para bajar. Los monstruos la atraviesan.',bsd_door:'tú la atraviesas, los monstruos tienen que romperla.',t_bs:'{n}: {d} ({K_swap} para cambiar)',t_bshint:'Pulsa {K_swap} para cambiar el bloque: ladrillo, madera, vidrio, plataforma o puerta.',
+ gs_title:'Trajes de Steam',gs_sub:'· se desbloquean con gemas · una pequeña ventaja mientras llevas uno',gs_note:'Cada traje da su ventaja solo mientras lo llevas puesto, y nunca en el Desafío Diario ni en el Semanal.',gs_off:'Los Trajes de Steam solo se venden en la versión de Steam.',gs_gems:'Gemas',gs_steam:'VERSIÓN DE STEAM',gs_wear:'PONER',gs_ask:'¿Desbloquear {n} por {g} gemas?',gs_ask_s:'Tienes {b} gemas. Mientras lo llevas: {f}.',gs_wait:'Desbloqueando…',gs_got:'{n} desbloqueado. ¡Ya lo llevas puesto!',gs_fx_dmg:'+{n}% de daño de armas',gs_fx_mine:'+{n}% de velocidad al cavar',gs_fx_hp:'+{n}% de vida máxima',gs_fx_spd:'+{n}% de velocidad de movimiento',gs_fx_tdmg:'+{n}% de daño de torretas',gs_fx_core:'+{n}% de vida máxima del Núcleo',tu_btn:'RECARGAR',tu_title:'RECARGAR GEMAS',tu_sub:'Las gemas desbloquean Trajes de Steam. Los Fragmentos de Grieta nunca se venden.',tu_load:'Conectando con Steam…',tu_wait:'Termina la compra en la ventana de Steam.',tu_cant:'Esta cuenta de Steam no puede hacer compras ahora mismo.',tu_buy:'COMPRAR',tu_best:'MEJOR PRECIO',tu_for:'{n} de {t} trajes',tu_all:'Los {t} trajes',tu_priv:'Las compras se hacen a través de Steam. Nuestro servidor de la tienda solo guarda tu SteamID, tus gemas y tus trajes.',tu_ok:'¡Gracias! Ahora tienes {n} gemas.',se_off:'La tienda no está disponible en esta versión.',se_nosteam:'Steam no se está ejecutando. Abre Steam y vuelve a intentarlo.',se_offline:'No se puede conectar con la tienda. Revisa tu conexión a internet y vuelve a intentarlo.',se_auth:'Steam no pudo confirmar tu cuenta. Reinicia Steam y vuelve a intentarlo.',se_canceled:'Compra cancelada. No se te ha cobrado nada.',se_timeout:'Está tardando demasiado. Si ya pagaste, tus gemas llegarán solas en unos minutos.',se_gems:'No tienes suficientes gemas. Recarga primero.',se_locked:'Tu cuenta de Steam no puede hacer compras ahora mismo.',se_steam:'Steam informó de un problema. Inténtalo de nuevo más tarde.',se_bad:'Algo salió mal. Inténtalo de nuevo.',se_busy:'Ya hay una compra en curso. Termínala primero en la ventana de Steam.',n_s_aurora:'Traje Aurora',n_s_quartz:'Traje Cuarzo',n_s_bastion:'Traje Bastión',n_s_comet:'Traje Cometa',n_s_circuit:'Traje Circuito',n_s_aegis:'Traje Égida'
 },zh:{
  m_tag:'挖掘 · 建造 · 防守',m_tagline:'白天挖矿，夜晚防守。撑过 10 个夜晚即可获胜。',m_how:'玩法说明',m_tut:'新手教程',m_start:'开始游戏',m_new:'新游戏',m_cont:'继续 · 第 {n} 天',
  m_how1:'<h4>白天</h4>挖掘<b style="color:var(--copper)">铜</b>、<b style="color:var(--iron)">铁</b>和<b style="color:var(--crystal)">水晶</b>。挖得越深，收获越多。用喷气背包飞回地面。',m_how2:'<h4>商店</h4>建造炮塔，购买武器和升级。每天早上可以从 3 个增益中选 1 个。',
@@ -1459,7 +1518,8 @@ const L={en:{
  d_cu_glass:'核心的最大生命减少 40%。',d_cu_swarm:'每晚的怪物多 25%。',d_cu_dark:'你的光照范围缩小 35%。',d_cu_hide:'怪物的生命增加 25%。',d_cu_norep:'商店不卖修复核心。',d_cu_frenzy:'怪物的移动速度加快 15%。',
  d_a_cursed3:'带着 3 个或更多诅咒赢得一局挑战游戏。',d_a_weekly:'在每周挑战中撑过 10 个夜晚。',n_a_cursed3:'诅咒克星',n_a_weekly:'每周勇士',
  n_cu_glass:'玻璃核心',n_cu_swarm:'虫群',n_cu_dark:'黑暗',n_cu_hide:'厚皮',n_cu_norep:'禁止修复',n_cu_frenzy:'狂暴',
- act_down:'穿过平台下落',bs_brick:'砖块',bs_wood:'木块',bs_glass:'玻璃',bs_plat:'平台',bs_door:'门',bsd_brick:'坚固的墙。怪物必须打破它。',bsd_wood:'温暖木色的坚固墙壁。',bsd_glass:'可以看穿的坚固墙壁。',bsd_plat:'可以站在上面、从下方跳穿，按住 {K_down} 下落。怪物可以穿过。',bsd_door:'你可以穿过，怪物必须打破它。',t_bs:'{n}：{d}（{K_swap} 切换）',t_bshint:'按 {K_swap} 切换方块：砖块、木块、玻璃、平台或门。'
+ act_down:'穿过平台下落',bs_brick:'砖块',bs_wood:'木块',bs_glass:'玻璃',bs_plat:'平台',bs_door:'门',bsd_brick:'坚固的墙。怪物必须打破它。',bsd_wood:'温暖木色的坚固墙壁。',bsd_glass:'可以看穿的坚固墙壁。',bsd_plat:'可以站在上面、从下方跳穿，按住 {K_down} 下落。怪物可以穿过。',bsd_door:'你可以穿过，怪物必须打破它。',t_bs:'{n}：{d}（{K_swap} 切换）',t_bshint:'按 {K_swap} 切换方块：砖块、木块、玻璃、平台或门。',
+ gs_title:'Steam 套装',gs_sub:'· 用宝石解锁 · 穿上时获得小幅加成',gs_note:'套装加成只在穿着时生效，每日挑战和每周挑战中不生效。',gs_off:'Steam 套装只在 Steam 版中出售。',gs_gems:'宝石',gs_steam:'STEAM 版',gs_wear:'穿上',gs_ask:'花费 {g} 宝石解锁{n}？',gs_ask_s:'你有 {b} 宝石。穿着时：{f}。',gs_wait:'正在解锁…',gs_got:'已解锁{n}，现在已经穿上！',gs_fx_dmg:'武器伤害 +{n}%',gs_fx_mine:'挖掘速度 +{n}%',gs_fx_hp:'最大生命 +{n}%',gs_fx_spd:'移动速度 +{n}%',gs_fx_tdmg:'炮塔伤害 +{n}%',gs_fx_core:'核心最大生命 +{n}%',tu_btn:'充值',tu_title:'宝石充值',tu_sub:'宝石用来解锁 Steam 套装。裂隙碎片永不出售。',tu_load:'正在连接 Steam…',tu_wait:'请在 Steam 界面中完成购买。',tu_cant:'此 Steam 账户目前无法购买。',tu_buy:'购买',tu_best:'最划算',tu_for:'可解锁 {t} 套中的 {n} 套',tu_all:'可解锁全部 {t} 套',tu_priv:'购买通过 Steam 完成。我们的商店服务器只保存你的 SteamID、宝石和套装。',tu_ok:'感谢购买！你现在有 {n} 宝石。',se_off:'此版本不提供商店。',se_nosteam:'Steam 未运行。请启动 Steam 后重试。',se_offline:'无法连接商店。请检查网络连接后重试。',se_auth:'Steam 无法确认你的账户。请重启 Steam 后重试。',se_canceled:'购买已取消，没有扣款。',se_timeout:'等待时间过长。如果你已付款，宝石会在几分钟内自动到账。',se_gems:'宝石不足，请先充值。',se_locked:'你的 Steam 账户目前无法购买。',se_steam:'Steam 报告了一个问题。请稍后再试。',se_bad:'出了点问题，请重试。',se_busy:'已有一笔购买正在进行。请先在 Steam 界面中完成。',n_s_aurora:'极光套装',n_s_quartz:'石英套装',n_s_bastion:'堡垒套装',n_s_comet:'彗星套装',n_s_circuit:'电路套装',n_s_aegis:'神盾套装'
 }};
 // Languages: [code, own name, short label, html lang]. To add one: add a row here and a table with the same keys in L.
 const LANGS=[['en','English','EN','en'],['id','Bahasa Indonesia','ID','id'],['es','Español','ES','es'],['zh','简体中文','中文','zh-CN']];
@@ -1980,8 +2040,36 @@ const SKINS=[
  {id:'glacier',n:'Glacier Suit',cost:15,pal:{'#8f7bff':'#6fb7ff','#6d59e0':'#2f6fc4','#b8aaff':'#cfe8ff','#3ef0c3':'#eaffff','#d8fff4':'#ffffff'}},
  {id:'moss',n:'Moss Suit',cost:15,pal:{'#8f7bff':'#5fbf5a','#6d59e0':'#2f7a3a','#b8aaff':'#c8f5b0','#3ef0c3':'#ffd36a','#d8fff4':'#fff3c8'}},
  {id:'rose',n:'Rose Suit',cost:20,pal:{'#8f7bff':'#ff6fa8','#6d59e0':'#c23a78','#b8aaff':'#ffc2dc','#3ef0c3':'#7cf5ff','#d8fff4':'#eaffff'}},
- {id:'shadow',n:'Shadow Suit',cost:30,pal:{'#8f7bff':'#3a4068','#6d59e0':'#22264a','#b8aaff':'#6a71a8','#3ef0c3':'#ff5d73','#d8fff4':'#ffd6dc'}}];
-function setLook(ch){const sk=SKINS.find(s=>s.id===META.sel.skin&&s.pal&&META.skins.includes(s.id));Object.assign(CHAR,sk?SKINSETS[sk.id]:(CHARSETS[ch]||CHARSETS.miner))}
+ {id:'shadow',n:'Shadow Suit',cost:30,pal:{'#8f7bff':'#3a4068','#6d59e0':'#22264a','#b8aaff':'#6a71a8','#3ef0c3':'#ff5d73','#d8fff4':'#ffd6dc'}},
+ // Steam Suits (v1.6, docs/SHOP.md): bought with gems in the Steam app (no shard cost), each gives a small bonus while worn.
+ {id:'aurora',n:'Aurora Suit',gem:500,fx:{dmg:.05},pal:{'#8f7bff':'#d64cff','#6d59e0':'#8a22b8','#b8aaff':'#f4b6ff','#3ef0c3':'#5dffa0','#d8fff4':'#effff5'}},
+ {id:'quartz',n:'Quartz Suit',gem:500,fx:{mine:.05},pal:{'#8f7bff':'#f1d3e4','#6d59e0':'#c094b0','#b8aaff':'#ffffff','#3ef0c3':'#ff7fc0','#d8fff4':'#fff0f8'}},
+ {id:'bastion',n:'Bastion Suit',gem:500,fx:{hp:.05},pal:{'#8f7bff':'#8b97aa','#6d59e0':'#566176','#b8aaff':'#d6dee9','#3ef0c3':'#ffb547','#d8fff4':'#fff3d8'}},
+ {id:'comet',n:'Comet Suit',gem:500,fx:{spd:.05},pal:{'#8f7bff':'#2c5cf0','#6d59e0':'#1b36a6','#b8aaff':'#93b4ff','#3ef0c3':'#ffe14d','#d8fff4':'#fffbe0'}},
+ {id:'circuit',n:'Circuit Suit',gem:500,fx:{tdmg:.05},pal:{'#8f7bff':'#2c3d38','#6d59e0':'#18241f','#b8aaff':'#52726a','#3ef0c3':'#3dff72','#d8fff4':'#d8ffe2'}},
+ {id:'aegis',n:'Aegis Suit',gem:500,fx:{core:.05},pal:{'#8f7bff':'#f0c64a','#6d59e0':'#b58620','#b8aaff':'#fff0b0','#3ef0c3':'#3ef0c3','#d8fff4':'#e8fff9'}}];
+// Gems shop state (v1.6). Fed only by window.steamBridge.shop (info() at boot, then the wallet in open/buy/unlock results):
+// a paid skin is owned only when the Steam app says so, never because of META or localStorage.
+const SHOP={on:false,ready:false,owned:[],gems:0,store:null,currency:'',canBuy:false,busy:false};
+function paidOwned(id){return SHOP.on&&SHOP.owned.indexOf(id)>=0}
+// The costume actually worn: META.sel.skin if it is a shard costume the player bought or a paid skin the shop says is owned.
+// A paid id stays in META.sel.skin while the shop is unavailable; the player then simply looks Classic and gets no bonus.
+function wornSkin(){const id=META.sel.skin,s=SKINS.find(x=>x.id===id);if(!s||!s.pal)return null;return(s.gem?paidOwned(id):META.skins.includes(id))?s:null}
+function skinV(k){if(!S||S.daily||S.weekly)return 0;const s=wornSkin();return s&&s.gem&&s.fx&&s.fx[k]||0}
+// The paid skin bonus: 1 + fx[k] for the worn, owned paid skin, else 1; always 1 in the Daily and Weekly Challenges.
+function skinFx(k){return 1+skinV(k)}
+// Max health and Core max health from a paid skin (Bastion, Aegis). S.skb records the amount applied right now and is saved
+// with the game, so skinFix() only ever adds or removes the difference to the wanted bonus (Math.round(base*fx)). Loading
+// a save, switching skins between sessions, losing a skin (refund) or replaying a night therefore never stacks it. The base
+// is the max health without the bonus (and without a meal's extra health), so Shop upgrades keep the bonus in step.
+// Adding raises current health by the same amount; removing lowers it by the same amount but never below 1 (no kill, no heal).
+function skbOf(o){o=o&&typeof o==='object'?o:{};const n=v=>isFinite(+v)&&+v>0?Math.round(+v):0;return{hp:n(o.hp),core:n(o.core)}}
+function adjMax(o,d){o.maxHp+=d;if(o.hp>0)o.hp=d>0?o.hp+d:Math.max(Math.min(o.hp,1),o.hp+d);o.hp=Math.min(o.hp,o.maxHp)}
+function skinFix(){if(!S||!P||!core)return;let b=S.skb;if(!b||typeof b!=='object'||!(b.hp>=0)||!(b.core>=0))b=S.skb=skbOf(b);const meal=S.meal&&S.meal.hp?S.meal.hp|0:0;
+ b.hp=Math.min(b.hp,Math.max(0,Math.floor(P.maxHp/2)));b.core=Math.min(b.core,Math.max(0,Math.floor(core.maxHp/2)));
+ const bp=P.maxHp-b.hp-meal,bc=core.maxHp-b.core,wp=bp>0?Math.round(bp*skinV('hp')):0,wc=bc>0?Math.round(bc*skinV('core')):0;
+ if(wp!==b.hp){adjMax(P,wp-b.hp);b.hp=wp}if(wc!==b.core){adjMax(core,wc-b.core);b.core=wc}}
+function setLook(ch){const sk=wornSkin();Object.assign(CHAR,sk?SKINSETS[sk.id]:(CHARSETS[ch]||CHARSETS.miner))}
 function recolor(c,map){const o=cv(c.width,c.height),g=o.getContext('2d');g.drawImage(c,0,0);const id=g.getImageData(0,0,o.width,o.height),d=id.data,M={};for(const k in map)M[h2r(k).join(',')]=h2r(map[k]);
  for(let i=0;i<d.length;i+=4){const m=M[d[i]+','+d[i+1]+','+d[i+2]];if(m){d[i]=m[0];d[i+1]=m[1];d[i+2]=m[2]}}g.putImageData(id,0,0);return o}
 function buildCharsets(){const base={idle:CHAR.idle.slice(),walk:CHAR.walk.slice(),jump:CHAR.jump};
@@ -1990,7 +2078,13 @@ function buildCharsets(){const base={idle:CHAR.idle.slice(),walk:CHAR.walk.slice
   const ic=cv(22,22),g=ic.getContext('2d');g.imageSmoothingEnabled=false;g.drawImage(CHARSETS[k].idle[0],4,0);ICON['ch_'+k]=ic.toDataURL()}
  for(const s of SKINS){if(!s.pal)continue;SKINSETS[s.id]={idle:base.idle.map(c=>recolor(c,s.pal)),walk:base.walk.map(c=>recolor(c,s.pal)),jump:recolor(base.jump,s.pal)};
   const ic=cv(22,22),g=ic.getContext('2d');g.imageSmoothingEnabled=false;g.drawImage(SKINSETS[s.id].idle[0],4,0);ICON['sk_'+s.id]=ic.toDataURL()}}
-function buildArt(){buildTiles();buildActors();buildDecoArt();buildIcons();buildRiftArt();buildBlockArt();buildCharsets()}
+// Gem icons (v1.6): one gem for the balance and prices, piles of 1-3 gems for the Top up packs. Teal crown, violet pavilion.
+function buildGemArt(){const GM=['..ABBBCC..','.ABBBBCCG.','DDDDEEFFGG','.DDDEEFFG.','..DDEEFG..','...DEEF...','....EF....'],GC={A:'#ffffff',B:'#bffbea',C:'#d9ceff',D:'#3ef0c3',E:'#22c49c',F:'#8f7bff',G:'#6d59e0'};
+ const gem=(g,ox,oy)=>GM.forEach((r,y)=>[...r].forEach((c,x)=>{if(GC[c])pxr(g,GC[c],ox+x,oy+y)})),spark=(g,x,y)=>{pxr(g,'#ffffff',x,y-1,1,3);pxr(g,'#ffffff',x-1,y,3,1)};
+ const mk=fn=>{const c=cv(16,16),g=c.getContext('2d');g.imageSmoothingEnabled=false;fn(g);return outl(c,'#0a0c20').toDataURL()};
+ ICON.gemp=mk(g=>gem(g,3,4));ICON.gem1=mk(g=>{gem(g,3,5);spark(g,13,3)});ICON.gem2=mk(g=>{gem(g,6,2);gem(g,0,8)});ICON.gem3=mk(g=>{gem(g,3,1);gem(g,0,9);gem(g,6,9);spark(g,14,2)});
+ ICON.lock=mk(g=>{pxr(g,'#b8aaff',5,2,6,1);pxr(g,'#b8aaff',4,3,1,4);pxr(g,'#b8aaff',11,3,1,4);pxr(g,'#8f7bff',3,7,10,7);pxr(g,'#6d59e0',3,12,10,2);pxr(g,'#c9b8ff',3,7,10,1);pxr(g,'#3ef0c3',7,9,2,3)})}
+function buildArt(){buildTiles();buildActors();buildDecoArt();buildIcons();buildRiftArt();buildBlockArt();buildCharsets();buildGemArt()}
 buildArt();
 
 /* ================= STATE ================= */
@@ -2019,12 +2113,12 @@ function newRun(seed,sz,ld){NST={};setWorld(!ld&&(META.sel.mode==='daily'||META.
  if(S.tut>=0)P.tool=1;
  enemies=[];turrets=[];bullets=[];shells=[];eshots=[];arcs=[];parts=[];texts=[];rings=[];flashes=[];drops=[];bombs=[];stains=[];corpses=[];HSTOP=0;
  for(const k in NPCS)delete NPCS[k];PET=null;BFLY=[];FFLY=[];TQ.length=0;
- applyRunSetup();farmFix();S.ore.r=0;S.drill=0;S.heart=0;S.hhp=0;S.ev=null;S.vein=null;S.storm=false;S.bst=0;METS=[];heartSpawn();placeFreeBolt();FF=null;ffDirty=true;
+ applyRunSetup();skinFix();farmFix();S.ore.r=0;S.drill=0;S.heart=0;S.hhp=0;S.ev=null;S.vein=null;S.storm=false;S.bst=0;METS=[];heartSpawn();placeFreeBolt();FF=null;ffDirty=true;
  cam.x=P.x-VW/2;cam.y=P.y-VH/2;mbT=0;
 }
 
 /* ================= SAVE / LOAD ================= */
-const SAVE_KEYS=['t','peace','bombs','bombN','daily','eliteWarn','tboost','iMined','blocksPlaced','cozy','ease','vil','deco','kt','quest','weather','maxD','npcUse','burK','xMined','torchN','day','kills','mined','cMined','ore','blaster','pick','vit','plate','repair','jet','walls','owned','weapons','wi','fuelMax','wallMul','perks','mods','endless','char','diff','dm','rerolls','bossK','chestsOpened','awN','awK','awB','counted','burWarn','lavaWarn','perkDue','drill','heart','hhp','hwoke','rMined','ev','vein','bst','farm','seeds','crops','meal','fmLog','curses','weekly'];
+const SAVE_KEYS=['t','peace','bombs','bombN','daily','eliteWarn','tboost','iMined','blocksPlaced','cozy','ease','vil','deco','kt','quest','weather','maxD','npcUse','burK','xMined','torchN','day','kills','mined','cMined','ore','blaster','pick','vit','plate','repair','jet','walls','owned','weapons','wi','fuelMax','wallMul','perks','mods','endless','char','diff','dm','rerolls','bossK','chestsOpened','awN','awK','awB','counted','burWarn','lavaWarn','perkDue','drill','heart','hhp','hwoke','rMined','ev','vein','bst','farm','seeds','crops','meal','fmLog','curses','weekly','skb'];
 function save(){try{const s={};for(const k of SAVE_KEYS)s[k]=S[k];s.bombs=(S.bombs||0)+bombs.length;
  if(S.placing){s.ore=Object.assign({},S.ore);for(const r in S.placing.cost)s.ore[r]=(s.ore[r]||0)+S.placing.cost[r];s.owned=Object.assign({},S.owned);s.owned[S.placing.type]=Math.max(0,(s.owned[S.placing.type]||0)-1)}
  META.last=slotOf();saveMeta();
@@ -2054,7 +2148,7 @@ function loadRaw(sl){const d=readSave(sl);if(!d)return false;
  newRun(undefined,d.sz||'o',1);WS=d.WS;tiles=b64ToU8(d.tiles);if(tiles.length!==W*H)throw new Error('save size mismatch');explored=b64ToU8(d.exp);surf=Int16Array.from(d.surf);dmg=new Float32Array(W*H);torches=new Set(d.torches);lava=d.lava?b64ToU8(d.lava):new Uint8Array(W*H);chests=d.chests||[];if(Array.isArray(d.finds))finds=d.finds;else genFinds();
  if(WSZ==='o')growWorld();for(let y=0;y<H;y++)for(let x=0;x<W;x++)vari[y*W+x]=(hash(x,y)*256)|0;initChunks();genDeco();
  Object.assign(S,JSON.parse(JSON.stringify(d.S)));S.phase='day';S.t=typeof d.S.t==='number'?clamp(d.S.t,3,dayLen()):dayLen();S.nextWave=waveFor(S.day);setLook(S.char);S.cozy=!!d.S.cozy;S.peace=!!d.S.peace;S.daily=d.S.daily||'';S.weekly=d.S.weekly||'';S.curses=curseOk(d.S.curses);S.perkDue=S.perkDue|0;S.vil=S.vil||{};S.deco=S.deco||{};S.kt=S.kt||{};S.quest=S.quest||0;S.npcUse=S.npcUse||{};S.ease=S.ease||0;S.dawnT=0;S.duskT=0;S.ore.r=S.ore.r||0;S.drill=S.drill|0;S.heart=S.heart|0;S.hhp=+S.hhp||0;S.ev=S.ev||null;S.vein=S.vein||null;S.storm=false;S.bst=BSTYLES[S.bst|0]?S.bst|0:0;heartSpawn();farmFix();
- core.hp=d.core.hp;core.maxHp=d.core.maxHp;P.hp=d.P.hp;P.maxHp=d.P.maxHp;P.fuel=S.fuelMax;
+ core.hp=d.core.hp;core.maxHp=d.core.maxHp;P.hp=d.P.hp;P.maxHp=d.P.maxHp;P.fuel=S.fuelMax;S.skb=skbOf(d.S.skb);skinFix();
  for(const k in TDEF)if(S.owned[k]===undefined)S.owned[k]=0;
  turrets=(d.turrets||[]).filter(t=>t&&TDEF[t.type]).map(t=>Object.assign(makeTurret(t.type,t.tx,t.ty,t.lvl,t.spent,t.hp,t.m),t.f?{free:true}:{}));return true}
 
@@ -2070,7 +2164,7 @@ function countUp(id,n){const el=$(id);n=+n;if(!isFinite(n)||n<=0){el.textContent
 document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('.btn,.x,.tgl,.kb,.lang button,.mapchip,.qskip'))sfx('ui')},true);
 function seedLine(){$('seedTxt').innerHTML=F('x_seed',{c:'<b>'+worldCode()+'</b>'});$('seedCopy').textContent=T('x_copy');curseLine()}
 function setMode(m){const was=mode;mode=m;HSTOP=0;
- for(const [id,mm] of [['menu','menu'],['pause','paused'],['over','over'],['shop','shop'],['perk','perk'],['win','win'],['intro','intro'],['lab','lab'],['settings','settings'],['modes','modes'],['npc','npc'],['journal','journal'],['ask','ask'],['demo','demo'],['map','map'],['rec','rec'],['cred','cred'],['mast','mast'],['farm','farm']])$(id).classList.toggle('hidden',m!==mm);
+ for(const [id,mm] of [['menu','menu'],['pause','paused'],['over','over'],['shop','shop'],['perk','perk'],['win','win'],['intro','intro'],['lab','lab'],['settings','settings'],['modes','modes'],['npc','npc'],['journal','journal'],['ask','ask'],['demo','demo'],['map','map'],['rec','rec'],['cred','cred'],['mast','mast'],['farm','farm'],['topup','topup']])$(id).classList.toggle('hidden',m!==mm);
  $('hud').classList.toggle('hidden',!(m==='play'||m==='shop'||m==='paused'||m==='perk'||m==='intro'));
  if(m!=='play'){mouse.l=false;mouse.r=false;wTouch=null}
  if(m==='paused')seedLine();
@@ -2559,10 +2653,10 @@ $('repBtn').onclick=()=>{const b=$('repBtn'),n=errLog().length;if(n)copyText(err
 $('setClose').onclick=closeSettings;$('setBtn').onclick=openSettings;$('pSetBtn').onclick=openSettings;
 /* ----- gamepad ----- */
 const PAD={on:false,prev:[],ax:0,jump:false,id:'',rt:false,lt:false,held:false,sx:false,sy:false};
-const MODAL_OF={mast:'mast',map:'map',rec:'rec',cred:'cred',ask:'ask',demo:'demo',menu:'menu',paused:'pause',over:'over',shop:'shop',perk:'perk',win:'win',intro:'intro',lab:'lab',settings:'settings',modes:'modes',npc:'npc',journal:'journal',farm:'farm'};
+const MODAL_OF={mast:'mast',map:'map',rec:'rec',cred:'cred',ask:'ask',demo:'demo',menu:'menu',paused:'pause',over:'over',shop:'shop',perk:'perk',win:'win',intro:'intro',lab:'lab',settings:'settings',modes:'modes',npc:'npc',journal:'journal',farm:'farm',topup:'topup'};
 function padItems(){const el=$(MODAL_OF[mode]);if(!el)return[];return[...el.querySelectorAll('button:not([disabled]),input[type=range],input[type=text]')].filter(x=>x.offsetParent!==null&&!x.classList.contains('hidden'))}
 // The focused button is remembered by a stable key (PAD.key) so a list that re-renders after a purchase keeps the same button focused.
-const PADK=['data-buy','data-lab','data-sv','data-fm','data-stab','data-sz','data-perk','data-m','data-kb','data-lang','data-tool','data-curse','id'];
+const PADK=['data-buy','data-lab','data-tu','data-sv','data-fm','data-stab','data-sz','data-perk','data-m','data-kb','data-lang','data-tool','data-curse','id'];
 function padKey(x){for(const a of PADK){const v=x.getAttribute(a);if(v)return[a,v]}return['#',padItems().indexOf(x)]}
 function padFind(k){const el=$(MODAL_OF[mode]);if(!k||!el)return null;if(k[0]==='#')return k[1]>=0?padItems()[k[1]]||null:null;for(const o of el.querySelectorAll('['+k[0]+']'))if(o.getAttribute(k[0])===k[1]&&o.offsetParent!==null)return o;return null}
 function padDef(it){return it.find(x=>x.classList.contains('primary'))||it.find(x=>x.classList.contains('rec'))||it.find(x=>x.classList.contains('buy'))||it.find(x=>x.classList.contains('mode'))||it[0]}
@@ -2705,8 +2799,10 @@ function shardCost(n){return `<span class="${META.shards<n?'no':''}"><i class="g
 function renderLab(){$('shN').textContent=META.shards;$('shIc').src=ICON.shard;
  $('gridChar').innerHTML=CHARS.map(c=>{const own=META.chars.includes(c.id),sel=META.sel.char===c.id,ok=META.shards>=c.cost;
   return `<div class="card ${sel?'eq':''}"><div class="ic"><img class="pix" src="${ICON['ch_'+c.id]}" alt=""></div><div class="cb"><div class="ct">${cName(c)}<em>${sel?T('l_sel'):own?T('l_own'):''}</em></div><div class="cd">${T('d_c_'+c.id)}</div><div class="cf"><div class="cost">${own?'':shardCost(c.cost)}</div><button class="buy" data-lab="c:${c.id}" ${sel||(!own&&!ok)?'disabled':''}>${sel?T('l_sel'):own?T('l_pick'):T('l_unlock')}</button></div></div></div>`}).join('');
- $('gridSkin').innerHTML=SKINS.map(s=>{const own=META.skins.includes(s.id),sel=(META.sel.skin||'classic')===s.id,ok=META.shards>=s.cost;
+ const wsk=(wornSkin()||SKINS[0]).id;
+ $('gridSkin').innerHTML=SKINS.filter(s=>!s.gem).map(s=>{const own=META.skins.includes(s.id),sel=wsk===s.id,ok=META.shards>=s.cost;
   return `<div class="card ${sel?'eq':''}"><div class="ic"><img class="pix" src="${s.pal?ICON['sk_'+s.id]:ICON['ch_'+(META.chars.includes(META.sel.char)?META.sel.char:'miner')]}" alt=""></div><div class="cb"><div class="ct">${NM('n_s_'+s.id,s.n)}<em>${sel?T('l_sel'):own?T('l_own'):''}</em></div><div class="cd">${T(s.pal?'d_skin':'d_skin0')}</div><div class="cf"><div class="cost">${own?'':shardCost(s.cost)}</div><button class="buy" data-lab="s:${s.id}" ${sel||(!own&&!ok)?'disabled':''}>${sel?T('l_sel'):own?T('l_pick'):T('l_unlock')}</button></div></div></div>`}).join('');
+ renderGems();
  $('gridDiff').innerHTML=DIFFS.map(d=>{const open=d.id<=META.maxDepth,sel=(META.sel.diff|0)===d.id;
   return `<div class="card ${sel?'eq':''} ${open?'':'lock'}"><div class="ic"><img class="pix" src="${ICON[d.id<0?'vit':d.id===0?'forge':d.id>=4?'burrower':'enemy']}" alt=""></div><div class="cb"><div class="ct">${NM('n_f_'+fKey(d),d.n)}<em>${d.id?`<img class="pix" src="${ICON.shard}" alt=""> ×${d.id>0?(1+.3*d.id).toFixed(1):'0.5'}`:''}</em></div><div class="cd">${open?T('d_f_'+fKey(d)):T('l_lockd')}</div><div class="cf"><div class="cost"></div><button class="buy" data-lab="d:${d.id}" ${sel||!open?'disabled':''}>${sel?T('l_sel'):open?T('l_pick'):T('l_locked')}</button></div></div></div>`}).join('');
  $('gridPerm').innerHTML=PERM.map(u=>{const l=META.perm[u.id]||0,mx=l>=u.max,c=mx?0:u.cost(l),ok=!mx&&META.shards>=c;
@@ -2716,14 +2812,88 @@ function renderLab(){$('shN').textContent=META.shards;$('shIc').src=ICON.shard;
  $('achN').textContent=ACH.filter(a=>META.ach[a.id]).length+' / '+ACH.length;
  $('gridAch').innerHTML=ACH.map(a=>`<div class="ach ${META.ach[a.id]?'got':''}"><b>${NM('n_a_'+a.id,a.n)}</b><span>${T('d_a_'+a.id)}</span></div>`).join('')}
 $('lab').addEventListener('click',e=>{const b=e.target.closest('[data-lab]');if(!b||b.disabled)return;const pr=b.dataset.lab.split(':'),k=pr[0],v=pr[1];
+ if(k==='g'){gemSkin(v);return}
  if(k==='c'){const c=CHARS.find(x=>x.id===v);if(!META.chars.includes(v)){if(META.shards<c.cost)return;META.shards-=c.cost;META.chars.push(v);if(META.chars.length>=CHARS.length)achv('chars')}META.sel.char=v}
- else if(k==='s'){const s=SKINS.find(x=>x.id===v);if(!s)return;if(!META.skins.includes(v)){if(META.shards<s.cost)return;META.shards-=s.cost;META.skins.push(v);achv('skin')}META.sel.skin=v;setLook(S.char)}
+ else if(k==='s'){const s=SKINS.find(x=>x.id===v);if(!s||s.gem||!(s.cost>=0))return;if(!META.skins.includes(v)){if(META.shards<s.cost)return;META.shards-=s.cost;META.skins.push(v);achv('skin')}META.sel.skin=v;setLook(S.char)}
  else if(k==='d')META.sel.diff=+v;
  else if(k==='k'){const p=PERKS.find(x=>x.id===v);if(!p||META.unl[v]||META.shards<p.lock)return;META.shards-=p.lock;META.unl[v]=1}
  else{const u=PERM.find(x=>x.id===v),l=META.perm[v]||0;if(l>=u.max)return;const c=u.cost(l);if(META.shards<c)return;META.shards-=c;META.perm[v]=l+1}
  saveMeta();sfx('buy');renderLab();refreshMenu();{const nb=document.querySelector('#lab [data-lab="'+b.dataset.lab+'"]');if(nb)nb.closest('.card').classList.add('bought')}});
 $('labClose').onclick=()=>setMode('menu');$('labBtn').onclick=openLab;$('overLabBtn').onclick=()=>{refreshMenu();openLab()};
 $('rerollBtn').onclick=()=>{if(S.rerolls>0){S.rerolls--;openPerks(perkN)}};
+/* ----- gems shop (v1.6, docs/SHOP.md section 3) ----- */
+// Real money exists only in the Steam app: window.steamBridge.shop (preload.js) signs in with Steam, opens the Steam overlay
+// and talks to the shop server. The shop is off without the bridge, when info() says enabled:false, in the demo and on errors.
+const SHOP_ERRS=['off','nosteam','offline','auth','canceled','timeout','gems','locked','steam','bad','busy'],SHOP_MS={info:15000,open:45000,unlock:30000,buy:660000};
+let tuBack='lab',tuLoad=false,tuErr='',tuSeq=0;
+function shopBridge(){try{const b=window.steamBridge,s=b&&b.shop;return !DEMO&&s&&typeof s==='object'?s:null}catch(e){return null}}
+function shopErrOf(e){if(e&&typeof e==='object'&&SHOP_ERRS.includes(e.error))return e.error;const t=String(e&&(e.message||e)||'').trim().split(/[\s:]+/).pop();return SHOP_ERRS.includes(t)?t:'bad'}
+function shopErrT(e){return T('se_'+(SHOP_ERRS.includes(e)?e:'bad'))}
+function shopEsc(v){return String(v).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';')}
+function shopLoc(){return(LANGS.find(l=>l[0]===LANG)||LANGS[0])[3]}
+// Every bridge call never throws and always settles: a missing function gives 'off', a rejection its error code, a call that
+// takes too long 'timeout'. A result that arrives after the timeout still updates the wallet (gems paid late still show up).
+function shopCall(fn,args,ms){return new Promise(res=>{let done=false,tm=0;const fin=r=>{if(done)return;done=true;clearTimeout(tm);res(r)};
+ tm=setTimeout(()=>fin({ok:false,error:'timeout'}),ms||SHOP_MS[fn]||30000);
+ try{const s=shopBridge();if(!s||typeof s[fn]!=='function'){fin({ok:false,error:'off'});return}
+  Promise.resolve(s[fn].apply(s,args||[])).then(r=>{r=r&&typeof r==='object'?r:{ok:false,error:'bad'};if(done)shopLate(fn,r);else fin(r)},e=>fin({ok:false,error:shopErrOf(e)}))}catch(e){fin({ok:false,error:shopErrOf(e)})}})}
+function shopLate(fn,r){if(fn==='info'){if(r.enabled===true&&!SHOP.on){SHOP.on=true;applyWallet({gems:r.gems,owned:Array.isArray(r.owned)?r.owned:[]});shopApply()}}else if(r.ok&&SHOP.on){applyWallet(r.wallet);shopApply()}}
+// The wallet ({gems, owned}) from info()/open()/buy()/unlock() is the only source of gems and owned paid skins.
+function applyWallet(w){if(!w||typeof w!=='object')return;if(typeof w.gems==='number'&&isFinite(w.gems))SHOP.gems=Math.max(0,Math.floor(w.gems));
+ if(Array.isArray(w.owned))SHOP.owned=SKINS.filter(s=>s.gem&&w.owned.indexOf(s.id)>=0).map(s=>s.id)}
+function shopOff(){SHOP.on=false;SHOP.owned=[];SHOP.gems=0;SHOP.canBuy=false;SHOP.store=null}
+// After the owned list, the gems or the worn skin change: the look, the max health bonuses and the screens follow.
+function shopApply(){safe(()=>{if(S)setLook(S.char);skinFix()},'shop');safe(renderLab,'lab');if(mode==='topup')safe(renderTopup,'topup')}
+async function shopInit(){const s=shopBridge();if(s&&typeof s.info==='function'){const r=await shopCall('info');if(r.enabled===true){SHOP.on=true;applyWallet({gems:r.gems,owned:Array.isArray(r.owned)?r.owned:[]})}else shopOff()}else shopOff();SHOP.ready=true;shopApply()}
+function skinPrice(s){const st=SHOP.store&&Array.isArray(SHOP.store.skins)?SHOP.store.skins.find(x=>x&&x.id===s.id):null;return st&&+st.gems>0&&isFinite(+st.gems)?Math.round(+st.gems):s.gem}
+function fxTag(s){const k=Object.keys(s.fx||{})[0];return k?F('gs_fx_'+k,{n:Math.round(s.fx[k]*100)}):''}
+function fmtInt(n){try{return new Intl.NumberFormat(shopLoc()).format(n)}catch(e){return String(n)}}
+// Real prices: amount is in hundredths of the currency (docs/SHOP.md); rupiah are shown without decimals.
+function fmtPrice(a,c){const v=(+a||0)/100;c=String(c||'USD').toUpperCase();try{const o={style:'currency',currency:c};if(c==='IDR'){o.minimumFractionDigits=0;o.maximumFractionDigits=0}return new Intl.NumberFormat(shopLoc(),o).format(c==='IDR'?Math.round(v):v)}catch(e){return v.toFixed(c==='IDR'?0:2)+' '+c}}
+function gemCost(n){return `<span class="${SHOP.gems<n?'no':''}"><img class="pix gmi" src="${ICON.gemp}" alt="">${fmtInt(n)}</span>`}
+function shopMsg(id,t,k){const el=$(id);if(!el)return;el.textContent=t||'';el.className='shopmsg'+(k?' '+k:'')+(t?'':' hidden');if(t){void el.offsetWidth;el.classList.add('pop')}}
+// Rift Lab: the Steam Suits after the costumes, the gem balance and the Top up button (only while the shop is on).
+function renderGems(){const on=SHOP.on;$('gemChip').classList.toggle('hidden',!on);$('tuBtn').classList.toggle('hidden',!on);$('gemIc').src=ICON.gemp;$('gemN').textContent=fmtInt(SHOP.gems);
+ $('gemNote').textContent=T(on?'gs_note':'gs_off');
+ $('gridGem').innerHTML=SKINS.filter(s=>s.gem).map(s=>{const own=paidOwned(s.id),sel=own&&META.sel.skin===s.id,pr=skinPrice(s),sw=['#8f7bff','#b8aaff','#3ef0c3'].map(k=>`<i style="background:${s.pal[k]}"></i>`).join('');
+  return `<div class="card gcard ${sel?'eq':''} ${on?'':'off'}"><div class="ic" style="--icc:${h2r(s.pal['#8f7bff']).join(',')}"><img class="pix" src="${ICON['sk_'+s.id]}" alt=""></div><div class="cb"><div class="ct">${NM('n_s_'+s.id,s.n)}<em>${sel?T('l_sel'):own?T('l_own'):''}</em></div><div class="tags"><span class="gfx">${fxTag(s)}</span><span class="sw">${sw}</span></div><div class="cf"><div class="cost">${on&&!own?gemCost(pr):''}</div><button class="buy" data-lab="g:${s.id}" ${!on||sel||SHOP.busy?'disabled':''}>${!on?T('gs_steam'):sel?T('l_sel'):own?T('gs_wear'):T('l_unlock')}</button></div></div></div>`}).join('')}
+function labBought(k){const nb=document.querySelector('#lab [data-lab="'+k+'"]');if(nb)nb.closest('.card').classList.add('bought')}
+// A paid skin: owned → wear it; enough gems → ask (Cancel is the default), then unlock through the Steam app; else Top up.
+function gemSkin(id){const s=SKINS.find(x=>x.id===id&&x.gem);if(!s||!SHOP.on||SHOP.busy)return;
+ if(paidOwned(id)){META.sel.skin=id;saveMeta();sfx('buy');shopMsg('labMsg','');shopApply();labBought('g:'+id);return}
+ const pr=skinPrice(s);if(SHOP.gems<pr){openTopup();return}
+ ask(F('gs_ask',{n:NM('n_s_'+id,s.n),g:fmtInt(pr)}),F('gs_ask_s',{b:fmtInt(SHOP.gems),f:fxTag(s)}),T('l_unlock'),()=>{gemUnlock(s).catch(e=>reportErr(e,'shop'))})}
+async function gemUnlock(s){if(SHOP.busy||!SHOP.on)return;SHOP.busy=true;shopMsg('labMsg',T('gs_wait'),'wait');shopApply();
+ const r=await shopCall('unlock',[s.id]),nm=NM('n_s_'+s.id,s.n);SHOP.busy=false;
+ if(r.ok){applyWallet(r.wallet);if(paidOwned(s.id)){META.sel.skin=s.id;saveMeta();sfx('buy');shopMsg('labMsg',F('gs_got',{n:nm}),'ok')}else shopMsg('labMsg',shopErrT('bad'),'err')}
+ else shopMsg('labMsg',shopErrT(r.error),'err');
+ shopApply();if(r.ok&&paidOwned(s.id))labBought('g:'+s.id)}
+// Top up screen: the packs the server sends (gems, real price), a Buy button each, the privacy line and the purchase status.
+function openTopup(){if(!SHOP.on)return;if(mode!=='topup'&&mode!=='ask')tuBack=mode;tuLoad=true;tuErr='';shopMsg('tuMsg','');sfx('ui');setMode('topup');fresh('topup');renderTopup();shopOpen().catch(e=>reportErr(e,'shop'))}
+async function shopOpen(){const q=++tuSeq,r=await shopCall('open',[LANG]);
+ if(r.ok){SHOP.store=r.store&&typeof r.store==='object'?r.store:null;SHOP.currency=String(r.currency||'');SHOP.canBuy=r.canBuy===true;applyWallet(r.wallet)}
+ if(q===tuSeq){tuLoad=false;tuErr=r.ok?'':(SHOP_ERRS.includes(r.error)?r.error:'bad');if(!r.ok)SHOP.canBuy=false}shopApply();
+ // With a controller, move the focus from Close to the first Buy button once the packs have loaded.
+ if(mode==='topup'&&PAD.on&&INDEV==='pad'){const c=padCur(),bb=document.querySelector('#tuGrid .tubuy:not([disabled])');if(bb&&(!c||c.id==='tuClose'))padFocus(bb)}}
+function closeTopup(){setMode(tuBack&&MODAL_OF[tuBack]&&tuBack!=='topup'?tuBack:'lab')}
+function bestPack(pk){if(pk.length<2||pk.some(p=>p.currency!==pk[0].currency))return '';let b=null;for(const p of pk){const v=p.amount/p.gems;if(!b||v<b.v)b={id:p.id,v}}return pk.every(p=>p.id===b.id||p.amount/p.gems>b.v*1.01)?b.id:''}
+function renderTopup(){$('tuIc').src=ICON.gemp;$('tuLock').src=ICON.lock;$('tuN').textContent=fmtInt(SHOP.gems);
+ const line=SHOP.busy?T('tu_wait'):tuLoad?T('tu_load'):tuErr?shopErrT(tuErr):!SHOP.canBuy?T('tu_cant'):'',st=$('tuStat');
+ st.textContent=line;st.className='tustat'+(SHOP.busy||tuLoad?' wait':line?' err':'')+(line?'':' hidden');
+ const pk=(SHOP.store&&Array.isArray(SHOP.store.packs)?SHOP.store.packs:[]).filter(p=>p&&typeof p.id==='string'&&+p.gems>0&&+p.amount>0),paid=SKINS.filter(s=>s.gem),
+  rank=pk.map(p=>+p.gems).sort((a,b)=>a-b),best=bestPack(pk),pr=Math.max(1,Math.min(...paid.map(skinPrice))),off=SHOP.busy||tuLoad||!SHOP.canBuy;
+ $('tuGrid').innerHTML=pk.map((p,i)=>{const n=Math.min(paid.length,Math.floor(+p.gems/pr)),lv=Math.min(3,rank.indexOf(+p.gems)+1);
+  return `<div class="tucard ${p.id===best?'tubv':''}" style="--i:${i}">${p.id===best?`<span class="tubest">${T('tu_best')}</span>`:''}<img class="pix" src="${ICON['gem'+lv]}" alt=""><b class="tug">${fmtInt(+p.gems)}</b><span class="tugl">${T('gs_gems')}</span><span class="tufor">${n>=paid.length?F('tu_all',{t:paid.length}):F('tu_for',{n,t:paid.length})}</span><b class="tup">${shopEsc(fmtPrice(+p.amount,p.currency||SHOP.currency))}</b><button class="buy tubuy" data-tu="b:${shopEsc(p.id)}" ${off?'disabled':''}>${T('tu_buy')}</button></div>`}).join('')}
+async function tuBuy(id){if(!SHOP.on||SHOP.busy||!SHOP.canBuy||tuLoad||!(SHOP.store&&Array.isArray(SHOP.store.packs)&&SHOP.store.packs.some(p=>p&&p.id===id)))return;
+ SHOP.busy=true;shopMsg('tuMsg','');shopMsg('labMsg','');renderTopup();
+ const r=await shopCall('buy',[id]);SHOP.busy=false;
+ if(r.ok){applyWallet(r.wallet);const m=F('tu_ok',{n:fmtInt(SHOP.gems)});shopMsg('tuMsg',m,'ok');if(mode!=='topup')shopMsg('labMsg',m,'ok');sfx('perk')}
+ else{const e=SHOP_ERRS.includes(r.error)?r.error:'bad',k=e==='canceled'?'':'err';shopMsg('tuMsg',shopErrT(e),k);if(mode!=='topup')shopMsg('labMsg',shopErrT(e),k)}
+ shopApply()}
+$('tuBtn').onclick=openTopup;$('tuClose').onclick=closeTopup;
+$('tuGrid').addEventListener('click',e=>{const b=e.target.closest('[data-tu]');if(!b||b.disabled)return;const v=b.dataset.tu;if(v.slice(0,2)==='b:')tuBuy(v.slice(2)).catch(er=>reportErr(er,'shop'))});
+setTimeout(()=>{shopInit().catch(e=>{reportErr(e,'shop');shopOff();shopApply()})},0);
+
 
 /* ----- shop ----- */
 function tCost(k){const b=TDEF[k].base,m=(1+.25*(S.owned[k]||0))*(S.mods.tcost||1),o={};for(const r in b)o[r]=Math.ceil(b[r]*m-1e-9);return o}
@@ -2780,7 +2950,7 @@ function buy(id){shopFlash=id;const p=id.split(':'),kind=p[0],k=p[1];
 function cancelPlace(){if(!S.placing)return;pay(S.placing.cost,-1);S.owned[S.placing.type]--;S.placing=null;toast(T('t_cancel'))}
 function validTurretCell(tx,ty){if(tx<1||tx>=W-1||ty<1||ty>=H-3)return false;const i=ty*W+tx;if(tiles[i]||torches.has(i)||!solid(tx,ty+1))return false;
  const cell={x:tx*TS,y:ty*TS,w:TS,h:TS};if(ov(cell,core))return false;for(const t of turrets)if(t.tx===tx&&t.ty===ty)return false;return true}
-function tStat(t){const d=TDEF[t.type],l=t.lvl-1,M=(t.m&&MAST[t.type]&&MAST[t.type][t.m])||{};return{dmg:d.dmg*(1+.5*l)*S.mods.tdmg*(M.dmg||1)*(1+mealFx('tdmg')),rate:d.rate*(1+.15*l)*S.mods.trate*(S.tboost===S.day?1.15:1)*(M.rate||1),range:d.range+l+(d.trap?0:(S.mods.trange||0))+(M.range||0),maxHp:d.hp*(1+.4*l),R:(2.3+.4*l)*TS*(M.R||1),pierce:M.pierce||0,slowT:M.slowT||2.2,burnT:M.burnT||2.2,chain:M.chain||0}}
+function tStat(t){const d=TDEF[t.type],l=t.lvl-1,M=(t.m&&MAST[t.type]&&MAST[t.type][t.m])||{};return{dmg:d.dmg*(1+.5*l)*S.mods.tdmg*(M.dmg||1)*(1+mealFx('tdmg'))*skinFx('tdmg'),rate:d.rate*(1+.15*l)*S.mods.trate*(S.tboost===S.day?1.15:1)*(M.rate||1),range:d.range+l+(d.trap?0:(S.mods.trange||0))+(M.range||0),maxHp:d.hp*(1+.4*l),R:(2.3+.4*l)*TS*(M.R||1),pierce:M.pierce||0,slowT:M.slowT||2.2,burnT:M.burnT||2.2,chain:M.chain||0}}
 function makeTurret(type,tx,ty,lvl,spent,hp,ms){const t={type,tx,ty,m:ms&&MAST[type]&&MAST[type][ms]?ms:undefined,x:tx*TS,y:ty*TS,w:TS,h:TS,lvl:lvl||1,spent:spent||Object.assign({},TDEF[type].base),cd:.6,ang:-Math.PI/2,flash:0};const m=tStat(t).maxHp;t.maxHp=m;t.hp=hp===undefined?m:Math.min(hp,m);return t}
 function tryPlace(){const m=mw(),tx=Math.floor(m.x/TS),ty=Math.floor(m.y/TS);
  if(!validTurretCell(tx,ty)){toast(T('t_cell'));return}
@@ -2916,6 +3086,7 @@ function onPress(k){
  if(mode==='settings'){if(rebind){if(k!=='escape'&&k.length<=10){for(const a in KB)if(KB[a]===k&&a!==rebind)KB[a]=KB[rebind];KB[rebind]=k;SET.kb=Object.assign({},KB);saveSet();applyKeys();touchLabels()}rebind=null;renderSettings();return}if(k==='escape')closeSettings();return}
  if(mode==='ask'){if(k==='escape')askClose();return}
  if(mode==='lab'){if(k==='escape')setMode('menu');return}
+ if(mode==='topup'){if(k==='escape')closeTopup();return}
  if(mode==='modes'){if(k==='escape')setMode('menu');return}
  if(mode==='npc'){if(k==='escape'||k===KB.talk)setMode('play');return}
  if(mode==='farm'){if(k==='escape'||k===KB.talk)setMode('play');return}
@@ -3038,7 +3209,7 @@ function updatePlayer(dt){P.drop=!!(keys[KB.down]||keys.arrowdown||PAD.down);
  P.hurtFx=Math.max(0,P.hurtFx-dt*2);
  if(P.dead){P.respawnT-=dt;if(P.respawnT<=0){P.dead=false;P.hp=P.maxHp;P.x=core.x+core.w+8;P.y=core.y+core.h-P.h-2;P.vx=P.vy=0;P.inv=2;P.fuel=S.fuelMax;burst(P.x+7,P.y+17,'#3ef0c3',20,160)}return}
  const left=keys[KB.left]||keys.arrowleft,right=keys[KB.right]||keys.arrowright,ax=clamp((right?1:0)-(left?1:0)+PAD.ax,-1,1);
- P.vx+=(ax*185*(S.mods.spd||1)-P.vx)*Math.min(1,dt*(P.onGround?16:8));if(!ax&&Math.abs(P.vx)<2)P.vx=0;
+ P.vx+=(ax*185*(S.mods.spd||1)*skinFx('spd')-P.vx)*Math.min(1,dt*(P.onGround?16:8));if(!ax&&Math.abs(P.vx)<2)P.vx=0;
  const jk=keys[KB.jump]||keys[' ']||keys.arrowup||PAD.jump;if(jk&&!P.jumpHeld)P.jumpBuf=.12;P.jumpHeld=jk;
  P.jumpBuf-=dt;P.coyote-=dt;if(P.onGround)P.coyote=.1;
  if(P.jumpBuf>0&&P.coyote>0){P.vy=-490;P.jumpBuf=0;P.coyote=0;P.airT=0}
@@ -3083,12 +3254,12 @@ function mineAt(m,dt){const mt=mineTarget(m);
   const back=Math.atan2((P.y+16)-py,(P.x+7)-px);
   for(let k=0;k<5;k++){const a=back+(Math.random()-.5)*1.7,sp=70+Math.random()*130;parts.push({x:px+(Math.random()-.5)*10,y:py+(Math.random()-.5)*10,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp-90,life:.6+Math.random()*.5,max:1.1,col:tileCol(t),sz:2+Math.random()*2.5,g:950,b:1})}
   parts.push({x:px,y:py,vx:0,vy:-14,life:.5,max:.5,col:'rgba(214,196,176,.32)',sz:6,g:0,gr:14});
-  sfx('mine');shake(1.3);damageTile(tx,ty,55*Math.pow(1.38,S.pick-1)*S.mods.mine*(1+.04*comfort())*(S.weather==='rain'?1.1:1)*(1+.2*(S.drill||0))*(1+mealFx('mine'))*SW,true)}}
+  sfx('mine');shake(1.3);damageTile(tx,ty,55*Math.pow(1.38,S.pick-1)*S.mods.mine*(1+.04*comfort())*(S.weather==='rain'?1.1:1)*(1+.2*(S.drill||0))*(1+mealFx('mine'))*skinFx('mine')*SW,true)}}
 function aimAssist(){let best=null,bs=.42;const ex=P.x+7,ey=P.y+16;for(const e of hitList()){if(e.dead||e.inRock)continue;const dx=cxOf(e)-ex,dy=cyOf(e)-ey,d=Math.hypot(dx,dy);if(d>15*TS)continue;let da=Math.atan2(dy,dx)-P.aim;da=Math.abs(Math.atan2(Math.sin(da),Math.cos(da)));if(da<bs&&los(ex,ey,cxOf(e),cyOf(e),1)){bs=da;best=e}}
  if(best)P.aim=Math.atan2(cyOf(best)-ey,cxOf(best)-ex)}
 function autoShoot(){if(P.fireCd>0||P.dead)return;const e=nearest(P.x+7,P.y+16,12*TS,false,2)||heartAim();if(!e)return;P.aim=Math.atan2(cyOf(e)-(P.y+16),cxOf(e)-(P.x+7));P.face=cxOf(e)>cxOf(P)?1:-1;P.autoT=S.time;P.autoF=P.face;P.autoA=P.aim;P.look=P.aim;P.tool=0;fire()}
 function shoot(x,y,a,spd,life,d,pierce,col,kb,chain,p){const qx=Math.floor(x/TS),qy=Math.floor(y/TS);if(qx>=0&&qx<W&&qy>=0&&qy<H&&tiles[qy*W+qx]&&tiles[qy*W+qx]!==PLAT&&!(p!==false&&pDoor(qx,qy))){spark(x,y,'rgb('+col+')');return}bullets.push({x,y,vx:Math.cos(a)*spd,vy:Math.sin(a)*spd,life,dmg:d,pierce,hit:new Set(),col,kb:kb||0,chain:chain||0,p:p!==false})}
-function fire(){if(P.fireCd>0)return;const w=S.weapons[S.wi],lv=S.blaster,dm=Math.pow(1.3,lv-1)*S.mods.dmg,rm=Math.pow(1.12,lv-1)*S.mods.fire,a0=P.aim,ox=P.x+7+Math.cos(a0)*16,oy=P.y+16+Math.sin(a0)*16;
+function fire(){if(P.fireCd>0)return;const w=S.weapons[S.wi],lv=S.blaster,dm=Math.pow(1.3,lv-1)*S.mods.dmg*skinFx('dmg'),rm=Math.pow(1.12,lv-1)*S.mods.fire,a0=P.aim,ox=P.x+7+Math.cos(a0)*16,oy=P.y+16+Math.sin(a0)*16;
  if(w==='blaster'){P.fireCd=1/(5.5*rm);const sp=lv>=4?[-.13,0,.13]:[0];for(const s of sp)shoot(ox,oy,a0+s+(Math.random()-.5)*.03,780,.55,11*dm,lv>=6?2:lv>=3?1:0,'124,245,255',40,0);sfx('shoot');spark(ox,oy,'#7cf5ff')}
  else if(w==='scatter'){P.fireCd=1/(1.5*rm);for(let k=0;k<6;k++)shoot(ox,oy,a0+(Math.random()-.5)*.55,620+Math.random()*160,.3,7.5*dm,0,'255,170,120',170,0);P.vx-=Math.cos(a0)*120;shake(2.5);sfx('blast');spark(ox,oy,'#ffb487')}
  else if(w==='rail'){P.fireCd=1/(.8*rm);shoot(ox,oy,a0,2400,.4,75*dm,6,'255,236,160',110,0);P.vx-=Math.cos(a0)*160;shake(3.5);sfx('rail');spark(ox,oy,'#ffe9a0');flashes.push({x:ox,y:oy,r:60,life:.12,max:.12})}
@@ -3745,13 +3916,14 @@ function frame(now){requestAnimationFrame(frame);const raw=now-last,dt=Math.min(
  if(mode==='play'&&!LOWG&&!SET.gfxTip&&raw>0&&raw<250){fpsA+=raw;if(++fpsN>=360){if(fpsA/fpsN>27){SET.gfxTip=1;saveSet();qtoast(T('t_slow'))}fpsA=0;fpsN=0}}
  safe(pollPad,'pad');safe(musicTick,'music');safe(()=>ambTick(dt),'amb');
  safe(()=>{if(mode==='play'){if(HSTOP>0)HSTOP-=dt;else update(dt)}else if(mode==='menu'){menuT+=dt;cam.x=clamp(W*TS/2-VW/2+Math.sin(menuT*.07)*760,0,Math.max(0,W*TS-VW));cam.y=clamp(SURF*TS-VH*.6,0,H*TS-VH);if(S)S.time+=dt}else if(mode==='photo')photoPan(dt);else if(mode==='map'&&now-mapT>300){mapT=now;drawBigMap()}},'update');
- safe(()=>autoTick(dt),'save');safe(render,'render');safe(hud,'hud')}
+ safe(()=>{if(S&&P&&core)skinFix()},'skin');safe(()=>autoTick(dt),'save');safe(render,'render');safe(hud,'hud')}
 buildVillageArt();buildTraderArt();newRun();applyLang();setMode('menu');requestAnimationFrame(frame);
 // Test hook for the automated tests: exposed for local files / localhost (the Python tests) or with ?debug.
 // Hidden on a public website and in the Electron/Steam build (main.js adds ?debug for npm start and --dh-debug).
 if((!window.steamBridge&&(location.protocol==='file:'||/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)))||/[?&]debug\b/.test(location.search))window.__DH={get S(){return S},get P(){return P},get core(){return core},get enemies(){return enemies},get stains(){return stains},get corpses(){return corpses},VOICE,VVOL,EVOICE,sfxPos,get HSTOP(){return HSTOP},hitStop,get parts(){return parts},hurtEnemy,get turrets(){return turrets},get mode(){return mode},get tiles(){return tiles},
  start,cont,startNight,tutTarget,pickPerk,buildFF,markDirty,get chests(){return chests},get lava(){return lava},get FF(){return FF},tick:n=>{for(let i=0;i<n;i++){if(mode!=='play')break;update(1/30)}},setModeRaw:m=>{mode=m},spawnAt,villageDawn,comfort,openNpc,openShop,buy,tryPlace,spawnEdge,upgradeTurret,sellTurret,keys,mouse,cam,endNight,save,readSave,get META(){return META},PERKS,QUESTS,VIL,DECO_DEF,perkPool,tStat,tCost,hurtPlayer,damageCore,gameOver,dayKey,openLab,openMap,openPhoto,closePhoto,openRecords,openCredits,seedCode,parseSeed,SKINS,get WS(){return WS},get LOWG(){return LOWG},peaceDawn,questTick,get finds(){return finds},get bombs(){return bombs},FINDS,MAST,EDEF,throwBomb,takeFind,openMast,pickMast,waveFor,frostPulse,lobFire,openJournal,get ACH(){return ACH},NPCS,TQ,get eshots(){return eshots},get torches(){return torches},get explored(){return explored},reveal,perkRec,get perkOpts(){return perkOpts},bombSpot,T,KL,setDev,get INDEV(){return INDEV},get W(){return W},get H(){return H},get WSZ(){return WSZ},get surf(){return surf},WSIZES,worldCode,parseSize,newRun,load,get mini(){return mini},get HRT(){return HRT},get METS(){return METS},BSTYLES,cycleBlock,placeBlock,moveBody,get PAD(){return PAD},dayEventOf,stormNight,dayEvent,launchMeteor,traderOffers,TRADES,openNpc,nearNpc,STORM_BONUS,EVT,HEART,UPS,WDEF,fire,damageTile,breakTile,get drops(){return drops},hasRift,growWorld,
- get lights(){return lights},CROPS,RECIPES,openFarm,nearFarm,talkPick,plantCrop,harvestPlot,cook,canCook,mealFx,plotX,plotGY,fireX,farmFix,get fmAt(){return fmAt},renderShop,hud,CURSES,curseBonus,curseWave,weekKey,weekSeed,weekCurses,playerLightR,calcShards,expireWeekly,weeklyScore,openModes};
+ get lights(){return lights},CROPS,RECIPES,openFarm,nearFarm,talkPick,plantCrop,harvestPlot,cook,canCook,mealFx,plotX,plotGY,fireX,farmFix,get fmAt(){return fmAt},renderShop,hud,CURSES,curseBonus,curseWave,weekKey,weekSeed,weekCurses,playerLightR,calcShards,expireWeekly,weeklyScore,openModes,
+ get SHOP(){return SHOP},skinFx,skinFix,wornSkin,shopCall,shopInit,openTopup,closeTopup,fmtPrice,renderLab,gemSkin,get CHAR(){return CHAR},SKINSETS,CHARSETS,get bullets(){return bullets}};
 })();
 </script>
 </body>

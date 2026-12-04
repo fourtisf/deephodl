@@ -90,6 +90,47 @@ ipcMain.handle('steam:achieve', (_e, id) => {
   try { return steam.achievement.activate(id); } catch { return false; }
 });
 
+// ---------- Gems shop (v1.6, docs/SHOP.md) ----------
+// shop.json next to main.js (inside the app when packaged) holds the shop server's address, its pinned TLS
+// certificate and the key that signs entitlements. A missing or invalid file, or an empty url, turns the shop off.
+// All network and Steam work happens here (shop_client.js); the game page only gets results.
+let gameWin = null;   // the game window (createWindow); the shop answers only its page
+function readShopConfig() {
+  try { const c = JSON.parse(fs.readFileSync(path.join(__dirname, 'shop.json'), 'utf8')); return c && typeof c === 'object' ? c : null; }
+  catch (err) { if (err.code !== 'ENOENT') logError('shop: shop.json is not readable: ' + err.message); return null; }
+}
+let shop = null;
+try {
+  shop = require('./shop_client').createShop({
+    steam, config: readShopConfig(), userData: app.getPath('userData'),
+    openExternal: (url) => shell.openExternal(url),
+    log: (text) => logError('shop: ' + text)   // shop_client never puts tokens or tickets in these lines
+  });
+} catch (err) { logError('shop: could not start: ' + (err && err.message)); }
+const SHOP_ID = /^[a-z0-9]{1,32}$/, SHOP_LANGS = ['en', 'id', 'es', 'zh'];
+const shopNone = () => ({ enabled: false, owned: [], gems: 0 });
+function fromGame(e) {
+  if (!gameWin || gameWin.isDestroyed() || e.sender !== gameWin.webContents) return false;
+  const f = e.senderFrame, top = gameWin.webContents.mainFrame;
+  return !!(f && top && f.processId === top.processId && f.routingId === top.routingId);
+}
+// Each handler checks the caller and its argument, and always answers ({ok:false, error} instead of throwing).
+function shopHandle(name, argOk, run) {
+  const none = () => (name === 'info' ? shopNone() : { ok: false, error: 'off' });
+  ipcMain.handle('shop:' + name, async (e, arg) => {
+    if (!fromGame(e)) return name === 'info' ? shopNone() : { ok: false, error: 'bad' };
+    if (!argOk(arg)) return { ok: false, error: 'bad' };
+    if (!shop) return none();
+    try { return await run(arg); }
+    catch (err) { logError('shop: ' + name + ' failed: ' + (err && err.message)); return name === 'info' ? shopNone() : { ok: false, error: 'bad' }; }
+  });
+}
+shopHandle('info', () => true, () => shop.info());
+shopHandle('open', (lang) => typeof lang === 'string' && SHOP_LANGS.includes(lang), (lang) => shop.open(lang));
+shopHandle('buy', (id) => typeof id === 'string' && SHOP_ID.test(id), (id) => shop.buy(id));
+shopHandle('unlock', (id) => typeof id === 'string' && SHOP_ID.test(id), (id) => shop.unlock(id));
+app.on('will-quit', () => { try { if (shop) shop.dispose(); } catch {} });
+
 // ---------- Fullscreen (shared by F11, Alt+Enter and the in-game Settings toggle) ----------
 // Remembered per machine in userData/window.json (outside saves/, so Steam Cloud does not
 // carry a desktop's fullscreen choice over to a Steam Deck or the other way round).
@@ -117,6 +158,7 @@ function createWindow() {
       additionalArguments: DEMO ? ['--dh-demo'] : []
     }
   });
+  gameWin = win;
   Menu.setApplicationMenu(null);
   win.loadFile(path.join(__dirname, 'game', 'index.html'), DEBUG ? { query: { debug: '1' } } : undefined);
   // Links (Steam page, Discord) open in the player's browser, never in a game window.

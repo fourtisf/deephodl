@@ -58,22 +58,26 @@ Node 22, no npm dependencies (built-in `http`/`https`, `crypto`, `fetch`, `fs`).
 | `SHOP_STEAM_API` | Base URL of the Steam Web API, default `https://partner.steam-api.com` (tests point it at a mock). |
 | `SHOP_IDENTITY` | Identity string for web API auth tickets, default `burrowlight-shop`. |
 
-**Endpoints** (JSON bodies of at most 4 KB, `Authorization: Bearer <token>` on everything except `/v1/session`):
+**Endpoints** (JSON bodies of at most 8 KB, because a web API ticket can be 2560 bytes; `Authorization: Bearer <token>` on everything except `/v1/session`):
 
 | Method and path | Body | Does | Returns |
 |---|---|---|---|
 | `POST /v1/session` | `{ticket, lang}` (ticket as hex, lang `en`/`id`/`es`/`zh`) | `ISteamUserAuth/AuthenticateUserTicket/v1` (key, appid, ticket, identity) gives the verified `steamid`; `ISteamMicroTxn(Sandbox)/GetUserInfo/v2` gives `currency`, `country`, `state`/`status` | `{token, steamid, currency, canBuy, store, wallet}` |
 | `GET /v1/wallet` | | | `{wallet}` |
 | `POST /v1/buy` | `{pack, web}` | New unique uint64 `orderid` (decimal string, from 63 random bits, never reused), saved as `pending`; `InitTxn/v3` (POST, form-encoded) with key, orderid, steamid, appid, itemcount=1, language=`en`, currency, `itemid[0]`, `qty[0]=1`, `amount[0]`, `description[0]` (at most 128 chars, English, e.g. "500 Gems"). With `web:true` it also sends `usersession=web` and `ipaddress` (the request's IP) and returns Steam's `steamurl` | `{orderid, steamurl?}` |
-| `POST /v1/confirm` | `{orderid, authorized}` | If not authorized: order `canceled`. Else `FinalizeTxn/v2` (key, orderid, appid); on success, or if `QueryTxn/v3` says `Succeeded` after a failed or timed-out finalize, credit the pack's gems **once** (keyed by orderid) | `{wallet}` |
+| `POST /v1/confirm` | `{orderid, authorized}` | If not authorized: order `canceled` (never an order that is already done). Else `FinalizeTxn/v2` (key, orderid, appid); on success, or if `QueryTxn/v3` says `Succeeded` (and its orderid, steamid and item match) after a failed or timed-out finalize, credit the pack's gems **once** (keyed by orderid). An order that already ended answers 200 with its status; an order that is still pending after an unclear Steam reply answers 502 `steam` (the client retries; the sweep credits it later) | `{wallet, status: 'done'\|'canceled'}` |
 | `POST /v1/status` | `{orderid}` | For the web flow: `QueryTxn/v3`; `Approved` → `FinalizeTxn` and credit once; `Succeeded` → credit once; `Failed`/`Refunded`/... → `canceled`; else still pending | `{status: 'pending'\|'done'\|'canceled', wallet}` |
 | `POST /v1/unlock` | `{skin}` | If owned: nothing. If gems >= price: take the gems, record the skin. Else error `gems` | `{wallet}` |
 
 - `store` = `{packs:[{id, gems, amount, currency}], skins:[{id, gems}]}` with amounts in the player's currency (or USD).
-- `wallet` = `{gems, owned:[skin ids], ent}`, where `ent` is the signed entitlement: `{p: base64(JSON {steamid, owned, gems, t}), s: base64(Ed25519 signature of the p string's bytes)}`. The key pair is created on first start in `SHOP_DATA/sign_key.pem`; the public key is printed so it can go into the app's `shop.json`.
+- `server/catalog.json`: `{packs:[{id, itemid, gems, description, prices:{USD, IDR, EUR}}], skins:[{id, gems}]}`, prices in hundredths. Pack and skin ids are `a-z` and `0-9` only (the app accepts nothing else); the server checks the catalog at start (whole rupiah, gem amounts in steps of 500).
+- Order statuses: `pending`, `done`, `canceled`, `expired` (still `Init` at Steam after 24 hours) and `refunded`; `/v1/status` reports the last two as `canceled`. At most 10 pending orders per player (the 11th `/v1/buy` gets `rate`).
+- HTTP codes: `auth` 401 (403 for a publisher-banned account), `badreq` 400/405/413/415, `pack`/`skin` 400, `gems` 409, `locked` 403, `rate` 429, `notfound` 404, `steam` 502 (500 for an internal error); every endpoint answers 503 while `STEAM_KEY` or `STEAM_APPID` is not set.
+- The server refuses to start when `db.json` is damaged, when `db.json` is missing but the ledger has entries, or when the signing key is missing while data exists: gems and the key are never reset silently.
+- `wallet` = `{gems, owned:[skin ids], ent}`, where `ent` is the signed entitlement: `{p: base64(JSON {steamid, owned, gems, t (ms since 1970)}), s: base64(Ed25519 signature of the p string's bytes)}`. The key pair is created on first start in `SHOP_DATA/sign_key.pem`; the public key is printed so it can go into the app's `shop.json`.
 - Errors: HTTP 4xx/5xx with `{error: code}`; codes `auth`, `badreq`, `pack`, `skin`, `gems`, `steam`, `locked`, `rate`, `notfound`.
 - Session tokens: 32 random bytes as hex, valid for 2 hours, kept in memory.
-- Rate limit: 60 requests per minute per IP and per token.
+- Rate limits per minute: 60 requests per session token, 600 per IP address (many players can share one address behind a mobile carrier's NAT or in an internet cafe) and 30 sign-ins (`/v1/session`) per IP address.
 - Storage: `db.json` (players `{steamid: {gems, owned, since}}`, orders `{orderid: {steamid, pack, currency, amount, status, transid, created, updated}}`, `reportTime`), written atomically (temp file + rename) after every change, and an append-only `ledger.jsonl` line for every gem or skin change. One process; changes are serialized.
 - Orders belong to the session's SteamID: `/v1/confirm` and `/v1/status` on another player's order give `notfound`.
 - Pending sweep: every 2 minutes, every order still `pending` for more than 1 minute is checked with `QueryTxn/v3` (`Approved` → finalize and credit, `Succeeded` → credit, `Failed` or similar → `canceled`); an order still `Init` after 24 hours becomes `expired`. So a player who paid and then lost the connection or closed the game still gets the gems.
@@ -104,15 +108,19 @@ steamBridge.shop = {
 }
 ```
 
-  `error` is one of `off`, `nosteam`, `offline`, `auth`, `canceled`, `timeout`, `gems`, `locked`, `steam`, `bad`.
+  `error` is one of `off`, `nosteam`, `offline`, `auth`, `canceled`, `timeout`, `gems`, `locked`, `steam`, `bad`, `busy` (a purchase is already running, or the player has too many unfinished orders).
+
+- No overlay answer within 10 minutes: the client asks `/v1/status` once (`done` → ok, `canceled` → `canceled`, else `timeout`) and never cancels the order, so the server's sweep can still credit it.
+- After the player approved, `/v1/confirm` is retried 3 times (1 s, 3 s, 8 s) on network errors, 5xx and 429; if it still fails the result is `offline` or `steam` and the order stays pending for the sweep.
+- `createShop` also takes test-only options: `testHttp` (allows plain http to 127.0.0.1/localhost), `timing` and `platform`; `fetchImpl` replaces the pinned transport and is used only by tests (main.js never passes it).
 
 ## 3. Game (`game/index.html`)
 
-- Paid skins in Lab > Costumes, after the existing costumes: name, colour preview, the bonus tag (e.g. "+5% damage"), and either "Owned"/"Wear" or the gem price. Unowned paid skin: if the player has enough gems, ask (`ask()`, Cancel default) "Unlock Aurora Suit for 500 gems?" then `shop.unlock`; otherwise open the Top up screen.
-- **Top up screen**: gem balance, the 3 packs (gems and the real price formatted with `Intl.NumberFormat` from `amount/100` and `currency`), a Buy button each, a line saying purchases go through Steam and that the shop server keeps the SteamID, gems and skins, and a status line while the Steam overlay is open ("Finish the purchase in the Steam overlay"). Results: success toast with the new balance, canceled, or an error message.
+- Paid skins in the Lab under their own heading "Steam Suits" after Costumes (the Costumes heading says "looks only"): name, colour preview, the bonus tag (e.g. "+5% damage"), and either "Owned"/"Wear" or the gem price. Unowned paid skin: if the player has enough gems, ask (`ask()`, Cancel default) "Unlock Aurora Suit for 500 gems?" then `shop.unlock`; otherwise open the Top up screen.
+- **Top up screen**: gem balance, the 3 packs (gems and the real price formatted with `Intl.NumberFormat` from `amount/100` and `currency`), a Buy button each, a line saying purchases go through Steam and that the shop server keeps the SteamID, gems and skins, and a status line while the Steam overlay is open ("Finish the purchase in the Steam overlay"). Results (success with the new balance, canceled, or an error message) show in a message line inside the screen, because the HUD toast is hidden there. Unlocking a paid suit does not count for the costume achievement, so no achievement can be bought.
 - Without `steamBridge.shop`, with `info().enabled===false`, in the demo (`DEMO`) or on the web: no Top up button; paid skins show "Steam version" and cannot be worn.
 - The owned list comes only from `steamBridge.shop.info()`/wallet results, never from `META` (so editing local saves cannot unlock paid skins). `META.sel.skin` may hold a paid skin id; if it is not owned, the game shows Classic.
-- Bonus: one function `skinFx(k)` returns `1 + fx[k]` for the worn, owned paid skin and `1` otherwise, and always `1` in the Daily and Weekly Challenges. Damage, digging speed, move speed and turret damage multiply at the point of use. Max health and Core max health are applied so that loading a save, switching skins between sessions or replaying a night never adds up (a test must prove it).
+- Bonus: one function `skinFx(k)` returns `1 + fx[k]` for the worn, owned paid skin and `1` otherwise, and always `1` in the Daily and Weekly Challenges. Weapon damage (every weapon shot, not bombs), digging speed, move speed and turret damage multiply at the point of use. Max health and Core max health are applied so that loading a save, switching skins between sessions or replaying a night never adds up (a test must prove it).
 - Every string in `L.en`, `L.id`, `L.es`, `L.zh`; gamepad focus keys (`PADK`) for the new buttons, `.sheet` for the new screen; check 844×390 touch layout.
 - Tests: `tests/shop.py` drives the UI with a fake `steamBridge.shop` (open the page with `?debug` so `__DH` stays available).
 
