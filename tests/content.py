@@ -66,8 +66,8 @@ async def main():
             await pg.wait_for_timeout(150)
         # ---- quests go on after the first 21
         q=await ev("()=>{const D=__DH;if(D.mode==='perk')D.pickPerk(0);D.S.quest=21;D.S.day=13;const x0=D.S.ore.x;for(let k=0;k<150&&D.S.quest===21;k++)D.tick(1);return {n:D.QUESTS.length,quest:D.S.quest,gain:D.S.ore.x-x0,mode:D.mode,dead:!!D.P.dead}}")
-        # 35 quests until v1.4; v1.5 appends 4 Rift quests (tests/world.py checks them)
-        check('at least 35 quests, and the chain continues',q['n']>=35 and q['quest']>=22 and q['gain']>=6,q)
+        # 35 quests until v1.4; v1.5 appends 3 farming quests (35-37) and 4 Rift quests (38-41)
+        check('42 quests, and the chain continues',q['n']==42 and q['quest']>=22 and q['gain']>=6,q)
         # ---- two more villagers and their services
         v=await ev("()=>{const D=__DH;D.S.maxD=40;D.S.cMined=99;D.S.chestsOpened=1;for(const t of D.turrets)D.upgradeTurret(t);for(let k=0;k<6;k++)D.villageDawn();return Object.keys(D.S.vil)}")
         check('five villagers arrive',sorted(v)==['brann','mira','pip','rook','tova'],v)
@@ -89,7 +89,7 @@ async def main():
         check('windmill gives blocks, well heals in the morning',dz['blocks']==6 and dz['hp']==dz['max'],dz)
         await ev("()=>{const D=__DH;D.P.x=D.core.x+70;D.P.y=D.core.y;D.P.vy=0;D.S.phase='day';D.tick(30)}");await pg.wait_for_timeout(600)
         await pg.keyboard.press('b');await pg.wait_for_timeout(700)
-        check('shop shows 8 decorations with names',await pg.locator('#gridVil .card').count()==8)
+        check('shop shows 9 decorations with names (8 + Farm Plot in Cozy)',await pg.locator('#gridVil .card').count()==9)
         await pg.keyboard.press('Escape');await pg.wait_for_timeout(300)
         # ---- interface size and resource shapes
         z0=await ev("()=>parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--z'))")

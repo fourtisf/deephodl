@@ -131,7 +131,7 @@ async def main():
         check('the win is saved in the same step',sv.get('heart')==1 and sv.get('hhp')==0)
         await ev("()=>{__DH.setModeRaw('menu');__DH.newRun();__DH.load('cz')}")
         check('after loading the Heart stays destroyed',await ev("()=>__DH.HRT===null&&__DH.S.heart===1"))
-        check('the Rift quests come after the old ones',await ev("()=>__DH.QUESTS.length===39&&__DH.QUESTS[38].k==='qs_38'&&__DH.T('qs_34')==='Survive 30 nights'"))
+        check('the Rift quests come after the old ones',await ev("()=>__DH.QUESTS.length===42&&__DH.QUESTS[41].k==='qs_41'&&__DH.T('qs_38')==='Buy the Rift Drill'&&__DH.T('qs_34')==='Survive 30 nights'"))
         # Peaceful: the Heart never attacks
         await fresh()
         await ev("()=>{__DH.META.sel.mode='peace';__DH.start(undefined,'s')}");await pg.wait_for_timeout(300)
