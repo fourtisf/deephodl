@@ -242,8 +242,7 @@ async function main() {
     ok(r.body.steamid === P.id.steamid, 'steamid comes from the verified ticket', r.body.steamid);
     ok(r.body.currency === 'IDR' && r.body.canBuy === true, 'Indonesian player: currency IDR, canBuy', r.body);
     ok(JSON.stringify(r.body.store.packs) === JSON.stringify([
-      { id: 'g500', gems: 500, amount: 4499900, currency: 'IDR' }, { id: 'g1000', gems: 1000, amount: 8999900, currency: 'IDR' },
-      { id: 'g3000', gems: 3000, amount: 20699900, currency: 'IDR' }]), 'store in IDR', r.body.store);
+      { id: 'g500', gems: 500, amount: 4499900, currency: 'IDR' }, { id: 'g1000', gems: 1000, amount: 7999900, currency: 'IDR' }]), 'store in IDR', r.body.store);
     ok(JSON.stringify(r.body.store.skins) === JSON.stringify(['aurora', 'quartz', 'bastion', 'comet', 'circuit', 'aegis'].map((id) => ({ id, gems: 500 }))), 'six skins at 500 gems', r.body.store.skins);
     ok(r.body.wallet && r.body.wallet.gems === 0 && Array.isArray(r.body.wallet.owned) && !r.body.wallet.owned.length && r.body.wallet.ent && r.body.wallet.ent.p && r.body.wallet.ent.s, 'new player has an empty signed wallet', r.body.wallet);
     ok(!JSON.parse(fs.readFileSync(path.join(dataDir, 'db.json'), 'utf8')).players[P.id.steamid], 'signing in leaves no player record (made on the first buy or unlock)');
@@ -252,10 +251,10 @@ async function main() {
     c = lastCall('GetUserInfo');
     ok(c.http === 'GET' && c.params.steamid === P.id.steamid && c.iface === 'ISteamMicroTxnSandbox', 'GetUserInfo: GET on the sandbox interface', c);
     r = await sess(P.gb);
-    ok(r.status === 200 && r.body.currency === 'USD' && r.body.canBuy === true && JSON.stringify(r.body.store.packs.map((p) => [p.amount, p.currency])) === '[[499,"USD"],[999,"USD"],[2499,"USD"]]',
+    ok(r.status === 200 && r.body.currency === 'USD' && r.body.canBuy === true && JSON.stringify(r.body.store.packs.map((p) => [p.amount, p.currency])) === '[[499,"USD"],[899,"USD"]]',
       'currency not in the table (GBP): USD prices', r.body);
     r = await sess(P.eu);
-    ok(r.status === 200 && r.body.currency === 'EUR' && JSON.stringify(r.body.store.packs.map((p) => [p.amount, p.currency])) === '[[499,"EUR"],[999,"EUR"],[2499,"EUR"]]', 'EUR player: EUR prices', r.body);
+    ok(r.status === 200 && r.body.currency === 'EUR' && JSON.stringify(r.body.store.packs.map((p) => [p.amount, p.currency])) === '[[499,"EUR"],[899,"EUR"]]', 'EUR player: EUR prices', r.body);
     r = await req('POST', '/v1/session', { body: { ticket: 'deadbeef', lang: 'en' } });
     ok(r.status === 401 && r.text === '{"error":"auth"}', 'unknown ticket -> auth', r);
     const nAuth = calls('AuthenticateUserTicket').length;
@@ -301,13 +300,13 @@ async function main() {
     const oidEuWeb = r.body && r.body.orderid;
     ok(r.status === 200 && r.body.steamurl === 'https://127.0.0.1/checkout/approvetxn/' + mock.txns.get(oidEuWeb).transid + '/', 'web buy returns steamurl', r);
     c = lastCall('InitTxn');
-    ok(c.params.usersession === 'web' && c.params.ipaddress === '127.0.0.1' && c.params['amount[0]'] === '999' && c.params.currency === 'EUR' && c.params['itemid[0]'] === '2' && c.params['description[0]'] === '1000 Gems',
+    ok(c.params.usersession === 'web' && c.params.ipaddress === '127.0.0.1' && c.params['amount[0]'] === '899' && c.params.currency === 'EUR' && c.params['itemid[0]'] === '2' && c.params['description[0]'] === '1000 Gems',
       'InitTxn web: usersession=web, ipaddress, EUR amount', c.params);
-    r = await buy(tId, 'g3000', false);
+    r = await buy(tId, 'g1000', false);
     const oidBig = r.body && r.body.orderid;
     c = lastCall('InitTxn');
-    ok(r.status === 200 && !('usersession' in c.params) && !('ipaddress' in c.params) && c.params['amount[0]'] === '20699900' && c.params['itemid[0]'] === '3' && c.params['description[0]'] === '3000 Gems',
-      'InitTxn g3000 IDR, web:false sends no usersession/ipaddress', c.params);
+    ok(r.status === 200 && !('usersession' in c.params) && !('ipaddress' in c.params) && c.params['amount[0]'] === '7999900' && c.params['itemid[0]'] === '2' && c.params['description[0]'] === '1000 Gems',
+      'InitTxn g1000 IDR, web:false sends no usersession/ipaddress', c.params);
     const tGb = await tok(P.gb);
     r = await buy(tGb, 'g500');
     c = lastCall('InitTxn');
@@ -515,7 +514,7 @@ async function main() {
     ok(r.status === 404 && r.body.error === 'notfound', 'unknown orderid -> notfound', r);
     r = await status(tGb, '99999999999999999999');
     ok(r.status === 404 && r.body.error === 'notfound', 'unknown 20-digit orderid -> notfound', r);
-    mock.txns.set('4242424242', { orderid: '4242424242', transid: '1', steamid: P.gb.steamid, status: 'Approved', itemid: '3', amount: '2499', currency: 'USD', finalizes: 0, queries: 0 });
+    mock.txns.set('4242424242', { orderid: '4242424242', transid: '1', steamid: P.gb.steamid, status: 'Approved', itemid: '2', amount: '899', currency: 'USD', finalizes: 0, queries: 0 });
     r = await confirm(tGb, '4242424242', true);
     const r2 = await status(tGb, '4242424242');
     ok(r.status === 404 && r2.status === 404 && fin('4242424242') === 0 && await gems(tGb) === 0, 'an order Steam knows but this server never created is never credited', [r, r2]);

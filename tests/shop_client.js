@@ -98,9 +98,9 @@ function fakeSteam(steamid, o = {}) {
 }
 
 /* ----- fake shop server (docs/SHOP.md endpoints, real Ed25519 signatures) ----- */
-const PACKS = { g500: 500, g1000: 1000, g3000: 3000 };
+const PACKS = { g500: 500, g1000: 1000 };
 const SKINS = ['aurora', 'quartz', 'bastion', 'comet', 'circuit', 'aegis'];
-const PRICES = { USD: [499, 999, 2499], IDR: [4499900, 8999900, 20699900] };
+const PRICES = { USD: [499, 899], IDR: [4499900, 7999900] };
 // Bundles (v1.6.1), as server/catalog.json has them; prism comes only with complete.
 const BUNDLES = {
   starter: { gems: 500, skins: [], once: true, IDR: 2799900, USD: 299 },
@@ -310,7 +310,7 @@ async function rawTls(opts) {
   const shop1 = createShop({ steam: st1, config: cfg, userData: ud1, log, timing: FAST });
   shops.push(shop1);
   r = await shop1.open('id');
-  check('open() over pinned TLS: store, wallet, currency, canBuy', r.ok === true && r.currency === 'IDR' && r.canBuy === true && r.store.packs.length === 3
+  check('open() over pinned TLS: store, wallet, currency, canBuy', r.ok === true && r.currency === 'IDR' && r.canBuy === true && r.store.packs.length === 2
     && r.store.packs[0].id === 'g500' && r.store.packs[0].amount === 4499900 && r.store.packs[0].currency === 'IDR' && r.store.skins.length === 6
     && r.wallet.gems === 0 && Array.isArray(r.wallet.owned), r);
   const sreq = srv.reqsTo('/v1/session').pop();

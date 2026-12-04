@@ -263,8 +263,8 @@ function fakeSteam(mock, steamid, o = {}) {
     let r = await A.open('id');
     check('open(): {ok, store, wallet, currency, canBuy}', r && r.ok === true && keys(r) === 'canBuy,currency,ok,store,wallet', r);
     check('open(): Indonesian player gets currency IDR and canBuy', r.currency === 'IDR' && r.canBuy === true, [r.currency, r.canBuy]);
-    check('open(): store packs in IDR hundredths (44.999 / 89.999 / 206.999) and 6 skins at 500 gems', same(r.store, expectStore('IDR'))
-      && same(r.store.packs.map((p) => p.amount), [4499900, 8999900, 20699900]) && r.store.skins.length === 6 && r.store.skins.every((s) => s.gems === 500), r.store);
+    check('open(): store packs in IDR hundredths (44.999 / 79.999) and 6 skins at 500 gems', same(r.store, expectStore('IDR'))
+      && same(r.store.packs.map((p) => p.amount), [4499900, 7999900]) && r.store.skins.length === 6 && r.store.skins.every((s) => s.gems === 500), r.store);
     check('open(): wallet {gems:0, owned:[], ent} signed for this SteamID', walletIs(r.wallet, 0, []), r.wallet);
     const auth = mock.callsOf('AuthenticateUserTicket');
     check('session: AuthenticateUserTicket with key, appid, the hex ticket from Steam and identity', auth.length === 1 && keys(auth[0].params) === 'appid,identity,key,ticket'
@@ -285,15 +285,15 @@ function fakeSteam(mock, steamid, o = {}) {
     const ip1 = init1.length === 1 ? init1[0].params : {};
     check('InitTxn: exactly key, orderid, steamid, appid, itemcount, language, currency, itemid[0], qty[0], amount[0], description[0]',
       keys(ip1) === 'amount[0],appid,currency,description[0],itemcount,itemid[0],key,language,orderid,qty[0],steamid', keys(ip1));
-    check('InitTxn: 1000 Gems, item 2, IDR 8999900, language en, itemcount 1, qty 1, this steamid', ip1.steamid === SID && ip1.itemcount === '1' && ip1.language === 'en'
-      && ip1.currency === 'IDR' && ip1['itemid[0]'] === '2' && ip1['qty[0]'] === '1' && ip1['amount[0]'] === '8999900' && ip1['description[0]'] === '1000 Gems', ip1);
+    check('InitTxn: 1000 Gems, item 2, IDR 7999900, language en, itemcount 1, qty 1, this steamid', ip1.steamid === SID && ip1.itemcount === '1' && ip1.language === 'en'
+      && ip1.currency === 'IDR' && ip1['itemid[0]'] === '2' && ip1['qty[0]'] === '1' && ip1['amount[0]'] === '7999900' && ip1['description[0]'] === '1000 Gems', ip1);
     check('InitTxn: orderid is a decimal uint64 from 63 bits', /^\d{1,19}$/.test(oid1 || '') && BigInt(oid1) > 0n && BigInt(oid1) < 2n ** 63n, oid1);
     const fin1 = mock.callsOf('FinalizeTxn', oid1);
     check('FinalizeTxn v2 once with key, orderid, appid', fin1.length === 1 && keys(fin1[0].params) === 'appid,key,orderid', fin1.map((c) => c.params));
     let d = db();
     const o1 = d.orders[oid1];
     check('db: order {steamid, pack, currency, amount, status done, transid, created, updated}', o1 && o1.steamid === SID && o1.pack === 'g1000' && o1.currency === 'IDR'
-      && o1.amount === 8999900 && o1.status === 'done' && o1.transid === mock.txns.get(oid1).transid && Number.isFinite(o1.created) && Number.isFinite(o1.updated), o1);
+      && o1.amount === 7999900 && o1.status === 'done' && o1.transid === mock.txns.get(oid1).transid && Number.isFinite(o1.created) && Number.isFinite(o1.updated), o1);
     check('db: player has 1000 gems', d.players[SID] && d.players[SID].gems === 1000 && same(d.players[SID].owned, []), d.players[SID]);
     check('ledger: one credit line for the order', ledger().filter((l) => l.kind === 'credit' && l.orderid === oid1 && l.gems === 1000).length === 1, ledger());
     check('server: /v1/buy and /v1/confirm answered 200', reqLines().some((l) => / POST \/v1\/buy 200 /.test(l)) && reqLines().some((l) => / POST \/v1\/confirm 200 /.test(l)));
@@ -403,7 +403,7 @@ function fakeSteam(mock, steamid, o = {}) {
     const t1 = mock.txns.get(oid1);
     const now = iso(clock());
     mock.report.push({ orderid: oid1, transid: t1.transid, steamid: SID, status: 'Refunded', currency: 'IDR', time: now, country: 'ID', usstate: '',
-      items: [{ itemid: 2, qty: 1, amount: 8999900, vat: 0, itemstatus: 'Refunded' }] });
+      items: [{ itemid: 2, qty: 1, amount: 7999900, vat: 0, itemstatus: 'Refunded' }] });
     mock.report.push({ orderid: oid3, transid: t3.transid, steamid: SID, status: 'Succeeded', currency: 'IDR', time: now, country: 'ID', usstate: '',
       items: [{ itemid: 1, qty: 1, amount: 4499900, vat: 0, itemstatus: 'Succeeded' }] });
     const rep = await server.runReport();
@@ -463,8 +463,8 @@ function fakeSteam(mock, steamid, o = {}) {
     i = await D2.info();
     check('a cache of another SteamID is ignored: info() owned [] gems 0', same(i, { enabled: true, owned: [], gems: 0 }), i);
     r = await D2.open('en');
-    check('GBP wallet: charged the USD prices (4.99 / 9.99 / 24.99)', r.ok === true && r.currency === 'USD' && same(r.store, expectStore('USD'))
-      && same(r.store.packs.map((p) => p.amount), [499, 999, 2499]) && walletIs(r.wallet, 0, [], SID2), r);
+    check('GBP wallet: charged the USD prices (4.99 / 8.99)', r.ok === true && r.currency === 'USD' && same(r.store, expectStore('USD'))
+      && same(r.store.packs.map((p) => p.amount), [499, 899]) && walletIs(r.wallet, 0, [], SID2), r);
     r = await D2.unlock('aurora');
     check('the other account owns nothing: unlock -> gems', same(r, { ok: false, error: 'gems' }), r);
     D2.dispose();

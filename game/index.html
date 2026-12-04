@@ -576,7 +576,7 @@ body.touch #savedTag.show{transform:none}
 .tustat.wait{color:#e0d8ff;background:rgba(143,123,255,.09);border-color:rgba(143,123,255,.5)}
 @keyframes waitDot{50%{opacity:.25;transform:scale(.7)}}
 .tustat.wait::before{content:'';display:inline-block;width:8px;height:8px;border-radius:50%;background:#3ef0c3;box-shadow:0 0 8px rgba(62,240,195,.8);margin-right:9px;vertical-align:1px;animation:waitDot 1s ease-in-out infinite}
-.tugrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:22px 0 12px}
+.tugrid{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:12px;margin:22px 0 12px}
 .tugrid:empty{display:none}
 .tucard{position:relative;display:flex;flex-direction:column;align-items:center;text-align:center;min-width:0;padding:22px 14px 14px;border-radius:16px;background:linear-gradient(180deg,rgba(143,123,255,.1),rgba(12,16,38,.6) 62%);border:1px solid rgba(143,123,255,.32);transition:transform .15s,border-color .15s,box-shadow .15s}
 .tucard:hover{transform:translateY(-3px);border-color:rgba(62,240,195,.5);box-shadow:0 12px 30px rgba(0,0,0,.32)}
@@ -2997,13 +2997,14 @@ async function gemUnlock(s){if(SHOP.busy||!SHOP.on)return;SHOP.busy=true;SHOP.jo
  shopApply();if(r.ok&&paidOwned(s.id))labBought('g:'+s.id)}
 // Top up screen: the packs the server sends (gems, real price), a Buy button each, the privacy line and the purchase status.
 // The packs shown in the preview (web, demo, desktop app with the shop off): the same as server/catalog.json, in USD.
-const SHOP_PV=[['g500',500,499],['g1000',1000,999],['g3000',3000,2499]].map(p=>({id:p[0],gems:p[1],amount:p[2],currency:'USD'}));
+const SHOP_PV=[['g500',500,499],['g1000',1000,899]].map(p=>({id:p[0],gems:p[1],amount:p[2],currency:'USD'}));
 // Bundles (v1.6.1, docs/SHOP.md "Bundles"): bought with real money like a pack (/v1/buy with the bundle id). The real Top up
 // shows the server's store.bundles; the preview shows SHOP_BV (the same as server/catalog.json, in USD). A bundle suit the
 // player owns comes back as its gem price; Prism (bundle:'complete') has no gem price and comes only with Complete.
 const SHOP_BV=[['starter',500,[],1,299],['fighter',0,['aurora','circuit','bastion'],0,1249],['explorer',0,['quartz','comet','aegis'],0,1249],['complete',0,['aurora','quartz','bastion','comet','circuit','aegis','prism'],0,2299]]
  .map(b=>({id:b[0],gems:b[1],skins:b[2],once:!!b[3],amount:b[4],currency:'USD',bought:false}));
-// "Save N%" is measured against 500 gems = USD 4.99 per Gem Suit (the 500-gem pack in the store's currency when there is one).
+// "Save N%" is measured against the cheapest mix of gem packs that buys the same gems (500 per Gem Suit), in the bundle's
+// currency; with no packs in that currency it falls back to 500 gems = USD 4.99 per suit.
 const BUN_REF=499;
 // tuAt: the bundle to show when Top up has loaded (the Prism card opens it). buOnce: once-per-account bundles bought or
 // refused as already used in this session, until the next store from the server says so.
@@ -3013,9 +3014,12 @@ function bunOf(b){if(!b||typeof b!=='object'||typeof b.id!=='string'||!/^[a-z0-9
  return{id:b.id,gems:+b.gems>0&&isFinite(+b.gems)?Math.round(+b.gems):0,skins:sk,amount:+b.amount,currency:String(b.currency||SHOP.currency||'USD').toUpperCase(),once:b.once===true,bought:b.bought===true||buOnce.indexOf(b.id)>=0}}
 function bunList(pv){const src=pv?SHOP_BV:SHOP.store&&Array.isArray(SHOP.store.bundles)?SHOP.store.bundles:[];return src.map(bunOf).filter(Boolean)}
 function bunName(b){return L.en['bu_n_'+b.id]!==undefined?T('bu_n_'+b.id):b.id}
-function bunRef(c,pv){if(!pv){const pk=(SHOP.store&&Array.isArray(SHOP.store.packs)?SHOP.store.packs:[]).find(p=>p&&+p.gems===500&&+p.amount>0&&String(p.currency||SHOP.currency).toUpperCase()===c);if(pk)return +pk.amount}return c==='USD'?BUN_REF:0}
-// What the bundle is worth as 500-gem packs (its gems plus 500 gems per Gem Suit; Prism has no gem price) and the saving, rounded down.
-function bunWorth(b,pv){const r=bunRef(b.currency,pv);if(!r)return 0;const g=b.gems+b.skins.reduce((a,id)=>{const s=SKINS.find(x=>x.id===id);return a+(s&&s.gem?s.gem:0)},0);return g/500*r}
+function bunPacks(c,pv){return (pv?SHOP_PV:SHOP.store&&Array.isArray(SHOP.store.packs)?SHOP.store.packs:[]).filter(p=>p&&+p.gems>0&&+p.amount>0&&isFinite(+p.gems)&&isFinite(+p.amount)&&String(p.currency||SHOP.currency).toUpperCase()===c).map(p=>({g:Math.round(+p.gems),a:+p.amount}))}
+// What the bundle is worth bought as gem packs: its gems plus 500 gems per Gem Suit (Prism has no gem price), at the
+// cheapest mix of packs that gives at least that many gems; and the saving, rounded down.
+function bunWorth(b,pv){const g=b.gems+b.skins.reduce((a,id)=>{const s=SKINS.find(x=>x.id===id);return a+(s&&s.gem?s.gem:0)},0);if(!(g>0))return 0;const pk=bunPacks(b.currency,pv);
+ if(!pk.length)return b.currency==='USD'?g/500*BUN_REF:0;const u=pk.reduce((a,p)=>{let x=a,y=p.g;while(y){[x,y]=[y,x%y]}return x},0),n=Math.ceil(g/u),c=new Float64Array(n+1).fill(Infinity);c[0]=0;
+ for(let i=1;i<=n;i++)for(const p of pk){const v=c[Math.max(0,i-p.g/u)]+p.a;if(v<c[i])c[i]=v}return c[n]}
 function bunSave(b,pv){const w=bunWorth(b,pv);return w>b.amount?Math.floor((1-b.amount/w)*100+1e-9):0}
 // own: the bundle's suits owned already; all: nothing new in it (Buy off, "Owned"); used: a once-per-account bundle already
 // bought; back: the gems owned suits come back as; can: Buy allowed (a gems-only bundle only while gems can still be used).
@@ -3084,7 +3088,7 @@ function renderTopup(){$('tuIc').src=ICON.gemp;$('tuLock').src=ICON.lock;$('tuN'
  renderBundles(false);
  // With a controller, the Cancel button takes the focus while the Buy buttons are off.
  if(can&&!tuCan&&mode==='topup'&&PAD.on&&INDEV==='pad'){const c=padCur();if(!c||c.disabled)padFocus(cb)}}
-// Preview: the 3 packs (USD), the 6 Gem Suits with their colours and bonus, one line saying where gems are sold and
+// Preview: the gem packs (USD), the 6 Gem Suits with their colours and bonus, one line saying where gems are sold and
 // "Get it on Steam" (disabled as "Coming soon to Steam" while LINKS.steam is empty). No Buy button, no balance.
 function renderPreview(){const app=!!window.steamBridge&&!DEMO,gl=gemLeft(),t=gl.l.length,paid=SKINS.filter(s=>s.gem),lp=paid.map(s=>s.gem).sort((a,b)=>a-b),bp=bestPack(SHOP_PV),
   cnt=g=>{let n=0,a=0;for(const v of lp){a+=v;if(a>g)break;n++}return n};

@@ -7,7 +7,7 @@ URL=(pathlib.Path(__file__).resolve().parent.parent/"game"/"index.html").as_uri(
 # contract-shaped results ({enabled, owned, gems} / {ok, store, wallet, currency, canBuy} / {ok, wallet} / {ok:false, error}).
 # Covered: no bridge, demo and enabled:false turn the shop off (no Top up; "Steam version" on the web and in the demo, "not
 # available right now" or "Steam is not running" in the desktop app; paid skins cannot be worn even with an edited META); the
-# gem balance; the "Gem Suits" name in 4 languages; the Top up screen (3 packs, prices in USD / IDR / EUR per language, labels
+# gem balance; the "Gem Suits" name in 4 languages; the Top up screen (2 packs, prices in USD / IDR / EUR per language, labels
 # and BEST VALUE against the suits left and the balance, loading and waiting lines, Buy disabled while busy, when canBuy is
 # false or when nothing is left to buy); buy success, Cancel (not paid / paid after all) and every error code; timeouts, the
 # quiet re-check after a timed-out purchase and late results (open, buy, unlock); the unlock flow through ask() with its
@@ -23,7 +23,7 @@ URL=(pathlib.Path(__file__).resolve().parent.parent/"game"/"index.html").as_uri(
 FAKE=r"""(()=>{let cfg={};try{const m=location.search.match(/[?&]shopcfg=([^&]*)/);if(m)cfg=JSON.parse(decodeURIComponent(m[1]))||{}}catch(e){}
  window.__shopCalls=[];window.__shopCfg=Object.assign({bridge:true,enabled:true,gems:1000,owned:[],currency:'USD',canBuy:true,info:'ok',open:'ok',buy:'ok',unlock:'ok',delay:15,missing:'',hold:[],nosteam:false,cancelPaid:false},cfg);
  if(!window.__shopCfg.bridge)return;
- const PK={USD:[['g500',500,499],['g1000',1000,999],['g3000',3000,2499]],IDR:[['g500',500,4499900],['g1000',1000,8999900],['g3000',3000,20699900]],EUR:[['g500',500,499],['g1000',1000,999],['g3000',3000,2499]]},
+ const PK={USD:[['g500',500,499],['g1000',1000,899]],IDR:[['g500',500,4499900],['g1000',1000,7999900]],EUR:[['g500',500,499],['g1000',1000,899]]},
   // Bundles (v1.6.1): [id, gems, suits, once, USD/EUR, IDR]. Complete lists Prism unless cfg.noprism (the game then shows 6 suits).
   BU=[['starter',500,[],true,299,2799900],['fighter',0,['aurora','circuit','bastion'],false,1249,11299900],['explorer',0,['quartz','comet','aegis'],false,1249,11299900],['complete',0,['aurora','quartz','bastion','comet','circuit','aegis','prism'],false,2299,20699900]],
   bun=c=>c.nobundles?undefined:BU.map(b=>({id:b[0],gems:b[1],skins:c.noprism?b[2].filter(x=>x!=='prism'):b[2].slice(),amount:c.currency==='IDR'?b[5]:b[4],currency:c.currency,once:b[3],bought:b[3]&&(c.bought||[]).includes(b[0])})),
@@ -92,7 +92,7 @@ async def main():
         async def vis(sel): return await ev("(s)=>{const e=document.querySelector(s);return !!e&&e.offsetParent!==null}",sel)
         async def calls(kind): return await ev("(k)=>__shopCalls.filter(c=>c[0]===k)",kind)
         async def ncalls(kind): return len(await calls(kind))
-        async def topup_ready(): return await until("()=>__DH.mode==='topup'&&document.querySelectorAll('.tucard').length===3&&!__DH.SHOP.busy&&!document.getElementById('tuStat').classList.contains('wait')")
+        async def topup_ready(): return await until("()=>__DH.mode==='topup'&&document.querySelectorAll('.tucard').length===2&&!__DH.SHOP.busy&&!document.getElementById('tuStat').classList.contains('wait')")
         cards="()=>[...document.querySelectorAll('.tucard')].map(c=>({g:c.querySelector('.tug').textContent,f:c.querySelector('.tufor').textContent,best:c.classList.contains('tubv'),d:c.querySelector('.tubuy').disabled}))"
         msg_done="()=>!__DH.SHOP.busy&&document.getElementById('tuMsg').textContent!==''"
         await pg.goto(URL);await until("()=>!!window.__DH")
@@ -157,13 +157,13 @@ async def main():
         await topup_ready()
         tp=await ev("()=>({open:__shopCalls.filter(c=>c[0]==='open'),cards:[...document.querySelectorAll('.tucard')].map(c=>({g:c.querySelector('.tug').textContent,p:c.querySelector('.tup').textContent,f:c.querySelector('.tufor').textContent,best:c.classList.contains('tubv'),tag:(c.querySelector('.tubest')||{}).textContent||'',k:c.querySelector('[data-tu]').dataset.tu,d:c.querySelector('.tubuy').disabled})),st:document.getElementById('tuStat').className,n:document.getElementById('tuN').textContent,cancel:document.getElementById('tuCancel').classList.contains('hidden')})")
         check('open() called with the game language',tp['open']==[['open','en']],tp['open'])
-        check('three packs with gem amounts',[c['g'] for c in tp['cards']]==['500','1,000','3,000'],tp['cards'])
-        check('USD prices formatted',[norm(c['p']) for c in tp['cards']]==['$4.99','$9.99','$24.99'],[c['p'] for c in tp['cards']])
-        check('pack labels count the current balance (1,000 gems): 3 of 6, 4 of 6, All 6',[c['f'] for c in tp['cards']]==[await Fm('tu_for',{'n':3,'t':6}),await Fm('tu_for',{'n':4,'t':6}),await Fm('tu_all',{'t':6})],[c['f'] for c in tp['cards']])
-        check('no BEST VALUE on g3000 while it would leave gems that buy nothing (1,000 gems already)',not any(c['best'] for c in tp['cards']),tp['cards'])
+        check('two packs with gem amounts',[c['g'] for c in tp['cards']]==['500','1,000'],tp['cards'])
+        check('USD prices formatted',[norm(c['p']) for c in tp['cards']]==['$4.99','$8.99'],[c['p'] for c in tp['cards']])
+        check('pack labels count the current balance (1,000 gems): 3 of 6, 4 of 6',[c['f'] for c in tp['cards']]==[await Fm('tu_for',{'n':3,'t':6}),await Fm('tu_for',{'n':4,'t':6})],[c['f'] for c in tp['cards']])
+        check('BEST VALUE on g1000 (lowest price per gem, 2,000 gems still needed)',[c['best'] for c in tp['cards']]==[False,True],tp['cards'])
         bv=await ev("()=>{const D=__DH;D.SHOP.gems=0;D.renderTopup();const r=[...document.querySelectorAll('.tucard')].map(c=>[c.classList.contains('tubv'),(c.querySelector('.tubest')||{}).textContent||'']);D.SHOP.gems=1000;D.renderTopup();return r}")
-        check('best value tag on g3000 with 0 gems (from the data)',[x[0] for x in bv]==[False,False,True] and bv[2][1]==await T('tu_best'),bv)
-        check('Buy buttons with data-tu keys, enabled, status line hidden, no Cancel',[c['k'] for c in tp['cards']]==['b:g500','b:g1000','b:g3000'] and not any(c['d'] for c in tp['cards']) and 'hidden' in tp['st'] and tp['cancel'],tp)
+        check('best value tag on g1000 with 0 gems (from the data)',[x[0] for x in bv]==[False,True] and bv[1][1]==await T('tu_best'),bv)
+        check('Buy buttons with data-tu keys, enabled, status line hidden, no Cancel',[c['k'] for c in tp['cards']]==['b:g500','b:g1000'] and not any(c['d'] for c in tp['cards']) and 'hidden' in tp['st'] and tp['cancel'],tp)
         pv=await T('tu_priv')
         check('privacy line shown and names the purchase history, no "only"',await ev("()=>document.querySelector('.tunote span').textContent")==pv and 'purchase history' in pv and 'currency' in pv and not re.search(r'\bonly\b',pv),pv)
         # buy: waiting line, buttons disabled, a Cancel button, then the new balance (the fake's reply is held until released)
@@ -216,7 +216,7 @@ async def main():
         # canBuy false, open() errors, a missing buy()
         await ev("()=>{__shopCfg.canBuy=false}");await pg.click('#tuBtn');await topup_ready()
         cb=await ev("()=>({st:document.getElementById('tuStat').textContent,dis:[...document.querySelectorAll('.tubuy')].map(b=>b.disabled)})")
-        check('canBuy false: Buy disabled with an explanation',cb['dis']==[True,True,True] and cb['st']==await T('tu_cant'),cb)
+        check('canBuy false: Buy disabled with an explanation',cb['dis']==[True,True] and cb['st']==await T('tu_cant'),cb)
         nb=await ncalls('buy')
         await pg.click('[data-tu="b:g500"]',force=True);await frames(4)
         check('canBuy false: clicking Buy does nothing',await ncalls('buy')==nb)
@@ -231,7 +231,7 @@ async def main():
         sl=await ev("()=>({st:document.getElementById('tuStat').textContent,dis:[...document.querySelectorAll('.tubuy')].every(b=>b.disabled)})")
         check('open() timeout: "the shop is taking too long" (not the payment text), Buy disabled',sl['st']==await T('se_slow') and sl['st']!=await T('se_timeout') and sl['dis'],sl)
         await ev("()=>{__shopCfg.hold=[];__release('open')}")
-        check('a late open() result enables Buy and clears the error',await until("()=>[...document.querySelectorAll('.tubuy')].length===3&&[...document.querySelectorAll('.tubuy')].every(b=>!b.disabled)&&document.getElementById('tuStat').classList.contains('hidden')"))
+        check('a late open() result enables Buy and clears the error',await until("()=>[...document.querySelectorAll('.tubuy')].length===2&&[...document.querySelectorAll('.tubuy')].every(b=>!b.disabled)&&document.getElementById('tuStat').classList.contains('hidden')"))
         await ev("()=>{__DH.SHOP_MS.open=45000}")
         # timeouts: a call that hangs settles as 'timeout'; a late result still updates the wallet
         r=await ev("async()=>{__shopCfg.open='hang';const r=await __DH.shopCall('open',['en'],80);__shopCfg.open='ok';return r}")
@@ -250,11 +250,11 @@ async def main():
 
         # ---- 6. prices per language and currency
         idr_ok=True
-        for lang,cur,want,gt in [('id','IDR',['Rp 44.999','Rp 89.999','Rp 206.999'],'Kostum Gem'),('en','IDR',['IDR 44,999','IDR 89,999','IDR 206,999'],'Gem Suits'),('es','EUR',['4,99 €','9,99 €','24,99 €'],'Trajes de gema'),('zh','USD',['US$4.99','US$9.99','US$24.99'],'宝石套装')]:
+        for lang,cur,want,gt in [('id','IDR',['Rp 44.999','Rp 79.999'],'Kostum Gem'),('en','IDR',['IDR 44,999','IDR 79,999'],'Gem Suits'),('es','EUR',['4,99 €','8,99 €'],'Trajes de gema'),('zh','USD',['US$4.99','US$8.99'],'宝石套装')]:
             await fresh({'shards':0},{'currency':cur},lang=lang);await lab();await pg.click('#tuBtn');await topup_ready()
             got=await ev("()=>[...document.querySelectorAll('.tup')].map(e=>e.textContent)")
             check(f'{cur} prices in {lang}: {", ".join(want)}',[norm(x) for x in got]==want,got)
-            if cur=='IDR': idr_ok=idr_ok and len(got)==3 and all(re.fullmatch(r'(Rp|IDR) \d{2,3}[.,]999',norm(x)) for x in got)
+            if cur=='IDR': idr_ok=idr_ok and len(got)==2 and all(re.fullmatch(r'(Rp|IDR) \d{2,3}[.,]999',norm(x)) for x in got)
             check(f'{lang}: the paid suits are called "{gt}"',await T('gs_title')==gt,await T('gs_title'))
         check('IDR prices are whole rupiah (no decimal part)',idr_ok)
 
@@ -301,7 +301,7 @@ async def main():
         check('not enough gems: Unlock opens the Top up screen (no ask)',await ev("()=>__DH.mode")=='topup' and await ncalls('unlock')==2)
         await topup_ready()
         fl=await ev(cards)
-        check('labels count only the 4 suits left: 1 of the 4 suits left, 2 of the 4, All 4 suits left',[c['f'] for c in fl]==[await Fm('tu_forl',{'n':1,'t':4}),await Fm('tu_forl',{'n':2,'t':4}),await Fm('tu_alll',{'t':4})] and not fl[2]['best'],fl)
+        check('labels count only the 4 suits left: 1 of the 4 suits left, 2 of the 4',[c['f'] for c in fl]==[await Fm('tu_forl',{'n':1,'t':4}),await Fm('tu_forl',{'n':2,'t':4})],fl)
         await ev("()=>__DH.closeTopup()");await until("()=>__DH.mode==='lab'")
         wl=await ev("()=>document.querySelector('[data-lab=\"g:aurora\"]').textContent.trim()")
         await pg.click('[data-lab="g:aurora"]');await until("()=>__DH.META.sel.skin==='aurora'")
@@ -440,8 +440,8 @@ async def main():
             hid=not await vis('#tuBtn')
             await ev("()=>__DH.openTopup()");await topup_ready()
             st=await ev("()=>({t:document.getElementById('tuStat').textContent,c:document.getElementById('tuStat').className,dis:[...document.querySelectorAll('.tubuy')].map(b=>b.disabled)})")
-            nb=await ncalls('buy');await pg.click('[data-tu="b:g3000"]',force=True);await frames(4)
-            check(f'{name}: TOP UP hidden, Buy disabled with a line that says why, a forced click buys nothing',hid and st['t']==await T(key) and 'ok' in st['c'] and st['dis']==[True,True,True] and await ncalls('buy')==nb,st)
+            nb=await ncalls('buy');await pg.click('[data-tu="b:g1000"]',force=True);await frames(4)
+            check(f'{name}: TOP UP hidden, Buy disabled with a line that says why, a forced click buys nothing',hid and st['t']==await T(key) and 'ok' in st['c'] and st['dis']==[True,True] and await ncalls('buy')==nb,st)
             await ev("()=>__DH.closeTopup()")
         check('the "nothing to buy" texts',await T('tu_none')=='You own every Gem Suit. There is nothing more to buy.' and 'enough gems' in await T('tu_enough'))
 
@@ -467,11 +467,11 @@ async def main():
         if await act()=='labClose': await press(LEFT)
         check('gamepad: D-pad reaches the Top up button',await act()=='tuBtn',await act())
         check('the Top up button has a data-* focus key',await ev("()=>document.getElementById('tuBtn').dataset.tu")=='open')
-        await press(A,"()=>__DH.mode==='topup'&&document.querySelectorAll('.tucard').length===3&&(document.activeElement.dataset.tu||'').startsWith('b:')")
+        await press(A,"()=>__DH.mode==='topup'&&document.querySelectorAll('.tucard').length===2&&(document.activeElement.dataset.tu||'').startsWith('b:')")
         f1=await act()
         check('gamepad: A opens Top up with a Buy button focused',await ev("()=>__DH.mode")=='topup' and f1.startswith('b:'),f1)
-        await press(RIGHT);f2=await act();await press(RIGHT);f3=await act();await press(LEFT);f4=await act()
-        check('gamepad: D-pad moves between the Buy buttons',f1!=f2 and f2!=f3 and f3.startswith('b:') and f4==f2,[f1,f2,f3,f4])
+        await press(RIGHT);f2=await act();await press(LEFT);f3=await act();await press(RIGHT);f4=await act()
+        check('gamepad: D-pad moves between the Buy buttons',f1!=f2 and f2.startswith('b:') and f3==f1 and f4==f2,[f1,f2,f3,f4])
         nb=await ncalls('buy')
         await press(A,"(n)=>__shopCalls.filter(c=>c[0]==='buy').length>n&&!__DH.SHOP.busy",nb)
         check('gamepad: A buys the focused pack',(await calls('buy'))[-1:]==[['buy',f4[2:]]] and await ev("()=>__DH.SHOP.gems")==2000,await calls('buy'))
@@ -516,7 +516,7 @@ async def main():
         await pg.click('#gemBtn');await frames(3)
         r=await ev(PVINFO)
         check('web: Gem Shop opens the preview',r['mode']=='topup' and r['pv'] and r['cls'],r)
-        check('web preview: the 3 packs with USD prices from the built-in catalog',[x['g'] for x in r['packs']]==['500','1,000','3,000'] and [norm(x['p']) for x in r['packs']]==['$4.99','$9.99','$24.99'],r['packs'])
+        check('web preview: the 2 packs with USD prices from the built-in catalog',[x['g'] for x in r['packs']]==['500','1,000'] and [norm(x['p']) for x in r['packs']]==['$4.99','$8.99'],r['packs'])
         check('web preview: the built-in catalog matches server/catalog.json',await ev("()=>JSON.stringify(__DH.SHOP_PV.map(p=>[p.id,p.gems,p.amount,p.currency]))")==json.dumps([[p['id'],p['gems'],p['prices']['USD'],'USD'] for p in json.load(open(pathlib.Path(__file__).resolve().parent.parent/'server'/'catalog.json'))['packs']],separators=(',',':')))
         check('web preview: the 6 Gem Suits with colours, icon and bonus tag',len(r['suits'])==6 and all(x['sw']==3 and x['img'] for x in r['suits']) and [x['fx'] for x in r['suits']]==['+5% weapon damage','+5% digging speed','+5% max health','+5% move speed','+5% turret damage','+5% Core max health'],r['suits'])
         check('web preview: no Buy button, no gem balance, no privacy line',r['buys']==0 and not any(x['buy'] for x in r['packs']) and not r['chip'] and not r['priv'],r)
@@ -536,7 +536,7 @@ async def main():
         # demo, even with a working bridge: preview, bridge never called
         await fresh({'shards':0},{},url=URL+'&demo')
         await ev("()=>__DH.openGemShop()");await frames(2);r=await ev(PVINFO)
-        check('demo: Gem Shop opens the preview and never calls the bridge',r['mode']=='topup' and r['pv'] and len(r['packs'])==3 and len(r['suits'])==6 and r['buys']==0 and await ev("()=>__shopCalls.length")==0 and r['note']==await T('tu_pv_web'),r)
+        check('demo: Gem Shop opens the preview and never calls the bridge',r['mode']=='topup' and r['pv'] and len(r['packs'])==2 and len(r['suits'])==6 and r['buys']==0 and await ev("()=>__shopCalls.length")==0 and r['note']==await T('tu_pv_web'),r)
         await ev("()=>__DH.closeTopup()")
         # desktop app with the shop off: preview with the app's own line, no shop calls besides info()
         await fresh({'shards':0},{'enabled':False})
@@ -556,7 +556,7 @@ async def main():
         check('app, shop still loading: the preview says Connecting to Steam',await ev("()=>[__DH.tuPrev,document.getElementById('tuPvN').textContent]")==[True,await T('tu_load')])
         await ev("()=>{__shopCfg.hold=[];__release('info')}")
         rd=await until("()=>!__DH.tuPrev&&__DH.SHOP.on") and await topup_ready();r=await ev("()=>[__DH.tuPrev,document.querySelectorAll('#tuGrid .tubuy').length,document.getElementById('tuPv').offsetParent===null,__DH.mode,document.getElementById('tuStat').textContent]")
-        check('app, shop still loading: the preview turns into the real Top up when the shop turns on',rd and r[:3]==[False,3,True],[rd,r])
+        check('app, shop still loading: the preview turns into the real Top up when the shop turns on',rd and r[:3]==[False,2,True],[rd,r])
         await ev("()=>__DH.closeTopup()")
         check('app, shop still loading: Close returns to the menu',await ev("()=>__DH.mode")=='menu')
         # a bridge without info(): the shop is off and ready, so the preview does not stay on "Connecting to Steam"
@@ -575,7 +575,7 @@ async def main():
         # desktop app with the shop on: the real Top up from the menu, Close returns to the menu
         await fresh({'shards':0},{'gems':1000})
         await pg.click('#gemBtn')
-        check('app, shop on: Gem Shop opens the real Top up (Buy buttons, balance, store from the bridge)',await topup_ready() and await ev("()=>[!__DH.tuPrev,document.querySelectorAll('#tuGrid .tubuy').length,document.getElementById('tuChip').offsetParent!==null,document.querySelectorAll('#tuSk .card').length,document.getElementById('tuPv').offsetParent===null]")==[True,3,True,0,True] and await ncalls('open')>=1)
+        check('app, shop on: Gem Shop opens the real Top up (Buy buttons, balance, store from the bridge)',await topup_ready() and await ev("()=>[!__DH.tuPrev,document.querySelectorAll('#tuGrid .tubuy').length,document.getElementById('tuChip').offsetParent!==null,document.querySelectorAll('#tuSk .card').length,document.getElementById('tuPv').offsetParent===null]")==[True,2,True,0,True] and await ncalls('open')>=1)
         await pg.click('#tuClose');await frames(2)
         check('app, shop on: Close returns to the menu',await ev("()=>__DH.mode")=='menu')
         # gamepad: D-pad to Gem Shop, A opens, B closes, focus back on Gem Shop (preview and real)
@@ -625,10 +625,12 @@ async def main():
         check('preview: 4 bundle cards above the gem packs, Complete first as the featured card',[c['id'] for c in bl]==['complete','starter','fighter','explorer'] and bl[0]['hero'] and not any(c['hero'] for c in bl[1:]) and await ev("()=>{const a=document.getElementById('tuBunS'),g=document.getElementById('tuGrid');return a.offsetParent!==null&&!!(a.compareDocumentPosition(g)&Node.DOCUMENT_POSITION_FOLLOWING)}"),[c['id'] for c in bl])
         check('preview: the bundle names',[c['n'] for c in bl]==['Complete Bundle','Starter Pack','Fighter Bundle','Explorer Bundle'],[c['n'] for c in bl])
         check('preview: USD prices from docs/SHOP.md',all(norm(bm[k]['p'])=='$%.2f'%ROWS[k][1] for k in ROWS),[c['p'] for c in bl])
-        exp={k:int((1-ROWS[k][1]/(4.99*(1 if k=='starter' else 3 if k in('fighter','explorer') else 6)))*100+1e-9) for k in ROWS}
+        # the cheapest mix of packs for the same gems: 500 = $4.99, 1500 = $8.99+$4.99, 3000 = 3 x $8.99
+        SEPU={'starter':4.99,'fighter':13.98,'explorer':13.98,'complete':26.97}
+        exp={k:int((1-ROWS[k][1]/SEPU[k])*100+1e-9) for k in ROWS}
         SV={k:await Fm('bu_save',{'n':exp[k]}) for k in ROWS}
-        check('preview: "Save N%" against 500 gems = USD 4.99 per suit (Starter 40%, Fighter and Explorer 16%, Complete 23%)',all(bm[k]['save']==SV[k] for k in ROWS) and exp=={'starter':40,'fighter':16,'explorer':16,'complete':23},[exp,[c['save'] for c in bl]])
-        check('preview: the price as 500-gem packs ("$29.94 separately" for Complete)',norm(bm['complete']['sep'])==norm(await Fm('bu_sep',{'p':'$29.94'})) and norm(bm['starter']['sep'])=='$4.99 separately' and norm(bm['fighter']['sep'])=='$14.97 separately',[c['sep'] for c in bl])
+        check('preview: "Save N%" against the cheapest mix of gem packs (Starter 40%, Fighter and Explorer 10%, Complete 14%)',all(bm[k]['save']==SV[k] for k in ROWS) and exp=={'starter':40,'fighter':10,'explorer':10,'complete':14},[exp,[c['save'] for c in bl]])
+        check('preview: the price as the cheapest gem packs ("$26.97 separately" for Complete)',norm(bm['complete']['sep'])==norm(await Fm('bu_sep',{'p':'$26.97'})) and norm(bm['starter']['sep'])=='$4.99 separately' and norm(bm['fighter']['sep'])=='$13.98 separately',[c['sep'] for c in bl])
         check('preview: "Most popular" only on Complete, "Once per account" only on Starter',bm['complete']['rib']==await T('bu_pop')=='MOST POPULAR' and all(not bm[k]['rib'] for k in ['starter','fighter','explorer']) and bm['starter']['once']==await T('bu_once') and all(not bm[k]['once'] for k in ['complete','fighter','explorer']),bl)
         names={i:await ev("(i)=>__DH.SKINS.find(x=>x.id===i).n",i) for i in ALL+['prism']}
         check('preview: the suits as characters wearing them (Fighter: Aurora, Circuit, Bastion)',[f['t'] for f in bm['fighter']['figs']]==[names[i] for i in ['aurora','circuit','bastion']] and all(f['img'] for c in bl for f in c['figs']),bm['fighter']['figs'])
@@ -692,13 +694,14 @@ async def main():
         bm=bmap(await ev(BUN))
         check('store says Starter bought: "Claimed", no "Once per account"',bm['starter']['btn']['d'] and bm['starter']['btn']['t']==await T('bu_used') and not bm['starter']['once'],bm['starter'])
         await ev("()=>__DH.closeTopup()")
-        # IDR: prices in rupiah, Save against the 500-gem pack in rupiah
+        # IDR: prices in rupiah, Save against the cheapest gem packs in rupiah
         await fresh({'shards':0},{'gems':0,'currency':'IDR'},lang='id');await ev("()=>__DH.openTopup()");await bun_ready()
         bm=bmap(await ev(BUN))
-        ide={k:int((1-ROWS[k][2]/(44999*(1 if k=='starter' else 3 if k in('fighter','explorer') else 6)))*100+1e-9) for k in ROWS}
+        SEPI={'starter':44999,'fighter':44999+79999,'explorer':44999+79999,'complete':3*79999}
+        ide={k:int((1-ROWS[k][2]/SEPI[k])*100+1e-9) for k in ROWS}
         SVI={k:await Fm('bu_save',{'n':ide[k]}) for k in ROWS}
         check('IDR: bundle prices in whole rupiah',[norm(bm[k]['p']) for k in ['starter','fighter','explorer','complete']]==['Rp 27.999','Rp 112.999','Rp 112.999','Rp 206.999'],[bm[k]['p'] for k in bm])
-        check('IDR: "Save N%" against the 500-gem pack price in rupiah (Starter 37%)',all(bm[k]['save']==SVI[k] for k in ROWS) and ide['starter']==37,[ide,[bm[k]['save'] for k in bm]])
+        check('IDR: "Save N%" against the cheapest gem packs in rupiah (Starter 37%, Fighter 9%, Complete 13%)',all(bm[k]['save']==SVI[k] for k in ROWS) and ide['starter']==37 and ide['fighter']==9 and ide['complete']==13,[ide,[bm[k]['save'] for k in bm]])
         await ev("()=>__DH.closeTopup()")
         # canBuy false: bundles cannot be bought either
         await fresh({'shards':0},{'gems':0,'canBuy':False});await ev("()=>__DH.openTopup()");await bun_ready()
@@ -713,14 +716,14 @@ async def main():
         check('no bundle sells Prism: the Lab hides TOP UP when every Gem Suit is owned',not await vis('#tuBtn'))
         await ev("()=>__DH.closeTopup()")
         await fresh({'shards':0},{'gems':0,'nobundles':True});await ev("()=>__DH.openTopup()");await topup_ready()
-        check('a store without bundles: no bundle section, packs still work',not await vis('#tuBunS') and await ev("()=>document.querySelectorAll('#tuBun .bucard').length")==0 and await ev("()=>document.querySelectorAll('#tuGrid .tubuy:not([disabled])').length")==3)
+        check('a store without bundles: no bundle section, packs still work',not await vis('#tuBunS') and await ev("()=>document.querySelectorAll('#tuBun .bucard').length")==0 and await ev("()=>document.querySelectorAll('#tuGrid .tubuy:not([disabled])').length")==2)
         await ev("()=>__DH.closeTopup()")
         # every Gem Suit owned, Prism not: TOP UP stays, packs off, only Complete can be bought
         await fresh({'shards':0},{'gems':0,'owned':ALL});await lab()
         check('6 suits owned, Prism not: TOP UP still shown',await vis('#tuBtn'))
         await pg.click('#tuBtn');await bun_ready()
         bm=bmap(await ev(BUN));r=await ev("()=>({t:document.getElementById('tuStat').textContent,p:[...document.querySelectorAll('.tubuy')].map(b=>b.disabled)})")
-        check('6 suits owned: the line says only Prism is left, packs and Starter off, Fighter/Explorer Owned, Complete can be bought',r['t']==await T('tu_nonep') and r['p']==[True]*3 and bm['starter']['btn']['d'] and bm['fighter']['own'] and bm['explorer']['own'] and not bm['complete']['btn']['d'] and bm['complete']['back']==await Fm('bu_back',{'n':'3,000'}),[r,bm['complete']])
+        check('6 suits owned: the line says only Prism is left, packs and Starter off, Fighter/Explorer Owned, Complete can be bought',r['t']==await T('tu_nonep') and r['p']==[True]*2 and bm['starter']['btn']['d'] and bm['fighter']['own'] and bm['explorer']['own'] and not bm['complete']['btn']['d'] and bm['complete']['back']==await Fm('bu_back',{'n':'3,000'}),[r,bm['complete']])
         await pg.click('[data-tu="u:complete"]');await until(msg_done)
         r=await ev("()=>({o:__DH.SHOP.owned.includes('prism'),g:__DH.SHOP.gems,tb:document.getElementById('tuBtn').classList.contains('hidden'),st:document.getElementById('tuStat').textContent})")
         check('Complete bought: Prism owned, the 6 owned suits came back as 3,000 gems, nothing more to buy',r['o'] and r['g']==3000 and r['tb'] and r['st']==await T('tu_none'),r)
@@ -801,7 +804,7 @@ async def main():
               for(const e of [...document.querySelectorAll('#lab .labr>*:not(.hidden)'),...document.querySelectorAll('#gridGem .card,#gridGem .buy,#gridGem .ct')]){const r=e.getBoundingClientRect();if(r.left<R.left-1||r.right>R.right+1)bad.push((e.id||e.className)+' out');if(e.scrollWidth>e.clientWidth+1&&!e.classList.contains('ct'))bad.push((e.id||e.className)+' overflow '+e.scrollWidth+'>'+e.clientWidth)}
               if(sh.scrollWidth>sh.clientWidth+1)bad.push('sheet scrolls sideways');return bad}""")
             check(f'{lang} 844x390: Lab header and Gem Suit cards fit',o==[],o)
-            await q.tap('#tuBtn');await until("()=>document.querySelectorAll('.tucard').length===3&&!__DH.SHOP.busy",page=q);await q.wait_for_timeout(900)
+            await q.tap('#tuBtn');await until("()=>document.querySelectorAll('.tucard').length===2&&!__DH.SHOP.busy",page=q);await q.wait_for_timeout(900)
             o=await q.evaluate("""()=>{const sh=document.querySelector('#topup .sheet'),R=sh.getBoundingClientRect(),bad=[];
               for(const e of [...document.querySelectorAll('.tucard,.tubuy,.tup,.tubest,.tunote,#topup .labr>*,.bucard:not(.buhero),.bubuy,.bup,.busep,.busave,.burib,.bun,.buonce,.butags span')]){const r=e.getBoundingClientRect();if(r.left<R.left-1||r.right>R.right+1)bad.push(e.className+' out');if(e.scrollWidth>e.clientWidth+1)bad.push(e.className+' overflow '+e.scrollWidth+'>'+e.clientWidth)}
               if(sh.scrollWidth>sh.clientWidth+1)bad.push('sheet scrolls sideways');if(R.right>innerWidth||R.left<0)bad.push('sheet wider than the screen');return bad}""")
