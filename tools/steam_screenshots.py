@@ -90,7 +90,8 @@ async def main():
         await ev("""()=>{const D=__DH,cx=D.W>>1,fy=D.H-7;D.S.weapons.push('lance');D.S.wi=D.S.weapons.indexOf('lance');D.P.tool=0;D.S.drill=3;D.S.maxD=D.H-8;
           for(let x=cx-11;x<=cx+11;x+=5)torch(x,fy-2);goTo((cx-7)*20,fy*20-35);calm();Object.assign(D.S.ore,{c:212,i:96,x:41,b:36,r:18});D.S.placing=null;
           D.HRT.hp=D.HRT.maxHp*.46;D.S.hhp=Math.round(D.HRT.hp);for(let k=0;k<26;k++){D.P.fireCd=9;D.tick(5);calm()}
-          D.mouse.x=D.HRT.x+30-D.cam.x;D.mouse.y=D.HRT.y+30-D.cam.y;for(let k=0;k<6;k++){D.mouse.l=true;D.tick(2);calm()}D.mouse.l=false}""")
+          for(const [tp,dx,dy] of [['cinder',150,-70],['frostbat',-60,-110]]){const e=D.spawnAt(tp,D.HRT.x+30+dx,D.HRT.y+30+dy);e.cave=true;e.hsum=true}
+          D.mouse.x=D.HRT.x+30-D.cam.x;D.mouse.y=D.HRT.y+30-D.cam.y;for(let k=0;k<5;k++){D.mouse.l=true;D.P.fireCd=0;D.tick(2);calm()}D.P.fireCd=0;D.tick(1);D.mouse.l=false}""")
         await pg.wait_for_timeout(300);await shot('07_rift_heart')
 
         if errs: print('page errors:',errs)
