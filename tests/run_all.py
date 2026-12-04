@@ -10,7 +10,9 @@ suite=['smoke.py','tutorial.py','cozy.py','gamepad.py','flowfield.py','i18n.py',
 failed=[]
 def run(name,cmd):
     print(f'\n=== {name}',flush=True)
-    r=subprocess.run(cmd,capture_output=True,text=True,timeout=900,cwd=str(here.parent))
+    try: r=subprocess.run(cmd,capture_output=True,text=True,timeout=900,cwd=str(here.parent))
+    except subprocess.TimeoutExpired:
+        print('timed out after 15 minutes'); failed.append(name); return
     out=(r.stdout+r.stderr).strip().splitlines()
     print('\n'.join(out[-8:]))
     if r.returncode!=0 or not any('NO ERRORS' in l for l in out): failed.append(name)
@@ -19,7 +21,7 @@ node=shutil.which('node')
 # Gems shop: server (mock Steam), desktop client (pinned TLS), and both together. Plain Node, no npm packages.
 for t in ['shop_server.js','shop_client.js','shop_e2e.js']:
     if node: run(t,[node,str(here/t)])
-    else: print(f'\n=== {t}\nskipped (Node.js not found)')
+    else: print(f'\n=== {t}\nNode.js not found: the shop tests need it (no npm packages)'); failed.append(t)
 if node and (here.parent/'node_modules'/'electron').is_dir():
     cmd=[node,str(here/'electron_app.js')]
     if sys.platform.startswith('linux') and not os.environ.get('DISPLAY') and shutil.which('xvfb-run'):

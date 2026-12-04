@@ -40,7 +40,7 @@ Renaming is a one-string change in the game plus regenerating the capsules.
 >
 > **Dig to the bottom.** Far below the magma lie the Rift Depths, and at the very bottom the Rift Heart waits. Destroy it to free your world for good.
 >
-> **Grow stronger between games.** Earn Rift Shards to unlock new characters (Miner, Engineer, Gunner, Scout), costumes, new perks, permanent upgrades and five Depth difficulty levels.
+> **Grow stronger between games.** Earn Rift Shards to unlock new characters (Miner, Engineer, Gunner, Scout), costumes, new perks, permanent upgrades and five Depth difficulty levels. Optional Gem Suits (an in-game purchase) each add a small +5% bonus, never in the Daily or Weekly Challenge.
 
 **Features (short list)**
 - Five ways to play: Cozy (no timer, you never lose your world), Peaceful (no monsters at all), Challenge (classic 10-night roguelite, with optional curses for more Rift Shards), the Daily Challenge and the Weekly Challenge.
@@ -52,6 +52,7 @@ Renaming is a one-string change in the game plus regenerating the capsules.
 - Smart Burrower AI that uses your own tunnels against you.
 - 7 defenses with masteries, 6 weapons, bombs, 24 perks, 13 monsters including 5 bosses plus the Rift Heart, 4 underground layers.
 - 4 characters, 5 costumes, permanent upgrades, 6 difficulty levels, 36 achievements, lifetime records.
+- Optional Gem Suits: six suits bought with gems (an in-game purchase through Steam). Each gives a small +5% bonus while you wear it (damage, digging, health, speed, turret damage or Core health), only one at a time, and never in the Daily or Weekly Challenge. Rift Shards are never sold.
 - Full controller support, touch controls, rebindable keys, photo mode, low-graphics option.
 - Languages: English, Indonesian, Spanish, Simplified Chinese.
 
