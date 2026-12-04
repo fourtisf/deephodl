@@ -18,6 +18,9 @@
  * v1.6 review additions: the Steam Deck page opens as steam://openurl/<steamurl>; after the refund, a restarted
  * client's background refresh() writes the claw-back and calls onUpdate; cancel() during the overlay wait (one
  * /v1/status, the order stays pending) and the late overlay answer confirmed in the background (onUpdate).
+ * v1.6.1 bundles: store.bundles in USD, Starter bought once ('once' the second time, bought:true), Complete bought with
+ * 3 suits owned (paid back as gems, Prism added), 'owned' for a bundle whose suits are all owned, unlock(prism) refused,
+ * and a refund of the Complete Bundle taking back exactly what it granted (once).
  * Needs openssl (the certificate command from docs/SHOP.md, with IP:127.0.0.1); skipped with a reason without it.
  */
 const http = require('http');
@@ -238,9 +241,10 @@ function fakeSteam(mock, steamid, o = {}) {
   const cacheIs = (gems, owned) => {
     try { const d = verifyEnt(JSON.parse(fs.readFileSync(entFile, 'utf8'))); return !!d && d.steamid === SID && d.gems === gems && same(d.owned, owned); } catch { return false; }
   };
-  const expectStore = (cur) => ({
+  const expectStore = (cur, bought) => ({
     packs: CATALOG.packs.map((p) => ({ id: p.id, gems: p.gems, amount: p.prices[cur], currency: cur })),
-    skins: CATALOG.skins.map((s) => ({ id: s.id, gems: s.gems })),
+    skins: CATALOG.skins.filter((s) => s.gems).map((s) => ({ id: s.id, gems: s.gems })),
+    bundles: CATALOG.bundles.map((b) => ({ id: b.id, gems: b.gems, skins: b.skins, amount: b.prices[cur], currency: cur, once: b.once === true, bought: !!(bought && b.once) })),
   });
 
   try {
@@ -555,6 +559,48 @@ function fakeSteam(mock, steamid, o = {}) {
       check('late answer: confirmed in the background, onUpdate({owned, gems:500})', ups.length === 1 && same(ups[0], { enabled: true, owned: ['aurora', 'quartz', 'bastion'], gems: 500 })
         && db().orders[oidC].status === 'done' && db().players[SID2].gems === 500, [ups, db().orders[oidC]]);
       check('cancel() with nothing running -> {ok:true}', same(await Y.cancel(), { ok: true }));
+    }
+
+    /* ---------- 16. bundles (v1.6.1): Starter once, Complete with suits already owned, refund of a bundle ---------- */
+    console.log('--- bundles');
+    {
+      r = await Y.open('en');
+      check('open(): store.bundles in USD (2.99 / 12.49 / 12.49 / 22.99), Starter not bought yet', r.ok === true && same(r.store, expectStore('USD', false))
+        && same(r.store.bundles.map((b) => b.amount), [299, 1249, 1249, 2299]), r.store);
+      const nI = mock.callsOf('InitTxn').length;
+      mock.onInit = (t) => { t.status = 'Approved'; steamY.fire(t.orderid, true); };
+      r = await Y.buy('starter');
+      check('buy(starter): {ok:true, wallet} +500 gems', r.ok === true && walletIs(r.wallet, 1000, ['aurora', 'quartz', 'bastion'], SID2), r);
+      const ipS = mock.callsOf('InitTxn')[nI] ? mock.callsOf('InitTxn')[nI].params : {};
+      check('Starter InitTxn: item 4, USD 299, "Starter Bundle: 500 Gems"', ipS['itemid[0]'] === '4' && ipS['amount[0]'] === '299' && ipS.currency === 'USD' && ipS['description[0]'] === 'Starter Bundle: 500 Gems', ipS);
+      r = await Y.buy('starter');
+      check('buy(starter) again: {ok:false, error:"once"}, no new InitTxn', same(r, { ok: false, error: 'once' }) && mock.callsOf('InitTxn').length === nI + 1, r);
+      r = await Y.open('en');
+      check('open() after the Starter: bought:true', r.ok === true && same(r.store, expectStore('USD', true)), r.store && r.store.bundles);
+      r = await Y.buy('complete');
+      const ipC = mock.callsOf('InitTxn')[nI + 1] ? mock.callsOf('InitTxn')[nI + 1].params : {};
+      const oidCo = ipC.orderid;
+      check('buy(complete) with 3 suits owned: 7 suits incl. Prism, 3 x 500 gems paid back (1000 -> 2500)',
+        r.ok === true && walletIs(r.wallet, 2500, ['aurora', 'quartz', 'bastion', 'comet', 'circuit', 'aegis', 'prism'], SID2), r);
+      check('Complete InitTxn: item 7, USD 2299', ipC['itemid[0]'] === '7' && ipC['amount[0]'] === '2299', ipC);
+      mock.onInit = null;
+      check('db: the Complete order records what it granted', oidCo && same(db().orders[oidCo].grant, { skins: ['comet', 'circuit', 'aegis', 'prism'], back: 1500 }), oidCo && db().orders[oidCo]);
+      r = await Y.buy('explorer');
+      check('buy(explorer) with every suit owned: {ok:false, error:"owned"}', same(r, { ok: false, error: 'owned' }) && mock.callsOf('InitTxn').length === nI + 2, r);
+      r = await Y.unlock('prism');
+      check('unlock(prism): refused (only in the Complete Bundle) -> bad', same(r, { ok: false, error: 'bad' }), r);
+      i = await Y.info();
+      check('info(): the cache shows the Prism Suit', i.enabled === true && i.owned.includes('prism') && i.gems === 2500, i);
+      const tC = mock.txns.get(oidCo);
+      mock.report.push({ orderid: oidCo, transid: tC.transid, steamid: SID2, status: 'Refunded', currency: 'USD', time: iso(clock()), country: 'GB', usstate: '',
+        items: [{ itemid: 7, qty: 1, amount: 2299, vat: 0, itemstatus: 'Refunded' }] });
+      const repB = await server.runReport();
+      check('Complete refunded: its 4 suits and the 1500 paid-back gems are taken, the 3 suits owned before stay', repB.refunds === 1 && db().players[SID2].gems === 1000
+        && same(db().players[SID2].owned, ['aurora', 'quartz', 'bastion']) && db().orders[oidCo].status === 'refunded', [repB, db().players[SID2]]);
+      r = await Y.open('en');
+      check('next open(): wallet 1000 gems, 3 suits', r.ok === true && walletIs(r.wallet, 1000, ['aurora', 'quartz', 'bastion'], SID2), r.wallet);
+      const repB2 = await server.runReport();
+      check('runReport() again: the bundle refund is applied only once', repB2.refunds === 0 && db().players[SID2].gems === 1000, repB2);
     }
 
     /* ---------- contract hygiene ---------- */

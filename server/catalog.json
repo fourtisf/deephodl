@@ -4,12 +4,19 @@
     { "id": "g1000", "itemid": 2, "gems": 1000, "description": "1000 Gems", "prices": { "USD": 999,  "IDR": 8999900,  "EUR": 999 } },
     { "id": "g3000", "itemid": 3, "gems": 3000, "description": "3000 Gems", "prices": { "USD": 2499, "IDR": 20699900, "EUR": 2499 } }
   ],
+  "bundles": [
+    { "id": "starter",  "itemid": 4, "gems": 500, "skins": [], "once": true, "description": "Starter Bundle: 500 Gems", "prices": { "USD": 299, "IDR": 2799900, "EUR": 299 } },
+    { "id": "fighter",  "itemid": 5, "gems": 0, "skins": ["aurora", "circuit", "bastion"], "description": "Fighter Bundle: Aurora, Circuit and Bastion Suits", "prices": { "USD": 1249, "IDR": 11299900, "EUR": 1249 } },
+    { "id": "explorer", "itemid": 6, "gems": 0, "skins": ["quartz", "comet", "aegis"], "description": "Explorer Bundle: Quartz, Comet and Aegis Suits", "prices": { "USD": 1249, "IDR": 11299900, "EUR": 1249 } },
+    { "id": "complete", "itemid": 7, "gems": 0, "skins": ["aurora", "quartz", "bastion", "comet", "circuit", "aegis", "prism"], "description": "Complete Bundle: all 6 Gem Suits and the Prism Suit", "prices": { "USD": 2299, "IDR": 20699900, "EUR": 2299 } }
+  ],
   "skins": [
     { "id": "aurora",  "gems": 500 },
     { "id": "quartz",  "gems": 500 },
     { "id": "bastion", "gems": 500 },
     { "id": "comet",   "gems": 500 },
     { "id": "circuit", "gems": 500 },
-    { "id": "aegis",   "gems": 500 }
+    { "id": "aegis",   "gems": 500 },
+    { "id": "prism" }
   ]
 }

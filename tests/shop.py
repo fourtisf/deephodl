@@ -15,11 +15,18 @@ URL=(pathlib.Path(__file__).resolve().parent.parent/"game"/"index.html").as_uri(
 # the point of use, off in Daily and Weekly); max health saved without the bonus and never stacking across save/load, older
 # builds, skin switches, refunds (info() and onUpdate()), old saves and a replayed night; gamepad focus on Top up, Buy and
 # Cancel, and back to the right button after the dialog and Top up; touch layout at 844x390 in Chinese and Spanish; no
-# console errors. Short-lived states are held with gated fake replies and end states are waited for, never slept on.
+# console errors. Bundles (v1.6.1): the Prism Suit (bundle-only, no bonus, Lab "Complete Bundle only" opening Top up), the
+# bundle cards in the preview and the real Top up (suit sprites, bonus tags, Save N% against the 500-gem pack in USD and IDR,
+# MOST POPULAR, Once per account, Owned / Claimed, "Suits you own come back as gems"), buying through tuBuy with the bundle id,
+# the once/owned errors, gamepad focus, the shimmer with reduced motion, and the layout at 1600x900, 1280x720 and 844x390.
+# Short-lived states are held with gated fake replies and end states are waited for, never slept on.
 FAKE=r"""(()=>{let cfg={};try{const m=location.search.match(/[?&]shopcfg=([^&]*)/);if(m)cfg=JSON.parse(decodeURIComponent(m[1]))||{}}catch(e){}
  window.__shopCalls=[];window.__shopCfg=Object.assign({bridge:true,enabled:true,gems:1000,owned:[],currency:'USD',canBuy:true,info:'ok',open:'ok',buy:'ok',unlock:'ok',delay:15,missing:'',hold:[],nosteam:false,cancelPaid:false},cfg);
  if(!window.__shopCfg.bridge)return;
  const PK={USD:[['g500',500,499],['g1000',1000,999],['g3000',3000,2499]],IDR:[['g500',500,4499900],['g1000',1000,8999900],['g3000',3000,20699900]],EUR:[['g500',500,499],['g1000',1000,999],['g3000',3000,2499]]},
+  // Bundles (v1.6.1): [id, gems, suits, once, USD/EUR, IDR]. Complete lists Prism unless cfg.noprism (the game then shows 6 suits).
+  BU=[['starter',500,[],true,299,2799900],['fighter',0,['aurora','circuit','bastion'],false,1249,11299900],['explorer',0,['quartz','comet','aegis'],false,1249,11299900],['complete',0,['aurora','quartz','bastion','comet','circuit','aegis','prism'],false,2299,20699900]],
+  bun=c=>c.nobundles?undefined:BU.map(b=>({id:b[0],gems:b[1],skins:c.noprism?b[2].filter(x=>x!=='prism'):b[2].slice(),amount:c.currency==='IDR'?b[5]:b[4],currency:c.currency,once:b[3],bought:b[3]&&(c.bought||[]).includes(b[0])})),
   SK=['aurora','quartz','bastion','comet','circuit','aegis'],C=()=>window.__shopCfg,W=()=>({gems:C().gems,owned:C().owned.slice(),ent:{p:'eyJ0IjowfQ==',s:'AAAA'}}),
   OKM=['ok','hang','throw'],G={},
   reply=(m,v)=>m==='hang'?new Promise(()=>{}):m==='throw'?new Promise((r,j)=>setTimeout(()=>j(new Error("Error invoking remote method 'shop': Error: offline")),C().delay)):new Promise(r=>setTimeout(()=>r(v),C().delay)),
@@ -31,8 +38,12 @@ FAKE=r"""(()=>{let cfg={};try{const m=location.search.match(/[?&]shopcfg=([^&]*)
  const shop={
   info(){__shopCalls.push(['info']);return hold('info',()=>reply(C().info,{enabled:C().enabled,owned:C().owned.slice(),gems:C().gems}))},
   open(lang){__shopCalls.push(['open',lang]);return hold('open',()=>{const c=C();if(!OKM.includes(c.open))return reply('ok',{ok:false,error:c.open});
-   return reply(c.open,{ok:true,store:{packs:PK[c.currency].map(p=>({id:p[0],gems:p[1],amount:p[2],currency:c.currency})),skins:SK.map(id=>({id,gems:500}))},wallet:W(),currency:c.currency,canBuy:c.canBuy})})},
-  buy(id){__shopCalls.push(['buy',id]);return hold('buy',()=>{const c=C();if(!OKM.includes(c.buy))return reply('ok',{ok:false,error:c.buy});const p=PK[c.currency].find(x=>x[0]===id);if(!p)return reply('ok',{ok:false,error:'bad'});
+   return reply(c.open,{ok:true,store:{packs:PK[c.currency].map(p=>({id:p[0],gems:p[1],amount:p[2],currency:c.currency})),skins:SK.map(id=>({id,gems:500})),bundles:bun(c)},wallet:W(),currency:c.currency,canBuy:c.canBuy})})},
+  buy(id){__shopCalls.push(['buy',id]);return hold('buy',()=>{const c=C();if(!OKM.includes(c.buy))return reply('ok',{ok:false,error:c.buy});const bb=BU.find(x=>x[0]===id);
+   // A bundle: once -> 'once' when used, all suits owned -> 'owned'; else its gems and suits, an owned Gem Suit comes back as 500 gems, Prism as nothing.
+   if(bb){c.bought=c.bought||[];if(bb[3]&&c.bought.includes(id))return reply('ok',{ok:false,error:'once'});if(bb[2].length&&bb[2].every(x=>c.owned.includes(x)))return reply('ok',{ok:false,error:'owned'});
+    if(c.buy==='ok'){c.gems+=bb[1];for(const x of bb[2]){if(c.owned.includes(x)){if(x!=='prism')c.gems+=500}else c.owned.push(x)}if(bb[3])c.bought.push(id)}return reply(c.buy,{ok:true,wallet:W()})}
+   const p=PK[c.currency].find(x=>x[0]===id);if(!p)return reply('ok',{ok:false,error:'bad'});
    if(c.buy==='ok')c.gems+=p[1];return reply(c.buy,{ok:true,wallet:W()})})},
   unlock(id){__shopCalls.push(['unlock',id]);return hold('unlock',()=>{const c=C();if(!OKM.includes(c.unlock))return reply('ok',{ok:false,error:c.unlock});
    if(!c.owned.includes(id)){if(c.gems<500)return reply('ok',{ok:false,error:'gems'});c.gems-=500;c.owned.push(id)}return reply(c.unlock,{ok:true,wallet:W()})})},
@@ -77,7 +88,7 @@ async def main():
         T=lambda k: ev("(k)=>__DH.T(k)",k)
         Fm=lambda k,v: ev("(a)=>__DH.F(a[0],a[1])",[k,v])
         async def gbtns():
-            return await ev("()=>[...document.querySelectorAll('#gridGem [data-lab^=\"g:\"]')].map(b=>({k:b.dataset.lab,t:b.textContent.trim(),d:b.disabled}))")
+            return await ev("()=>[...document.querySelectorAll('#gridGem [data-lab^=\"g:\"]:not([data-lab=\"g:prism\"])')].map(b=>({k:b.dataset.lab,t:b.textContent.trim(),d:b.disabled}))")
         async def vis(sel): return await ev("(s)=>{const e=document.querySelector(s);return !!e&&e.offsetParent!==null}",sel)
         async def calls(kind): return await ev("(k)=>__shopCalls.filter(c=>c[0]===k)",kind)
         async def ncalls(kind): return len(await calls(kind))
@@ -134,7 +145,7 @@ async def main():
         check('onUpdate() subscribed once',await ev("()=>__shopSubs.length")==1)
         gb=await gbtns();ul=await T('l_unlock')
         check('paid skins can be unlocked, with a gem price badge',all((not x['d']) and x['t']==ul for x in gb) and await ev("()=>[...document.querySelectorAll('#gridGem .cost span')].every(s=>s.textContent.trim()==='500'&&s.querySelector('img'))"),gb)
-        check('bonus tags on the cards',await ev("()=>[...document.querySelectorAll('#gridGem .gfx')].map(s=>s.textContent)")==['+5% weapon damage','+5% digging speed','+5% max health','+5% move speed','+5% turret damage','+5% Core max health'])
+        check('bonus tags on the cards',await ev("()=>[...document.querySelectorAll('#gridGem .gfx:not(.glook)')].map(s=>s.textContent)")==['+5% weapon damage','+5% digging speed','+5% max health','+5% move speed','+5% turret damage','+5% Core max health'])
 
         # ---- 5. Top up screen (USD, English)
         await ev("()=>{__shopCfg.hold=['open']}")
@@ -424,7 +435,7 @@ async def main():
         fl=await ev(cards);last=await T('tu_last')
         check('one suit left: every pack says "The last suit", no BEST VALUE, Buy enabled',all(c['f']==last and not c['best'] and not c['d'] for c in fl) and last=='The last suit',fl)
         await ev("()=>__DH.closeTopup()")
-        for cfg,key,name in [({'gems':500,'owned':ALL[:5]},'tu_enough','enough gems for the last suit'),({'gems':0,'owned':ALL},'tu_none','every suit owned')]:
+        for cfg,key,name in [({'gems':500,'owned':ALL[:5]+['prism']},'tu_enough','enough gems for the last suit'),({'gems':0,'owned':ALL+['prism']},'tu_none','every suit owned')]:
             await fresh({'shards':0},cfg);await lab()
             hid=not await vis('#tuBtn')
             await ev("()=>__DH.openTopup()");await topup_ready()
@@ -585,6 +596,200 @@ async def main():
         await ev("()=>{__DH.openLab();__DH.openTopup()}");await topup_ready();await ev("()=>__DH.closeTopup()")
         check('Top up opened from the Lab still closes to the Lab',await ev("()=>__DH.mode")=='lab')
 
+        # ---- 11c. Bundles (v1.6.1, docs/SHOP.md "Bundles"): the Prism Suit, the bundle cards (preview and real), buying,
+        # ownership, the once-per-account Starter, errors, gamepad, the shimmer and the layout at three screen sizes
+        DOC=open(pathlib.Path(__file__).resolve().parent.parent/'docs'/'SHOP.md',encoding='utf-8').read()
+        ROWS={m[0]:(int(m[1]),float(m[2]),int(m[3].replace('.','')),float(m[4])) for m in re.findall(r'^\| `(\w+)` \| (\d+) \| [^|]+\| ([\d.]+) \| ([\d.]+) \| ([\d.]+) \|$',DOC.split('## Bundles')[1],re.M)}
+        BUN="""()=>[...document.querySelectorAll('#tuBun .bucard')].map(c=>({id:c.dataset.b,hero:c.classList.contains('buhero'),own:c.classList.contains('buown'),
+          rib:(c.querySelector('.burib')||{}).textContent||'',n:c.querySelector('.bun').textContent,save:(c.querySelector('.busave')||{}).textContent||'',p:c.querySelector('.bup').textContent,sep:(c.querySelector('.busep')||{}).textContent||'',
+          once:(c.querySelector('.buonce')||{}).textContent||'',back:(c.querySelector('.buback')||{}).textContent||'',figs:[...c.querySelectorAll('.bufg')].map(f=>({t:f.title,x:f.classList.contains('bux'),o:f.classList.contains('buo'),img:f.querySelector('img').src.startsWith('data:image/png')})),
+          tags:[...c.querySelectorAll('.butags span')].map(t=>t.textContent),btn:c.querySelector('.bubuy')?{t:c.querySelector('.bubuy').textContent,d:c.querySelector('.bubuy').disabled,k:c.querySelector('.bubuy').dataset.tu}:null}))"""
+        bmap=lambda L:{c['id']:c for c in L}
+        async def bun_ready(): return await until("()=>__DH.mode==='topup'&&document.querySelectorAll('#tuBun .bucard').length===4&&!__DH.SHOP.busy&&!document.getElementById('tuStat').classList.contains('wait')")
+        check('docs/SHOP.md lists the 4 bundles',sorted(ROWS)==['complete','explorer','fighter','starter'],ROWS)
+        # the Prism Suit
+        r=await ev("()=>{const D=__DH,p=D.SKINS.find(s=>s.id==='prism'),last=D.SKINS[D.SKINS.length-1];return {last:last.id,b:p.bundle,n:p.n,fx:'fx' in p,gem:'gem' in p,cost:'cost' in p,pal:JSON.stringify(p.pal),others:D.SKINS.filter(s=>s.pal&&s.id!=='prism').map(s=>JSON.stringify(s.pal)),art:!!D.SKINSETS.prism&&D.SKINSETS.prism.idle.length>0}}")
+        check('Prism Suit appended to SKINS: bundle complete, no fx, no gem, no shard cost',r['last']=='prism' and r['b']=='complete' and r['n']=='Prism Suit' and not r['fx'] and not r['gem'] and not r['cost'] and r['art'],r)
+        check('Prism has its own palette (different from every other suit) with teal, violet and pink',r['pal'] not in r['others'] and all(k in r['pal'] for k in ['#5ff2e6','#9a5cff','#ffb6ef']),r['pal'])
+        # Lab, shop off: Prism shows as unavailable, not in the shard costumes, never worn from an edited META
+        await fresh({'shards':99,'skins':['classic','prism'],'sel':{'skin':'prism'}},{'bridge':False});await lab()
+        r=await ev("()=>{const b=document.querySelector('#gridGem [data-lab=\"g:prism\"]'),c=b.closest('.card');return {t:b.textContent,d:b.disabled,tags:[...c.querySelectorAll('.tags span:not(.sw)')].map(x=>x.textContent),shard:!!document.querySelector('#gridSkin [data-lab=\"s:prism\"]'),cost:c.querySelector('.cost').textContent}}")
+        check('Lab, shop off: Prism card says "Looks only" and "Complete Bundle only", button "Steam version" disabled, no gem price',r['d'] and r['t']==sv and r['tags']==[await T('gs_look'),await T('gs_cb')] and r['cost']=='',r)
+        check('Prism is not a shard costume',not r['shard'])
+        sh=await ev("""()=>{const D=__DH,s0=D.META.shards;const x=document.createElement('button');x.dataset.lab='s:prism';document.getElementById('gridSkin').appendChild(x);x.click();x.remove();
+          D.META.sel.mode='cozy';D.start();D.setModeRaw('play');const o={s0,s1:D.META.shards,worn:D.wornSkin(),look:D.CHAR.idle===D.SKINSETS.prism.idle};D.setModeRaw('menu');return o}""")
+        check('edited META with Prism and no shop: not worn, the shard path cannot buy it',sh['s1']==sh['s0']==99 and sh['worn'] is None and not sh['look'],sh)
+        # preview (web): the same bundle cards from the built-in fallback, no Buy
+        await ev("()=>__DH.openGemShop()");await frames(3)
+        bl=await ev(BUN);bm=bmap(bl)
+        check('preview: 4 bundle cards above the gem packs, Complete first as the featured card',[c['id'] for c in bl]==['complete','starter','fighter','explorer'] and bl[0]['hero'] and not any(c['hero'] for c in bl[1:]) and await ev("()=>{const a=document.getElementById('tuBunS'),g=document.getElementById('tuGrid');return a.offsetParent!==null&&!!(a.compareDocumentPosition(g)&Node.DOCUMENT_POSITION_FOLLOWING)}"),[c['id'] for c in bl])
+        check('preview: the bundle names',[c['n'] for c in bl]==['Complete Bundle','Starter Pack','Fighter Bundle','Explorer Bundle'],[c['n'] for c in bl])
+        check('preview: USD prices from docs/SHOP.md',all(norm(bm[k]['p'])=='$%.2f'%ROWS[k][1] for k in ROWS),[c['p'] for c in bl])
+        exp={k:int((1-ROWS[k][1]/(4.99*(1 if k=='starter' else 3 if k in('fighter','explorer') else 6)))*100+1e-9) for k in ROWS}
+        SV={k:await Fm('bu_save',{'n':exp[k]}) for k in ROWS}
+        check('preview: "Save N%" against 500 gems = USD 4.99 per suit (Starter 40%, Fighter and Explorer 16%, Complete 23%)',all(bm[k]['save']==SV[k] for k in ROWS) and exp=={'starter':40,'fighter':16,'explorer':16,'complete':23},[exp,[c['save'] for c in bl]])
+        check('preview: the price as 500-gem packs ("$29.94 separately" for Complete)',norm(bm['complete']['sep'])==norm(await Fm('bu_sep',{'p':'$29.94'})) and norm(bm['starter']['sep'])=='$4.99 separately' and norm(bm['fighter']['sep'])=='$14.97 separately',[c['sep'] for c in bl])
+        check('preview: "Most popular" only on Complete, "Once per account" only on Starter',bm['complete']['rib']==await T('bu_pop')=='MOST POPULAR' and all(not bm[k]['rib'] for k in ['starter','fighter','explorer']) and bm['starter']['once']==await T('bu_once') and all(not bm[k]['once'] for k in ['complete','fighter','explorer']),bl)
+        names={i:await ev("(i)=>__DH.SKINS.find(x=>x.id===i).n",i) for i in ALL+['prism']}
+        check('preview: the suits as characters wearing them (Fighter: Aurora, Circuit, Bastion)',[f['t'] for f in bm['fighter']['figs']]==[names[i] for i in ['aurora','circuit','bastion']] and all(f['img'] for c in bl for f in c['figs']),bm['fighter']['figs'])
+        check('preview: Explorer shows Quartz, Comet, Aegis; Starter shows gems',[f['t'] for f in bm['explorer']['figs']]==[names[i] for i in ['quartz','comet','aegis']] and len(bm['starter']['figs'])==1 and bm['starter']['figs'][0]['t']=='',[bm['explorer']['figs'],bm['starter']['figs']])
+        check('preview: Complete shows all 7 characters with the bigger Prism in the middle',len(bm['complete']['figs'])==7 and bm['complete']['figs'][3]['t']==names['prism'] and bm['complete']['figs'][3]['x'] and sorted(f['t'] for f in bm['complete']['figs'])==sorted(names.values()),bm['complete']['figs'])
+        check('preview: bonus tags (Fighter: damage, turret damage, max health; Complete: 6 bonuses + Prism looks only; Starter: +500 gems)',bm['fighter']['tags']==['+5% weapon damage','+5% turret damage','+5% max health'] and len(bm['complete']['tags'])==7 and bm['complete']['tags'][-1]==await Fm('bu_look',{'n':'Prism Suit'}) and bm['starter']['tags']==[await Fm('bu_gems',{'n':'500'})],[c['tags'] for c in bl])
+        check('preview: no Buy button on any bundle',all(c['btn'] is None for c in bl) and await ev("()=>document.querySelectorAll('#tuBun button').length")==0)
+        check('the built-in bundle catalog matches docs/SHOP.md (and server/catalog.json when it has bundles)',await ev("()=>JSON.stringify(__DH.SHOP_BV.map(b=>[b.id,b.amount]))")==json.dumps([[k,round(ROWS[k][1]*100)] for k in ['starter','fighter','explorer','complete']],separators=(',',':')) and await ev("()=>__DH.SHOP_BV.map(b=>b.gems+':'+b.skins.join('+')+':'+b.once).join()")=='500::true,0:aurora+circuit+bastion:false,0:quartz+comet+aegis:false,0:aurora+quartz+bastion+comet+circuit+aegis+prism:false')
+        cat=json.load(open(pathlib.Path(__file__).resolve().parent.parent/'server'/'catalog.json'))
+        if cat.get('bundles'):
+            cb={b['id']:b for b in cat['bundles']}
+            check('server/catalog.json bundles match the built-in fallback',all(cb[k]['prices']['USD']==round(ROWS[k][1]*100) and cb[k]['prices']['IDR']==ROWS[k][2]*100 for k in ROWS) and await ev("(c)=>__DH.SHOP_BV.every(b=>c[b.id]&&c[b.id].gems===b.gems&&!!c[b.id].once===b.once&&b.skins.filter(x=>x!=='prism').join()===c[b.id].skins.filter(x=>x!=='prism').join())",cb),cb)
+        await ev("()=>__DH.closeTopup()")
+        # demo preview: bundles too, bridge never called
+        await fresh({'shards':0},{},url=URL+'&demo')
+        await ev("()=>__DH.openGemShop()");await frames(2)
+        check('demo preview: the 4 bundle cards, no Buy, bridge never called',len(await ev(BUN))==4 and await ev("()=>document.querySelectorAll('#tuBun button').length")==0 and await ev("()=>__shopCalls.length")==0)
+        await ev("()=>__DH.closeTopup()")
+        # real Top up (USD): Buy on each bundle, ownership marks, "Suits you own come back as gems"
+        await fresh({'shards':0},{'gems':0,'owned':['aurora']});await lab()
+        await ev("()=>__DH.openTopup()");await bun_ready()
+        bl=await ev(BUN);bm=bmap(bl);TB=await T('tu_buy')
+        check('Top up: bundles from the store, each with an enabled Buy (data-tu u:id)',[c['id'] for c in bl]==['complete','starter','fighter','explorer'] and all(c['btn'] and not c['btn']['d'] and c['btn']['t']==TB and c['btn']['k']=='u:'+c['id'] for c in bl),bl)
+        check('Top up: the store prices and the same "Save N%"',all(norm(bm[k]['p'])=='$%.2f'%ROWS[k][1] and bm[k]['save']==SV[k] for k in ROWS),bl)
+        check('Top up: an owned suit is marked on Complete and Fighter, not elsewhere',[f['o'] for f in bm['fighter']['figs']]==[True,False,False] and sum(f['o'] for f in bm['complete']['figs'])==1 and not any(f['o'] for f in bm['explorer']['figs']),bl)
+        check('Top up: "Suits you own come back as gems" with the amount on Complete and Fighter only',bm['fighter']['back']==await Fm('bu_back',{'n':'500'}) and bm['complete']['back']==bm['fighter']['back'] and not bm['explorer']['back'] and not bm['starter']['back'] and 'come back as gems' in bm['fighter']['back'],bl)
+        check('Top up: Starter says "Once per account"',bm['starter']['once']=='Once per account')
+        # buying a bundle goes through tuBuy/shopCall with the bundle id; busy disables every Buy
+        await ev("()=>{__shopCfg.hold=['buy']}")
+        await pg.click('[data-tu="u:fighter"]');await until("()=>__held('buy')===1")
+        r=await ev("()=>({d:[...document.querySelectorAll('.bubuy,.tubuy')].every(b=>b.disabled),st:document.getElementById('tuStat').textContent})")
+        check('buying a bundle: every Buy is off and the waiting line shows',r['d'] and r['st']==await T('tu_wait'),r)
+        await ev("()=>{__shopCfg.hold=[];__release('buy')}");await until(msg_done)
+        r=await ev("()=>({c:__shopCalls.filter(c=>c[0]==='buy'),g:__DH.SHOP.gems,o:__DH.SHOP.owned.slice().sort(),m:document.getElementById('tuMsg').textContent,cls:document.getElementById('tuMsg').className})")
+        check('Fighter bought: buy("fighter"), its suits added, the owned Aurora came back as 500 gems',r['c']==[['buy','fighter']] and r['g']==500 and r['o']==sorted(['aurora','bastion','circuit']),r)
+        check('Fighter bought: the thank-you line names the bundle and the new balance',r['m']==await Fm('bu_ok',{'b':'Fighter Bundle','n':'500'}) and 'ok' in r['cls'],r)
+        bm=bmap(await ev(BUN))
+        check('Fighter owned: "Owned", Buy disabled, no Save tag; a forced click buys nothing',bm['fighter']['own'] and bm['fighter']['btn']['d'] and bm['fighter']['btn']['t']==await T('bu_owned') and not bm['fighter']['save'],bm['fighter'])
+        nb=await ncalls('buy');await pg.click('[data-tu="u:fighter"]',force=True);await ev("()=>__DH.tuBuy('fighter')");await frames(3)
+        check('Fighter owned: tuBuy("fighter") does nothing',await ncalls('buy')==nb)
+        check('after Fighter: Complete says 3 suits come back as 1,500 gems',bm['complete']['back']==await Fm('bu_back',{'n':'1,500'}) and not bm['complete']['btn']['d'],bm['complete'])
+        # Starter: once per account
+        await pg.click('[data-tu="u:starter"]');await until(msg_done)
+        bm=bmap(await ev(BUN))
+        check('Starter bought: +500 gems, "Claimed", Buy disabled, "Once per account" hidden',await ev("()=>__DH.SHOP.gems")==1000 and bm['starter']['btn']['d'] and bm['starter']['btn']['t']==await T('bu_used') and not bm['starter']['once'] and not bm['starter']['save'],bm['starter'])
+        nb=await ncalls('buy');await ev("()=>__DH.tuBuy('starter')");await frames(3)
+        check('Starter used: tuBuy("starter") does nothing',await ncalls('buy')==nb)
+        # the server's errors: once (store not refreshed yet) and owned
+        await fresh({'shards':0},{'gems':0,'owned':[]});await ev("()=>__DH.openTopup()");await bun_ready()
+        await ev("()=>{__shopCfg.bought=['starter'];__shopCfg.owned=['quartz','comet','aegis']}")
+        await pg.click('[data-tu="u:starter"]');await until(msg_done)
+        r=await ev("()=>[document.getElementById('tuMsg').textContent,document.getElementById('tuMsg').className]");bm=bmap(await ev(BUN))
+        check('error "once": the message says the Starter Pack was already claimed, the card turns to "Claimed"',r[0]==await T('se_once') and 'err' in r[1] and bm['starter']['btn']['d'] and bm['starter']['btn']['t']==await T('bu_used'),[r,bm['starter']])
+        await pg.click('[data-tu="u:explorer"]');await until("()=>!__DH.SHOP.busy&&document.getElementById('tuMsg').textContent===__DH.T('se_owned')")
+        check('error "owned": the message says every suit in the bundle is owned',await ev("()=>document.getElementById('tuMsg').textContent")==await T('se_owned')=='You already own every suit in this bundle.')
+        check('error "owned": the wallet is fetched again at once, so the card turns to "Owned" (Buy off)',await until("()=>{const b=document.querySelector('#tuBun [data-tu=\"u:explorer\"]');return !!b&&b.disabled&&b.textContent===__DH.T('bu_owned')}") and await ev("()=>['quartz','comet','aegis'].every(x=>__DH.SHOP.owned.includes(x))"),await ev(BUN))
+        check('the bundle errors are known shop errors',await ev("()=>['once','owned'].every(e=>__DH.T('se_'+e)!=='se_'+e)"))
+        await ev("()=>__DH.closeTopup()")
+        # store from the server already says the Starter was used
+        await fresh({'shards':0},{'gems':0,'bought':['starter']});await ev("()=>__DH.openTopup()");await bun_ready()
+        bm=bmap(await ev(BUN))
+        check('store says Starter bought: "Claimed", no "Once per account"',bm['starter']['btn']['d'] and bm['starter']['btn']['t']==await T('bu_used') and not bm['starter']['once'],bm['starter'])
+        await ev("()=>__DH.closeTopup()")
+        # IDR: prices in rupiah, Save against the 500-gem pack in rupiah
+        await fresh({'shards':0},{'gems':0,'currency':'IDR'},lang='id');await ev("()=>__DH.openTopup()");await bun_ready()
+        bm=bmap(await ev(BUN))
+        ide={k:int((1-ROWS[k][2]/(44999*(1 if k=='starter' else 3 if k in('fighter','explorer') else 6)))*100+1e-9) for k in ROWS}
+        SVI={k:await Fm('bu_save',{'n':ide[k]}) for k in ROWS}
+        check('IDR: bundle prices in whole rupiah',[norm(bm[k]['p']) for k in ['starter','fighter','explorer','complete']]==['Rp 27.999','Rp 112.999','Rp 112.999','Rp 206.999'],[bm[k]['p'] for k in bm])
+        check('IDR: "Save N%" against the 500-gem pack price in rupiah (Starter 37%)',all(bm[k]['save']==SVI[k] for k in ROWS) and ide['starter']==37,[ide,[bm[k]['save'] for k in bm]])
+        await ev("()=>__DH.closeTopup()")
+        # canBuy false: bundles cannot be bought either
+        await fresh({'shards':0},{'gems':0,'canBuy':False});await ev("()=>__DH.openTopup()");await bun_ready()
+        check('canBuy false: every bundle Buy disabled',all(c['btn']['d'] for c in await ev(BUN)))
+        await ev("()=>__DH.closeTopup()")
+        # a store whose Complete omits Prism shows only what the server grants (nothing is promised that the server would not give);
+        # a store without bundles hides the section
+        await fresh({'shards':0},{'gems':0,'noprism':True});await ev("()=>__DH.openTopup()");await bun_ready()
+        bm=bmap(await ev(BUN))
+        check('a Complete without Prism from the server shows its 6 suits only, no Prism tag',len(bm['complete']['figs'])==6 and not any(f['x'] for f in bm['complete']['figs']) and len(bm['complete']['tags'])==6,bm['complete'])
+        await ev("()=>{__DH.closeTopup();__shopCfg.owned=['aurora','quartz','bastion','comet','circuit','aegis'];__DH.SHOP.owned=__shopCfg.owned.slice();__DH.renderLab()}")
+        check('no bundle sells Prism: the Lab hides TOP UP when every Gem Suit is owned',not await vis('#tuBtn'))
+        await ev("()=>__DH.closeTopup()")
+        await fresh({'shards':0},{'gems':0,'nobundles':True});await ev("()=>__DH.openTopup()");await topup_ready()
+        check('a store without bundles: no bundle section, packs still work',not await vis('#tuBunS') and await ev("()=>document.querySelectorAll('#tuBun .bucard').length")==0 and await ev("()=>document.querySelectorAll('#tuGrid .tubuy:not([disabled])').length")==3)
+        await ev("()=>__DH.closeTopup()")
+        # every Gem Suit owned, Prism not: TOP UP stays, packs off, only Complete can be bought
+        await fresh({'shards':0},{'gems':0,'owned':ALL});await lab()
+        check('6 suits owned, Prism not: TOP UP still shown',await vis('#tuBtn'))
+        await pg.click('#tuBtn');await bun_ready()
+        bm=bmap(await ev(BUN));r=await ev("()=>({t:document.getElementById('tuStat').textContent,p:[...document.querySelectorAll('.tubuy')].map(b=>b.disabled)})")
+        check('6 suits owned: the line says only Prism is left, packs and Starter off, Fighter/Explorer Owned, Complete can be bought',r['t']==await T('tu_nonep') and r['p']==[True]*3 and bm['starter']['btn']['d'] and bm['fighter']['own'] and bm['explorer']['own'] and not bm['complete']['btn']['d'] and bm['complete']['back']==await Fm('bu_back',{'n':'3,000'}),[r,bm['complete']])
+        await pg.click('[data-tu="u:complete"]');await until(msg_done)
+        r=await ev("()=>({o:__DH.SHOP.owned.includes('prism'),g:__DH.SHOP.gems,tb:document.getElementById('tuBtn').classList.contains('hidden'),st:document.getElementById('tuStat').textContent})")
+        check('Complete bought: Prism owned, the 6 owned suits came back as 3,000 gems, nothing more to buy',r['o'] and r['g']==3000 and r['tb'] and r['st']==await T('tu_none'),r)
+        await ev("()=>__DH.closeTopup()")
+        # every suit and Prism owned: every bundle Owned or off
+        await fresh({'shards':0},{'gems':0,'owned':ALL+['prism']});await ev("()=>__DH.openTopup()");await bun_ready()
+        bl=await ev(BUN)
+        OWN=await T('bu_owned')
+        check('everything owned: every bundle Buy disabled (suit bundles say Owned)',all(c['btn']['d'] for c in bl) and all(c['own'] and c['btn']['t']==OWN for c in bl if c['id']!='starter'),bl)
+        await ev("()=>__DH.closeTopup()")
+        # Lab, shop on: the Prism card opens Top up at the Complete Bundle; owned Prism can be worn, with no bonus
+        await fresh({'shards':0,'sel':{'mode':'cozy'}},{'gems':2000});await lab()
+        r=await ev("()=>{const b=document.querySelector('#gridGem [data-lab=\"g:prism\"]'),c=b.closest('.card');return {t:b.textContent,d:b.disabled,cost:c.querySelector('.cost').textContent,tags:[...c.querySelectorAll('.tags span:not(.sw)')].map(x=>x.textContent)}}")
+        check('Lab, shop on: Prism says "Complete Bundle only" with a "See bundle" button, no gem price',not r['d'] and r['t']==await T('gs_cbb') and r['cost']=='' and r['tags']==[await T('gs_look'),await T('gs_cb')],r)
+        await pg.click('[data-lab="g:prism"]');await bun_ready()
+        r=await ev("()=>{const c=document.querySelector('#tuBun [data-b=\"complete\"]'),R=c.getBoundingClientRect(),S=document.querySelector('#topup .sheet').getBoundingClientRect();return {mode:__DH.mode,at:c.classList.contains('buat'),vis:R.top>=S.top-1&&R.top<S.bottom,ask:__shopCalls.filter(x=>x[0]==='unlock').length}}")
+        check('Lab: the Prism button opens Top up with the Complete Bundle highlighted and in view (no unlock call)',r['mode']=='topup' and r['at'] and r['vis'] and r['ask']==0,r)
+        await ev("()=>__DH.closeTopup()")
+        await fresh({'shards':0,'sel':{'mode':'cozy'}},{'gems':0,'owned':['prism']});await lab()
+        await pg.click('[data-lab="g:prism"]');await frames(3)
+        r=await ev("()=>{const D=__DH;D.start();D.setModeRaw('play');const o={sel:D.META.sel.skin,worn:(D.wornSkin()||{}).id,look:D.CHAR.idle===D.SKINSETS.prism.idle,fx:['dmg','mine','hp','spd','tdmg','core'].map(k=>D.skinFx(k)),hp:D.P.maxHp,core:D.core.maxHp,skb:D.S.skb};D.setModeRaw('menu');return o}")
+        check('owned Prism: Wear puts it on, the character wears it, and it gives no bonus',r['sel']=='prism' and r['worn']=='prism' and r['look'] and r['fx']==[1]*6 and r['hp']==100 and r['core']==500 and r['skb']=={'hp':0,'core':0},r)
+        await lab()
+        check('owned Prism: the Lab shows it Selected, no "Complete Bundle only"',await ev("()=>{const b=document.querySelector('#gridGem [data-lab=\"g:prism\"]');return b.disabled&&b.textContent===__DH.T('l_sel')&&!b.closest('.card').querySelector('.gcb')}"))
+        await ev("()=>__shopUpd({enabled:true,owned:[],gems:0})")
+        check('Prism refunded (onUpdate): no longer worn',await ev("()=>__DH.wornSkin()")is None)
+        # gamepad: the Prism card focuses the Complete Bundle's Buy; D-pad reaches bundle Buy buttons from the packs
+        await fresh({'shards':0},{'gems':0});await ev(MOCKPAD)
+        await press(DOWN,"()=>__DH.INDEV==='pad'");await lab()
+        await ev("()=>__DH.gemSkin('prism')")
+        check('gamepad: Prism -> Top up with the Complete Bundle Buy focused',await bun_ready() and await until("()=>(document.activeElement.dataset.tu||'')==='u:complete'"),await act())
+        await ev("()=>document.querySelector('[data-tu=\"b:g500\"]').focus()");await frames(3)
+        for i in range(6):
+            if (await act()).startswith('u:'): break
+            await press(UP)
+        f=await act()
+        check('gamepad: D-pad UP from the packs reaches a bundle Buy (focus key data-tu)',f.startswith('u:') and f[2:] in ROWS,f)
+        nb=await ncalls('buy')
+        await press(A,"(n)=>__shopCalls.filter(c=>c[0]==='buy').length>n&&!__DH.SHOP.busy",nb)
+        check('gamepad: A buys the focused bundle',(await calls('buy'))[-1:]==[['buy',f[2:]]],await calls('buy'))
+        await press(B,"()=>__DH.mode==='lab'")
+        await ev("()=>{navigator.getGamepads=()=>[];__DH.setDev('kb')}");await frames(3)
+        # the shimmer on MOST POPULAR, off with reduced motion
+        await ev("()=>__DH.openTopup()");await bun_ready()
+        an=await ev("()=>getComputedStyle(document.querySelector('.buhero'),'::after').animationName")
+        await pg.emulate_media(reduced_motion='reduce');await frames(2)
+        rm=await ev("()=>getComputedStyle(document.querySelector('.buhero'),'::after').display")
+        await pg.emulate_media(reduced_motion='no-preference')
+        check('Most popular card has a shimmer, hidden with prefers-reduced-motion',an=='buShine' and rm=='none',[an,rm])
+        await ev("()=>__DH.closeTopup()")
+        # layout: real Top up and preview at 1600x900 and 1280x720 in English, Spanish and Chinese
+        LAY="""()=>{const sh=document.querySelector('#topup .sheet'),R=sh.getBoundingClientRect(),bad=[];
+          for(const c of document.querySelectorAll('#tuBun .bucard')){const C=c.getBoundingClientRect();if(C.left<R.left-1||C.right>R.right+1)bad.push(c.dataset.b+' out of the sheet');
+            for(const e of c.querySelectorAll('.bun,.busave,.bud,.butags span,.buonce,.buback,.bup,.busep,.bubuy,.burib,.bufigs')){const r=e.getBoundingClientRect();if(r.left<C.left-1||r.right>C.right+1)bad.push(c.dataset.b+' '+e.className+' out');if(e.scrollWidth>e.clientWidth+1&&!e.classList.contains('bufigs'))bad.push(c.dataset.b+' '+e.className+' overflow')}
+            for(const f of c.querySelectorAll('.bufg')){const r=f.getBoundingClientRect(),P=f.parentNode.getBoundingClientRect();if(r.left<P.left-1||r.right>P.right+1)bad.push(c.dataset.b+' sprite clipped')}}
+          if(sh.scrollWidth>sh.clientWidth+1)bad.push('sheet scrolls sideways');return bad}"""
+        for vw,vh in [(1600,900),(1280,720)]:
+            await pg.set_viewport_size({'width':vw,'height':vh})
+            for lang in ['en','es','zh']:
+                for cfg,kind in [({'gems':0,'owned':['aurora']},'Top up'),({'bridge':False},'preview')]:
+                    await fresh({'shards':0},cfg,lang=lang)
+                    await ev("()=>__DH.openGemShop()")
+                    ok=await bun_ready() if kind=='Top up' else await until("()=>document.querySelectorAll('#tuBun .bucard').length===4")
+                    await pg.wait_for_timeout(700)
+                    o=await ev(LAY)
+                    check(f'{lang} {vw}x{vh} {kind}: bundle cards fit',ok and o==[],o)
+                    await ev("()=>__DH.closeTopup()")
+        await pg.set_viewport_size({'width':1280,'height':800})
+
         # ---- 12. phone layout 844x390 (touch) in Chinese and Spanish
         for lang in ['zh','es']:
             c2=await b.new_context(viewport={'width':844,'height':390},has_touch=True,is_mobile=True,device_scale_factor=2);await c2.add_init_script(FAKE)
@@ -598,7 +803,7 @@ async def main():
             check(f'{lang} 844x390: Lab header and Gem Suit cards fit',o==[],o)
             await q.tap('#tuBtn');await until("()=>document.querySelectorAll('.tucard').length===3&&!__DH.SHOP.busy",page=q);await q.wait_for_timeout(900)
             o=await q.evaluate("""()=>{const sh=document.querySelector('#topup .sheet'),R=sh.getBoundingClientRect(),bad=[];
-              for(const e of [...document.querySelectorAll('.tucard,.tubuy,.tup,.tubest,.tunote,#topup .labr>*')]){const r=e.getBoundingClientRect();if(r.left<R.left-1||r.right>R.right+1)bad.push(e.className+' out');if(e.scrollWidth>e.clientWidth+1)bad.push(e.className+' overflow '+e.scrollWidth+'>'+e.clientWidth)}
+              for(const e of [...document.querySelectorAll('.tucard,.tubuy,.tup,.tubest,.tunote,#topup .labr>*,.bucard:not(.buhero),.bubuy,.bup,.busep,.busave,.burib,.bun,.buonce,.butags span')]){const r=e.getBoundingClientRect();if(r.left<R.left-1||r.right>R.right+1)bad.push(e.className+' out');if(e.scrollWidth>e.clientWidth+1)bad.push(e.className+' overflow '+e.scrollWidth+'>'+e.clientWidth)}
               if(sh.scrollWidth>sh.clientWidth+1)bad.push('sheet scrolls sideways');if(R.right>innerWidth||R.left<0)bad.push('sheet wider than the screen');return bad}""")
             check(f'{lang} 844x390: Top up screen fits',o==[],o)
             # the waiting line and the Cancel button fit too
@@ -615,7 +820,7 @@ async def main():
             check(f'{lang} 844x390: Gem Shop button on the menu fits',o)
             await q.tap('#gemBtn');await until("()=>__DH.mode==='topup'&&__DH.tuPrev",page=q);await q.wait_for_timeout(900)
             o=await q.evaluate("""()=>{const sh=document.querySelector('#topup .sheet'),R=sh.getBoundingClientRect(),bad=[];
-              for(const e of [...document.querySelectorAll('.tucard,.tup,.tubest,#tuSk .card,#tuSk .gfx,#tuPv,#tuPvN,#tuSteam,#topup .labr>*:not(.hidden)')]){const r=e.getBoundingClientRect();if(r.left<R.left-1||r.right>R.right+1)bad.push((e.id||e.className)+' out');if(e.scrollWidth>e.clientWidth+1)bad.push((e.id||e.className)+' overflow '+e.scrollWidth+'>'+e.clientWidth)}
+              for(const e of [...document.querySelectorAll('.bucard:not(.buhero),.bup,.busep,.busave,.burib,.bun,.buonce,.butags span,.tucard,.tup,.tubest,#tuSk .card,#tuSk .gfx,#tuPv,#tuPvN,#tuSteam,#topup .labr>*:not(.hidden)')]){const r=e.getBoundingClientRect();if(r.left<R.left-1||r.right>R.right+1)bad.push((e.id||e.className)+' out');if(e.scrollWidth>e.clientWidth+1)bad.push((e.id||e.className)+' overflow '+e.scrollWidth+'>'+e.clientWidth)}
               if(sh.scrollWidth>sh.clientWidth+1)bad.push('sheet scrolls sideways');if(R.right>innerWidth||R.left<0)bad.push('sheet wider than the screen');
               if(sh.scrollHeight>sh.clientHeight+2&&!/auto|scroll/.test(getComputedStyle(sh).overflowY))bad.push('sheet cannot scroll');return bad}""")
             check(f'{lang} 844x390: Gem Shop preview fits',o==[],o)

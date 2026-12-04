@@ -13,7 +13,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { execFileSync, spawnSync } = require('child_process');
-const { createServer, forgetPlayer, rateKeyOf } = require('../server/shop.js');
+const { createServer, forgetPlayer, rateKeyOf, loadCatalog } = require('../server/shop.js');
 // macOS has only 127.0.0.1 on the loopback, so the checks that bind 127.0.0.2-6 are skipped there.
 const MULTI_LOOPBACK = process.platform !== 'darwin';
 // Windows reports file modes as 0666: the POSIX permission checks only run elsewhere.
@@ -29,7 +29,8 @@ const iso = (ms) => new Date(ms).toISOString().replace(/\.\d{3}Z$/, 'Z');
 const P = {};
 [['id', 'IDR', 'ID'], ['gb', 'GBP', 'GB'], ['eu', 'EUR', 'DE'], ['lock', 'USD', 'US', { status: 'Locked' }], ['nfo', '', '', { userinfo: 'fail' }],
   ['ban', 'USD', 'US', { banned: true }], ['un', 'USD', 'US'], ['ref', 'USD', 'US'], ['ref2', 'USD', 'US'], ['ref3', 'USD', 'US'], ['sw', 'USD', 'US'], ['many', 'USD', 'US'],
-  ['day', 'USD', 'US'], ['cb', 'USD', 'US'], ['rf', 'USD', 'US'], ['tm', 'USD', 'US'], ['two', 'USD', 'US']]
+  ['day', 'USD', 'US'], ['cb', 'USD', 'US'], ['rf', 'USD', 'US'], ['tm', 'USD', 'US'], ['two', 'USD', 'US'],
+  ['bd', 'IDR', 'ID'], ['bdp', 'USD', 'US'], ['bdr', 'USD', 'US'], ['bdc', 'USD', 'US'], ['bds', 'USD', 'US'], ['bdw', 'USD', 'US'], ['bdf', 'USD', 'US']]
   .forEach(([name, currency, country, extra], i) => {
     const n = String(i + 1).padStart(2, '0');
     P[name] = Object.assign({ steamid: '765611900000000' + n, ticket: '140000000a0b0c' + n + crypto.randomBytes(8).toString('hex'), currency, country }, extra || {});
@@ -637,6 +638,154 @@ async function main() {
     db = readDb();
     ok(db.orders[oRf].status === 'refunded' && db.players[P.rf.steamid].gems === 500 && rep.refunds === 1 && db.reportTime === iso(T + 20e3), 'the next report run applies it once and moves on', [rep, db.reportTime, db.players[P.rf.steamid]]);
 
+    /* ---------------- bundles (v1.6.1) ---------------- */
+    section('bundles');
+    const idErr = (edit) => { const c2 = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'server', 'catalog.json'), 'utf8')); edit(c2); try { loadCatalog(c2); return null; } catch (e) { return e.message; } };
+    const SIX = ['aurora', 'quartz', 'bastion', 'comet', 'circuit', 'aegis'];
+    r = await sess(P.bd);
+    const tBd = r.body.token;
+    ok(JSON.stringify(r.body.store.bundles) === JSON.stringify([
+      { id: 'starter', gems: 500, skins: [], amount: 2799900, currency: 'IDR', once: true, bought: false },
+      { id: 'fighter', gems: 0, skins: ['aurora', 'circuit', 'bastion'], amount: 11299900, currency: 'IDR', once: false, bought: false },
+      { id: 'explorer', gems: 0, skins: ['quartz', 'comet', 'aegis'], amount: 11299900, currency: 'IDR', once: false, bought: false },
+      { id: 'complete', gems: 0, skins: SIX.concat('prism'), amount: 20699900, currency: 'IDR', once: false, bought: false }]), 'store.bundles in IDR with the approved prices', r.body.store.bundles);
+    ok(!r.body.store.skins.some((x) => x.id === 'prism'), 'store.skins lists only skins with a gem price (no prism)', r.body.store.skins);
+    r = await sess(P.gb);
+    ok(r.body.store.bundles.map((b) => [b.id, b.amount, b.currency].join(':')).join() === 'starter:299:USD,fighter:1249:USD,explorer:1249:USD,complete:2299:USD', 'bundles in USD for a currency not in the table', r.body.store.bundles);
+    // the Starter: item 4, once per account
+    r = await buy(tBd, 'starter');
+    const oSt = r.body && r.body.orderid;
+    c = lastCall('InitTxn');
+    ok(r.status === 200 && c.params.orderid === oSt && c.params['itemid[0]'] === '4' && c.params['amount[0]'] === '2799900' && c.params.currency === 'IDR' && c.params['qty[0]'] === '1'
+      && c.params['description[0]'] === 'Starter Bundle: 500 Gems', 'InitTxn for a bundle: its itemid, amount and description', c && c.params);
+    db = readDb();
+    ok(db.orders[oSt] && db.orders[oSt].pack === 'starter' && db.orders[oSt].bundle === true && db.orders[oSt].gems === 500 && db.orders[oSt].amount === 2799900, 'bundle order saved as pending', db.orders[oSt]);
+    r = await buy(tBd, 'starter');
+    ok(r.status === 200, 'a second Starter order while the first is unpaid is allowed (only a done one counts)', r);
+    const oSt2 = r.body && r.body.orderid;
+    await confirm(tBd, oSt2, false);
+    approve(oSt);
+    r = await confirm(tBd, oSt, true);
+    ok(r.status === 200 && r.body.status === 'done' && r.body.wallet.gems === 500 && !r.body.wallet.owned.length, 'Starter credited: 500 gems', r.body);
+    let nI = calls('InitTxn').length;
+    r = await buy(tBd, 'starter');
+    ok(r.status === 409 && r.text === '{"error":"once"}' && calls('InitTxn').length === nI, 'Starter again -> 409 once, Steam never asked', r);
+    r = await sess(P.bd);
+    const tBd2 = r.body.token;
+    ok(r.body.store.bundles[0].bought === true && r.body.store.bundles.slice(1).every((b) => b.bought === false), 'store: Starter bought:true after it is done', r.body.store.bundles);
+    r = await confirm(tBd2, oSt, true);
+    ok(r.status === 200 && r.body.wallet.gems === 500, 'confirming the Starter again credits nothing', r.body);
+    // Two Starter orders opened before either was paid: only one is ever finalized (charged) and credited.
+    const tBs = await tok(P.bds);
+    const sA = (await buy(tBs, 'starter')).body.orderid, sB = (await buy(tBs, 'starter')).body.orderid;
+    approve(sA); approve(sB);
+    rs = await Promise.all([confirm(tBs, sA, true), confirm(tBs, sB, true)]);
+    db = readDb();
+    ok(rs.every((x) => x.status === 200) && [db.orders[sA].status, db.orders[sB].status].sort().join() === 'canceled,done' && (fin(sA) || 0) + (fin(sB) || 0) === 1
+      && db.players[P.bds.steamid].gems === 500, 'two approved Starter orders confirmed at once: one finalized and credited, the other canceled without FinalizeTxn', [rs.map((x) => x.body), db.orders[sA], db.orders[sB]]);
+    const sLate = [sA, sB].find((x) => db.orders[x].status === 'canceled');
+    ok(db.orders[sLate].why === 'once' && !db.orders[sLate].fin && mock.txns.get(sLate).status === 'Approved', 'the second Starter stays unfinalized at Steam (no money moves)', db.orders[sLate]);
+    ok(ledger().filter((l) => (l.orderid === sA || l.orderid === sB) && l.kind === 'credit').length === 1, 'one ledger credit for the two Starter orders');
+    // the web flow: a Starter paid on the Steam page after another Starter was done is not finalized either (status and sweep)
+    const tBw = await tok(P.bdw);
+    const wA = (await buy(tBw, 'starter', true)).body.orderid, wB = (await buy(tBw, 'starter', true)).body.orderid;
+    approve(wA);
+    r = await status(tBw, wA);
+    ok(r.body.status === 'done' && r.body.wallet.gems === 500, 'web Starter: paid and credited through status', r.body);
+    approve(wB);
+    r = await status(tBw, wB);
+    ok(r.body.status === 'canceled' && r.body.wallet.gems === 500 && !fin(wB), 'web Starter paid later: canceled, never finalized, nothing credited', [r.body, fin(wB)]);
+    // a Starter whose finalize was already sent (money may have moved) blocks a second one and is still finished and credited
+    const tBf = await tok(P.bdf);
+    const fA = (await buy(tBf, 'starter')).body.orderid, fB = (await buy(tBf, 'starter')).body.orderid;
+    approve(fA); approve(fB);
+    mock.finalize = 'drop'; mock.query.set(fA, 'fail');
+    r = await confirm(tBf, fA, true);
+    mock.finalize = 'ok'; mock.query.delete(fA);
+    ok(r.status === 502 && readDb().orders[fA].status === 'pending' && readDb().orders[fA].fin === 1, 'Starter A: finalize sent, reply lost, still pending', [r, readDb().orders[fA]]);
+    r = await confirm(tBf, fB, true);
+    ok(r.status === 200 && r.body.status === 'canceled' && !fin(fB) && r.body.wallet.gems === 0, 'Starter B while A may be charged: canceled without FinalizeTxn', [r.body, fin(fB)]);
+    r = await status(tBf, fA);
+    ok(r.body.status === 'done' && r.body.wallet.gems === 500, 'Starter A settled by status: credited once (500 gems)', r.body);
+    r = await unlock(tBd2, 'prism');
+    ok(r.status === 400 && r.text === '{"error":"skin"}', '/v1/unlock prism -> skin (only in the Complete Bundle)', r);
+    ok(await gems(tBd2) === 500 && await owned(tBd2) === '', 'nothing taken for prism');
+    r = await buy(tBd2, 'nosuchbundle');
+    ok(r.status === 400 && r.body.error === 'pack', 'unknown bundle id -> pack', r);
+    // partial ownership: suits already owned are paid back as 500 gems each
+    const tBp = await tok(P.bdp);
+    await paid(tBp, 'g1000');
+    await unlock(tBp, 'aurora'); await unlock(tBp, 'quartz');
+    ok(await gems(tBp) === 0 && await owned(tBp) === 'aurora,quartz', 'partial player set up');
+    const oFi = await paid(tBp, 'fighter');
+    ok(await gems(tBp) === 500 && await owned(tBp) === 'aurora,quartz,circuit,bastion', 'Fighter with Aurora owned: Circuit and Bastion added, Aurora paid back (500 gems)', [await gems(tBp), await owned(tBp)]);
+    db = readDb();
+    ok(JSON.stringify(db.orders[oFi].grant) === JSON.stringify({ skins: ['circuit', 'bastion'], back: 500 }) && db.orders[oFi].status === 'done', 'the order records what it granted', db.orders[oFi]);
+    let ln = ledger().filter((l) => l.kind === 'credit' && l.orderid === oFi);
+    ok(ln.length === 1 && ln[0].gems === 500 && ln[0].back === 500 && ln[0].skins.join() === 'circuit,bastion' && ln[0].balance === 500 && ln[0].pack === 'fighter', 'one ledger credit line with the suits and the gems paid back', ln);
+    r = await confirm(tBp, oFi, true);
+    ok(r.status === 200 && r.body.wallet.gems === 500 && ledger().filter((l) => l.orderid === oFi && l.kind === 'credit').length === 1, 'a bundle is credited once per orderid', r.body);
+    const oCo = await paid(tBp, 'complete');
+    ok(await gems(tBp) === 2500 && await owned(tBp) === 'aurora,quartz,circuit,bastion,comet,aegis,prism', 'Complete with 4 suits owned: 2 suits + Prism added, 4 x 500 gems paid back', [await gems(tBp), await owned(tBp)]);
+    ok(JSON.stringify(readDb().orders[oCo].grant) === JSON.stringify({ skins: ['comet', 'aegis', 'prism'], back: 2000 }), 'Complete grant recorded', readDb().orders[oCo].grant);
+    nI = calls('InitTxn').length;
+    rs = [await buy(tBp, 'complete'), await buy(tBp, 'fighter'), await buy(tBp, 'explorer')];
+    ok(rs.every((x) => x.status === 409 && x.text === '{"error":"owned"}') && calls('InitTxn').length === nI, 'a bundle whose suits are all owned -> 409 owned', rs);
+    r = await buy(tBp, 'starter');
+    ok(r.status === 200, 'the Starter (no suits) is never refused as owned', r);
+    await confirm(tBp, r.body.orderid, false);
+    // QueryTxn item checks work for bundle items (status / web flow)
+    const tBc = await tok(P.bdc);
+    await paid(tBc, 'g500');
+    r = await buy(tBc, 'complete', true);
+    const oCw = r.body && r.body.orderid;
+    ok(r.status === 200 && /^https:/.test(r.body.steamurl) && lastCall('InitTxn').params['itemid[0]'] === '7' && lastCall('InitTxn').params['amount[0]'] === '2299', 'web purchase of the Complete Bundle (item 7, USD 22.99)', r.body);
+    approve(oCw);
+    mock.query.set(oCw, 'otheritem');
+    r = await status(tBc, oCw);
+    ok(r.status === 200 && r.body.status === 'pending' && readDb().orders[oCw].status === 'pending', 'QueryTxn naming another item: the bundle order stays pending', r.body);
+    mock.query.delete(oCw);
+    r = await status(tBc, oCw);
+    ok(r.status === 200 && r.body.status === 'done' && r.body.wallet.gems === 500 && r.body.wallet.owned.join() === SIX.concat('prism').join(), 'QueryTxn with the bundle item: finalized and credited (7 suits)', r.body);
+    // refunds take back exactly what the order granted
+    const tBr = await tok(P.bdr);
+    await paid(tBr, 'g500');
+    await unlock(tBr, 'aurora');
+    const oRf2 = await paid(tBr, 'fighter');
+    await unlock(tBr, 'comet');
+    ok(await gems(tBr) === 0 && await owned(tBr) === 'aurora,circuit,bastion,comet', 'refund player set up (Aurora owned before the Fighter, Comet unlocked with the paid-back gems)');
+    mock.report.push(ro(oRf2, P.bdr.steamid, 'Refunded', iso(T)));
+    rep = await shop.runReport();
+    db = readDb();
+    ok(await gems(tBr) === 0 && await owned(tBr) === 'aurora', 'bundle refund: 500 paid-back gems and Circuit + Bastion taken; below 0 -> Comet removed (+500) -> 0; Aurora (owned before) kept', [await gems(tBr), await owned(tBr)]);
+    ok(db.orders[oRf2].status === 'refunded' && db.orders[oRf2].refund.gems === 500 && db.orders[oRf2].refund.granted.join() === 'circuit,bastion' && db.orders[oRf2].refund.skins.join() === 'comet', 'bundle refund recorded on the order', db.orders[oRf2].refund);
+    ln = ledger().filter((l) => l.kind === 'refund' && l.orderid === oRf2);
+    ok(ln.length === 1 && ln[0].gems === -500 && ln[0].skins.join() === 'circuit,bastion', 'ledger refund line of the bundle', ln);
+    mock.report.push(ro(oCw, P.bdc.steamid, 'Chargedback', iso(T + 1)));
+    rep = await shop.runReport();
+    ok(await gems(tBc) === 500 && await owned(tBc) === '' && readDb().orders[oCw].refund.granted.join() === SIX.concat('prism').join() && readDb().orders[oCw].refund.gems === 0, 'Complete charge-back: every suit it granted is taken, Prism too; the gems from the pack stay', [await owned(tBc), readDb().orders[oCw].refund]);
+    const before = JSON.stringify(readDb().players);
+    rep = await shop.runReport();
+    ok(JSON.stringify(readDb().players) === before && rep.refunds === 0 && ledger().filter((l) => l.kind === 'refund' && l.orderid === oCw).length === 1, 'running the report again changes nothing (bundle refunds are idempotent)', rep);
+    // owning the Prism already is paid back as nothing: Fighter, then Complete, then the Fighter is refunded, then Complete again
+    const oFc = await paid(tBc, 'fighter');
+    await paid(tBc, 'complete');
+    ok(await gems(tBc) === 2000, 'Complete after Fighter: 3 x 500 gems paid back', await gems(tBc));
+    mock.report.push(ro(oFc, P.bdc.steamid, 'Refunded', iso(T + 2)));
+    await shop.runReport();
+    ok(await gems(tBc) === 2000 && await owned(tBc) === 'quartz,comet,aegis,prism', 'Fighter refunded after Complete: its 3 suits go, the rest stays', [await gems(tBc), await owned(tBc)]);
+    const oCo2 = await paid(tBc, 'complete');
+    ok(await gems(tBc) === 3500 && JSON.stringify(readDb().orders[oCo2].grant) === JSON.stringify({ skins: ['aurora', 'bastion', 'circuit'], back: 1500 }), 'Complete again: Prism owned pays back 0, 3 owned suits 1500', readDb().orders[oCo2].grant);
+    // catalog checks for bundles
+    ok(/bundle id/.test(idErr((c2) => { c2.bundles[0].id = 'g500'; }) || ''), 'catalog check: a bundle id may not repeat a pack id');
+    ok(/itemid/.test(idErr((c2) => { c2.bundles[1].itemid = 2; }) || ''), 'catalog check: itemids are unique across packs and bundles');
+    ok(/whole rupiah/.test(idErr((c2) => { c2.bundles[2].prices.IDR = 11299950; }) || ''), 'catalog check: bundle IDR must be whole rupiah');
+    ok(/not in the catalog skins/.test(idErr((c2) => { c2.bundles[1].skins.push('ghost'); }) || ''), 'catalog check: bundle skins must be catalog skins');
+    ok(/bundle id/.test(idErr((c2) => { c2.bundles[3].id = 'Complete'; }) || ''), 'catalog check: bundle ids are a-z and 0-9 only');
+    ok(/must be in a bundle/.test(idErr((c2) => { c2.bundles.pop(); }) || ''), 'catalog check: a skin without a gem price must come in a bundle');
+    ok(/gems must be/.test(idErr((c2) => { c2.bundles[0].gems = 250; }) || ''), 'catalog check: bundle gems in steps of 500');
+    ok(idErr((c2) => { delete c2.bundles; c2.skins.pop(); }) === null, 'a catalog without bundles still loads');
+
     /* ---------------- pending sweep ---------------- */
     section('sweep');
     const tSw = await tok(P.sw);
@@ -647,6 +796,8 @@ async function main() {
     const sd = (await buy(tSw, 'g500')).body.orderid; mock.query.set(sd, 'http500'); approve(sd); // Steam unreachable
     const se = (await buy(tSw, 'g500')).body.orderid; approve(se);
     const sf = (await buy(tSw, 'g500')).body.orderid; approve(sf);
+    const tBdS = await tok(P.bd);
+    const sx = (await buy(tBdS, 'explorer')).body.orderid; approve(sx); // a paid bundle, the game never confirms
     mock.finalize = 'drop'; mock.query.set(sf, 'fail');
     r = await confirm(tSw, sf, true);
     mock.finalize = 'ok';
@@ -666,6 +817,8 @@ async function main() {
     ok(db.orders[sb].status === 'pending' && db.orders[sc].status === 'canceled' && db.orders[sd].status === 'pending', 'sweep: Init stays pending, Failed -> canceled, unreachable stays pending',
       [db.orders[sb].status, db.orders[sc].status, db.orders[sd].status]);
     ok(ledger().filter((l) => (l.orderid === sa || l.orderid === se) && l.kind === 'credit').length === 2, 'one ledger credit per swept order');
+    ok(db.orders[sx].status === 'done' && JSON.stringify(db.orders[sx].grant) === JSON.stringify({ skins: ['quartz', 'comet', 'aegis'], back: 0 }) && db.players[P.bd.steamid].owned.join() === 'quartz,comet,aegis',
+      'the sweep credits a paid bundle order (QueryTxn item 6) with its suits', db.orders[sx]);
     T += 24 * 3600e3 + 1000;
     sw = await shop.runSweep();
     db = readDb();
@@ -820,10 +973,9 @@ async function main() {
     try { createServer(opts({ dataDir: path.join(tmp, 'bad-catalog'), catalog: cat })); } catch (e) { cerr = e; }
     ok(cerr && /whole rupiah/.test(cerr.message) && !fs.existsSync(path.join(tmp, 'bad-catalog')), 'catalog check: IDR must be whole rupiah (checked before anything is written)', cerr && cerr.message);
     // Ids the app can use (shop_client.js and main.js take only a-z and 0-9): anything else stops the server at start.
-    const { loadCatalog } = require('../server/shop.js');
-    const idErr = (edit) => { const c = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'server', 'catalog.json'), 'utf8')); edit(c); try { loadCatalog(c); return null; } catch (e) { return e.message; } };
-    ok(idErr(() => {}) === null && /pack id/.test(idErr((c) => { c.packs[0].id = 'g_500'; }) || '') && /skin id/.test(idErr((c) => { c.skins[0].id = 'rift_suit'; }) || '')
-      && /skin id/.test(idErr((c) => { c.skins[0].id = 'Aurora'; }) || ''), 'catalog check: pack and skin ids are a-z and 0-9 only (as the app requires)');
+    const idErr2 = (edit) => { const c = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'server', 'catalog.json'), 'utf8')); edit(c); try { loadCatalog(c); return null; } catch (e) { return e.message; } };
+    ok(idErr2(() => {}) === null && /pack id/.test(idErr2((c) => { c.packs[0].id = 'g_500'; }) || '') && /skin id/.test(idErr2((c) => { c.skins[0].id = 'rift_suit'; }) || '')
+      && /skin id/.test(idErr2((c) => { c.skins[0].id = 'Aurora'; }) || ''), 'catalog check: pack and skin ids are a-z and 0-9 only (as the app requires)');
     ok(fs.readdirSync(path.join(tmp, 'bad-sign_key.pem missing but db.json exists')).join() === 'db.json', 'no new key is made next to existing data');
 
     section('restart');

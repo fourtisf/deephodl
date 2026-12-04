@@ -17,6 +17,9 @@
  *    goes through that order's lock (withOrder()), so concurrent confirm/status/sweep calls
  *    cannot finalize or credit twice.
  *  - A failed or ambiguous Steam reply never credits and never cancels a paid order.
+ *  - Bundles (v1.6.1, catalog "bundles") are sold like packs. Their credit adds the gems and the suits and pays
+ *    already-owned suits back as gems; what it granted is saved on the order (order.grant) in the same write, and a
+ *    refund takes back exactly that.
  *  - The key, tickets and session tokens are never logged.
  */
 const http = require('http');
@@ -40,7 +43,7 @@ const MAX_DAY = 30;               // orders per player in 24 hours, whatever hap
 const PURGE_MS = 7 * 24 * 3600e3; // orders that ended without money are deleted after this
 // Refund reports: GAMESALES lists InitTxn transactions; CHARGEBACK also lists revoked ones. Each has its own cursor.
 const REPORTS = [['GAMESALES', 'reportTime'], ['CHARGEBACK', 'reportTimeCb']];
-const ERR_STATUS = { auth: 401, badreq: 400, pack: 400, skin: 400, gems: 409, steam: 502, locked: 403, rate: 429, notfound: 404 };
+const ERR_STATUS = { auth: 401, badreq: 400, pack: 400, skin: 400, gems: 409, once: 409, owned: 409, steam: 502, locked: 403, rate: 429, notfound: 404 };
 
 class ApiError extends Error {
   constructor(code, status) { super(code); this.code = code; this.status = status || ERR_STATUS[code] || 400; }
@@ -70,8 +73,35 @@ function loadCatalog(src) {
   for (const s of c.skins) {
     if (!s || typeof s.id !== 'string' || !/^[a-z0-9]{1,32}$/.test(s.id) || sk.has(s.id)) bad('bad or repeated skin id (a-z, 0-9, at most 32)');
     sk.add(s.id);
+    // A skin without a gem price (the Prism Suit) cannot be unlocked with gems: it comes only in a bundle.
+    if (s.gems === undefined) continue;
     if (!Number.isSafeInteger(s.gems) || s.gems <= 0 || s.gems % 500) bad('skin ' + s.id + ': gems must be a positive multiple of 500');
   }
+  // Bundles (v1.6.1): bought with real money like packs, Steam items of their own.
+  if (c.bundles === undefined) c.bundles = [];
+  if (!Array.isArray(c.bundles)) bad('"bundles" must be an array');
+  const inBundle = new Set();
+  for (const b of c.bundles) {
+    if (!b || typeof b.id !== 'string' || !/^[a-z0-9]{1,16}$/.test(b.id) || ids.has(b.id)) bad('bad or repeated bundle id (a-z, 0-9, at most 16, not a pack id)');
+    ids.add(b.id);
+    if (!Number.isSafeInteger(b.itemid) || b.itemid < 1 || items.has(b.itemid)) bad('bundle ' + b.id + ': bad or repeated itemid (also across packs)');
+    items.add(b.itemid);
+    if (!Number.isSafeInteger(b.gems) || b.gems < 0 || b.gems % 500) bad('bundle ' + b.id + ': gems must be 0 or a positive multiple of 500');
+    if (!Array.isArray(b.skins) || b.skins.length > 32 || new Set(b.skins).size !== b.skins.length) bad('bundle ' + b.id + ': skins must be a list of different skin ids');
+    for (const id of b.skins) {
+      if (typeof id !== 'string' || !sk.has(id)) bad('bundle ' + b.id + ': skin ' + id + ' is not in the catalog skins');
+      inBundle.add(id);
+    }
+    if (!b.gems && !b.skins.length) bad('bundle ' + b.id + ': needs gems or skins');
+    if (b.once !== undefined && typeof b.once !== 'boolean') bad('bundle ' + b.id + ': once must be true or false');
+    if (typeof b.description !== 'string' || !b.description || b.description.length > 128) bad('bundle ' + b.id + ': description must be 1-128 characters');
+    if (!b.prices || typeof b.prices !== 'object' || !Number.isSafeInteger(b.prices.USD)) bad('bundle ' + b.id + ': needs a USD price');
+    for (const [cur, amt] of Object.entries(b.prices)) {
+      if (!/^[A-Z]{3}$/.test(cur) || !Number.isSafeInteger(amt) || amt <= 0) bad('bundle ' + b.id + ': prices are {CUR: hundredths}');
+      if (cur === 'IDR' && amt % 100) bad('bundle ' + b.id + ': IDR must be whole rupiah');
+    }
+  }
+  for (const s of c.skins) if (s.gems === undefined && !inBundle.has(s.id)) bad('skin ' + s.id + ': without a gem price it must be in a bundle');
   return c;
 }
 
@@ -154,6 +184,11 @@ function createServer(opts = {}) {
   const host = tls ? (opts.host !== undefined ? opts.host : undefined) : '127.0.0.1';
   const catalog = loadCatalog(opts.catalog || path.join(__dirname, 'catalog.json'));
   const micro = sandbox ? 'ISteamMicroTxnSandbox' : 'ISteamMicroTxn';
+  // What an order is for: a gem pack or a bundle (both are Steam items, bought the same way).
+  const offerOf = (id) => catalog.packs.find((x) => x.id === id) || catalog.bundles.find((x) => x.id === id) || null;
+  const bundleOf = (id) => catalog.bundles.find((x) => x.id === id) || null;
+  // Gem price of a skin (0 for a bundle-only skin such as the Prism Suit).
+  const skinPrice = (id) => { const s = catalog.skins.find((x) => x.id === id); return s && Number.isSafeInteger(s.gems) ? s.gems : 0; };
   const configured = !!(steamKey && appid);
 
   const sink = typeof opts.log === 'function' ? opts.log : (opts.quiet ? () => {} : (s) => console.log(s));
@@ -311,7 +346,7 @@ function createServer(opts = {}) {
       log('steam QueryTxn reply does not match order ' + oid);
       return { kind: 'error', why: 'mismatch' };
     }
-    const pack = catalog.packs.find((x) => x.id === order.pack);
+    const pack = offerOf(order.pack);
     const it = Array.isArray(p.items) && p.items[0];
     if (it && pack && it.itemid !== undefined && String(it.itemid) !== String(pack.itemid)) {
       log('steam QueryTxn item does not match order ' + oid);
@@ -329,12 +364,27 @@ function createServer(opts = {}) {
       const t = now();
       const p = d.players[o.steamid] || (d.players[o.steamid] = { gems: 0, owned: [], since: t });
       p.gems += o.gems;
+      // A bundle also brings its suits; one the player already owns is paid back as its gem price.
+      // What the order granted is saved on it in this same write, so a refund takes back exactly that.
+      let grant = null;
+      if (o.bundle) {
+        const b = bundleOf(o.pack);
+        grant = { skins: [], back: 0 };
+        for (const id of (b ? b.skins : [])) {
+          if (p.owned.includes(id)) grant.back += skinPrice(id);
+          else { p.owned.push(id); grant.skins.push(id); }
+        }
+        p.gems += grant.back;
+        o.grant = grant;
+      }
       o.status = 'done';
       o.credited = t;
       o.updated = t;
       if (transid !== undefined && transid !== null && String(transid).length <= 24) o.transid = String(transid);
       tx.dirty = true;
-      tx.ledger({ steamid: o.steamid, kind: 'credit', orderid: oid, pack: o.pack, gems: o.gems, balance: p.gems, via });
+      const line = { steamid: o.steamid, kind: 'credit', orderid: oid, pack: o.pack, gems: o.gems + (grant ? grant.back : 0), balance: p.gems, via };
+      if (grant) { line.skins = grant.skins; line.back = grant.back; }
+      tx.ledger(line);
       return 'done';
     }).then((st) => { if (st === 'done') log('order ' + oid + ' credited (' + via + ')'); return st; });
   }
@@ -357,7 +407,25 @@ function createServer(opts = {}) {
     const o = db.orders[oid];
     if (!o || o.status !== 'pending') return o ? o.status : null;
     // Remember that money may have moved: such an order is never expired on an unclear reply.
-    await mutate((d, tx) => { const x = d.orders[oid]; if (x) { x.fin = (x.fin || 0) + 1; x.updated = now(); tx.dirty = true; } });
+    // A once-per-account bundle (Starter) is never finalized when the player already has one done, or another one whose
+    // finalize already started: no money moves for an approved but unfinalized order, so two Starter orders opened at the
+    // same time cannot both be charged. Checked and marked in one serialized step. An order that was already sent to
+    // FinalizeTxn (fin) is always finished normally, because its money may have moved.
+    const go = await mutate((d, tx) => {
+      const x = d.orders[oid];
+      if (!x || x.status !== 'pending') return x ? x.status : null;
+      const b = x.bundle ? bundleOf(x.pack) : null;
+      if (b && b.once && !x.fin && Object.keys(d.orders).some((k) => {
+        const y = d.orders[k];
+        return k !== oid && y.steamid === x.steamid && y.pack === x.pack && (y.status === 'done' || (y.status === 'pending' && y.fin));
+      })) {
+        x.status = 'canceled'; x.why = 'once'; x.updated = now(); tx.dirty = true;
+        return 'canceled';
+      }
+      x.fin = (x.fin || 0) + 1; x.updated = now(); tx.dirty = true;
+      return true;
+    });
+    if (go !== true) { if (go === 'canceled') log('order ' + oid + ' canceled: ' + o.pack + ' is once per account'); return go; }
     const f = await steam(micro, 'FinalizeTxn', 2, { key: steamKey, orderid: oid, appid }, true);
     if (f.kind === 'ok' && sameId(f.params.orderid, oid)) return credit(oid, f.params.transid, via);
     // Failed, timed out or odd reply: only Steam's own record decides.
@@ -398,12 +466,18 @@ function createServer(opts = {}) {
   }
   function currencyOf(c) {
     const cur = typeof c === 'string' ? c.trim().toUpperCase() : '';
-    return /^[A-Z]{3}$/.test(cur) && catalog.packs.every((p) => Number.isSafeInteger(p.prices[cur])) ? cur : 'USD';
+    return /^[A-Z]{3}$/.test(cur) && catalog.packs.concat(catalog.bundles).every((p) => Number.isSafeInteger(p.prices[cur])) ? cur : 'USD';
   }
-  function store(cur) {
+  // A 'once' bundle (Starter) the player already bought: a done order for it (a refunded one does not count).
+  const boughtOnce = (d, steamid, id) => Object.values(d.orders).some((x) => x.steamid === steamid && x.pack === id && x.status === 'done');
+  function store(cur, steamid) {
+    const p = db.players[steamid];
     return {
-      packs: catalog.packs.map((p) => ({ id: p.id, gems: p.gems, amount: p.prices[cur], currency: cur })),
-      skins: catalog.skins.map((s) => ({ id: s.id, gems: s.gems })),
+      packs: catalog.packs.map((x) => ({ id: x.id, gems: x.gems, amount: x.prices[cur], currency: cur })),
+      // Only skins with a gem price: a bundle-only skin (Prism) is listed in its bundle.
+      skins: catalog.skins.filter((x) => Number.isSafeInteger(x.gems)).map((x) => ({ id: x.id, gems: x.gems })),
+      bundles: catalog.bundles.map((b) => ({ id: b.id, gems: b.gems, skins: b.skins.slice(), amount: b.prices[cur], currency: cur,
+        once: b.once === true, bought: b.once === true && !!p && boughtOnce(db, steamid, b.id) })),
     };
   }
 
@@ -479,7 +553,7 @@ function createServer(opts = {}) {
       const currency = currencyOf(u.kind === 'ok' ? u.params.currency : '');
       // No player record yet: it is made on the first buy or unlock (looking at the shop leaves no trace).
       const token = addSession({ steamid, currency, canBuy, lang: body.lang || 'en', ip });
-      return { steamid, body: { token, steamid, currency, canBuy, store: store(currency), wallet: wallet(steamid) } };
+      return { steamid, body: { token, steamid, currency, canBuy, store: store(currency, steamid), wallet: wallet(steamid) } };
     } },
 
     '/v1/wallet': { method: 'GET', auth: true, async fn({ sess }) {
@@ -489,8 +563,9 @@ function createServer(opts = {}) {
     '/v1/buy': { method: 'POST', auth: true, async fn({ body, sess, ip }) {
       if (typeof body.pack !== 'string' || body.pack.length > 16) throw new ApiError('badreq');
       if (body.web !== undefined && typeof body.web !== 'boolean') throw new ApiError('badreq');
-      const pack = catalog.packs.find((p) => p.id === body.pack);
+      const pack = offerOf(body.pack);
       if (!pack) throw new ApiError('pack');
+      const isBundle = !!bundleOf(pack.id);
       if (!sess.canBuy) throw new ApiError('locked');
       needSteam();
       const web = body.web === true;
@@ -506,14 +581,21 @@ function createServer(opts = {}) {
           if (x.status === 'pending') open++;
           if (t - x.created < 24 * 3600e3) day++;
         }
+        if (isBundle) {
+          const pl = d.players[sess.steamid];
+          if (pack.once && boughtOnce(d, sess.steamid, pack.id)) return { err: 'once' };
+          if (pack.skins.length && pl && pack.skins.every((s) => pl.owned.includes(s))) return { err: 'owned' };
+        }
         if (open >= MAX_PENDING || day >= MAX_DAY) return null;
         let id;
         do { id = (crypto.randomBytes(8).readBigUInt64BE() & 0x7fffffffffffffffn).toString(); } while (id === '0' || d.orders[id]);
         if (!d.players[sess.steamid]) d.players[sess.steamid] = { gems: 0, owned: [], since: t };
         d.orders[id] = { steamid: sess.steamid, pack: pack.id, gems: pack.gems, currency: cur, amount, status: 'pending', transid: null, created: t, updated: t, web };
+        if (isBundle) d.orders[id].bundle = true;
         tx.dirty = true;
         return id;
       });
+      if (oid && oid.err) throw new ApiError(oid.err);
       if (!oid) throw new ApiError('rate');
       const params = {
         key: steamKey, orderid: oid, steamid: sess.steamid, appid, itemcount: 1, language: 'en', currency: cur,
@@ -570,7 +652,7 @@ function createServer(opts = {}) {
     '/v1/unlock': { method: 'POST', auth: true, async fn({ body, sess }) {
       if (typeof body.skin !== 'string' || body.skin.length > 32) throw new ApiError('badreq');
       const skin = catalog.skins.find((s) => s.id === body.skin);
-      if (!skin) throw new ApiError('skin');
+      if (!skin || !Number.isSafeInteger(skin.gems)) throw new ApiError('skin'); // no gem price (Prism): only in its bundle
       const r = await mutate((d, tx) => {
         const p = d.players[sess.steamid] || (d.players[sess.steamid] = { gems: 0, owned: [], since: now() });
         if (p.owned.includes(skin.id)) return 'owned';
@@ -712,19 +794,29 @@ function createServer(opts = {}) {
         return true;
       }
       const p = d.players[o.steamid] || (d.players[o.steamid] = { gems: 0, owned: [], since: t });
-      p.gems -= o.gems;
-      tx.ledger({ steamid: o.steamid, kind: 'refund', orderid: oid, status: ro.status, gems: -o.gems, balance: p.gems });
+      // Exactly what the order granted: its gems, the gems a bundle paid back for suits already owned,
+      // and the suits a bundle added (not suits the player had before).
+      const g = isObj(o.grant) ? o.grant : null;
+      const taken = o.gems + (g && Number.isSafeInteger(g.back) ? g.back : 0);
+      const granted = g && Array.isArray(g.skins) ? g.skins.filter((sk) => p.owned.includes(sk)) : [];
+      p.gems -= taken;
+      const line = { steamid: o.steamid, kind: 'refund', orderid: oid, status: ro.status, gems: -taken, balance: p.gems };
+      if (g) { p.owned = p.owned.filter((sk) => !granted.includes(sk)); line.skins = granted; }
+      tx.ledger(line);
+      // Below 0: the most recently unlocked suits go, each giving its gem price back (a suit with no price is kept: it gives nothing).
       const removed = [];
-      while (p.gems < 0 && p.owned.length) {
-        const sk = p.owned.pop();
-        const s = catalog.skins.find((x) => x.id === sk);
-        const back = s ? s.gems : 0;
+      for (let i = p.owned.length - 1; p.gems < 0 && i >= 0; i--) {
+        const sk = p.owned[i];
+        const back = skinPrice(sk);
+        if (!back) continue;
+        p.owned.splice(i, 1);
         p.gems += back;
         removed.push(sk);
         tx.ledger({ steamid: o.steamid, kind: 'skin_removed', orderid: oid, skin: sk, gems: back, balance: p.gems });
       }
       if (p.gems < 0) { tx.ledger({ steamid: o.steamid, kind: 'floor', orderid: oid, gems: -p.gems, balance: 0 }); p.gems = 0; }
-      o.refund = { status: ro.status, time: t, gems: o.gems, skins: removed };
+      o.refund = { status: ro.status, time: t, gems: taken, skins: removed };
+      if (g) o.refund.granted = granted;
       o.status = 'refunded';
       o.updated = t;
       tx.dirty = true;

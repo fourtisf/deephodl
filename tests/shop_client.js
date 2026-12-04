@@ -18,6 +18,8 @@
 // Also: cancel() during the overlay wait, the web wait and while /v1/buy is in flight (one /v1/status, the order stays
 // pending), cancel() of a purchase that was paid after all, a late overlay answer after the wait ended (confirmed in
 // the background, onUpdate), and refresh() (only with a verified cache, once, onUpdate with the server's wallet).
+// v1.6.1 bundles: store.bundles passed through (odd entries dropped, [] from an older server), buy(bundleId), the
+// errors 'once' (Starter again) and 'owned' (every suit owned), Complete with a suit owned (paid back), Prism in the cache.
 // Needs openssl (the same command as deploy/shop.sh, with IP:127.0.0.1); skipped with a reason without it.
 'use strict';
 const { execFileSync, spawnSync } = require('child_process');
@@ -99,19 +101,33 @@ function fakeSteam(steamid, o = {}) {
 const PACKS = { g500: 500, g1000: 1000, g3000: 3000 };
 const SKINS = ['aurora', 'quartz', 'bastion', 'comet', 'circuit', 'aegis'];
 const PRICES = { USD: [499, 999, 2499], IDR: [4499900, 8999900, 20699900] };
+// Bundles (v1.6.1), as server/catalog.json has them; prism comes only with complete.
+const BUNDLES = {
+  starter: { gems: 500, skins: [], once: true, IDR: 2799900, USD: 299 },
+  fighter: { gems: 0, skins: ['aurora', 'circuit', 'bastion'], IDR: 11299900, USD: 1249 },
+  explorer: { gems: 0, skins: ['quartz', 'comet', 'aegis'], IDR: 11299900, USD: 1249 },
+  complete: { gems: 0, skins: [...SKINS, 'prism'], IDR: 20699900, USD: 2299 }
+};
 function listen(srv) { return new Promise((res) => srv.listen(0, '127.0.0.1', () => res(srv.address().port))); }
 async function fakeShop(tlsOpts, privateKey) {
   const st = {
     players: {}, orders: {}, list: [], sessions: new Map(), tokens: [], reqs: [], tick: 0,
     currency: 'IDR', canBuy: true, nextOid: null, onBuy: null, statusPlan: {},
-    dropConfirm: 0, failConfirm: 0, reject401: false, forceSteamid: null
+    dropConfirm: 0, failConfirm: 0, reject401: false, forceSteamid: null, noBundles: false
   };
+  const boughtOnce = (sid, id) => Object.values(st.orders).some((o) => o.steamid === sid && o.pack === id && o.status === 'done');
   const wallet = (sid) => {
     const p = st.players[sid] || (st.players[sid] = { gems: 0, owned: [] });
     const pStr = Buffer.from(JSON.stringify({ steamid: sid, owned: p.owned.slice(), gems: p.gems, t: Date.now() * 1000 + (++st.tick) })).toString('base64');
     return { gems: p.gems, owned: p.owned.slice(), ent: { p: pStr, s: crypto.sign(null, Buffer.from(pStr), privateKey).toString('base64') } };
   };
-  const credit = (o) => { if (o.status === 'pending') { o.status = 'done'; st.players[o.steamid].gems += o.gems; } };
+  const credit = (o) => {
+    if (o.status !== 'pending') return;
+    o.status = 'done';
+    const p = st.players[o.steamid];
+    p.gems += o.gems;
+    for (const id of (BUNDLES[o.pack] ? BUNDLES[o.pack].skins : [])) { if (p.owned.includes(id)) p.gems += id === 'prism' ? 0 : 500; else p.owned.push(id); }
+  };
   const handler = (req, res) => {
     const chunks = [];
     req.on('data', (c) => chunks.push(c));
@@ -134,7 +150,17 @@ async function fakeShop(tlsOpts, privateKey) {
         const cur = st.currency;
         return send(200, {
           token, steamid: sid, currency: cur, canBuy: st.canBuy,
-          store: { packs: Object.keys(PACKS).map((id, i) => ({ id, gems: PACKS[id], amount: PRICES[cur][i], currency: cur })), skins: SKINS.map((id) => ({ id, gems: 500 })) },
+          store: Object.assign({ packs: Object.keys(PACKS).map((id, i) => ({ id, gems: PACKS[id], amount: PRICES[cur][i], currency: cur })), skins: SKINS.map((id) => ({ id, gems: 500 })) },
+            st.noBundles ? {} : { bundles: Object.keys(BUNDLES).map((id) => ({ id, gems: BUNDLES[id].gems, skins: BUNDLES[id].skins.slice(), amount: BUNDLES[id][cur], currency: cur,
+              once: BUNDLES[id].once === true, bought: BUNDLES[id].once === true && boughtOnce(sid, id) })).concat([
+              // odd entries the client must drop
+              { id: 'Bad_Id', gems: 500, skins: [], amount: 1, currency: cur, once: false, bought: false },
+              { id: 'empty', gems: 0, skins: [], amount: 1, currency: cur, once: false, bought: false },
+              { id: 'badskin', gems: 0, skins: ['aurora', 'x/y'], amount: 1, currency: cur, once: false, bought: false },
+              { id: 'dupskin', gems: 0, skins: ['aurora', 'aurora'], amount: 1, currency: cur, once: false, bought: false },
+              { id: 'noprice', gems: 500, skins: [], currency: cur, once: false, bought: false },
+              { id: 'badonce', gems: 500, skins: [], amount: 1, currency: cur, once: 'yes', bought: false },
+              null]) }),
           wallet: wallet(sid)
         });
       }
@@ -146,11 +172,17 @@ async function fakeShop(tlsOpts, privateKey) {
       switch (u.pathname) {
         case '/v1/wallet': return send(200, { wallet: wallet(sid) });
         case '/v1/buy': {
-          if (!PACKS[body.pack]) return send(400, { error: 'pack' });
+          const bun = BUNDLES[body.pack];
+          if (!PACKS[body.pack] && !bun) return send(400, { error: 'pack' });
           if (!st.canBuy) return send(403, { error: 'locked' });
+          if (bun) {
+            const p = st.players[sid] || (st.players[sid] = { gems: 0, owned: [] });
+            if (bun.once && boughtOnce(sid, body.pack)) return send(409, { error: 'once' });
+            if (bun.skins.length && bun.skins.every((x) => p.owned.includes(x))) return send(409, { error: 'owned' });
+          }
           const oid = st.nextOid || (crypto.randomBytes(8).readBigUInt64BE() & 0x7fffffffffffffffn).toString();
           st.nextOid = null;
-          const o = st.orders[oid] = { steamid: sid, pack: body.pack, gems: PACKS[body.pack], status: 'pending', web: body.web === true };
+          const o = st.orders[oid] = { steamid: sid, pack: body.pack, gems: bun ? bun.gems : PACKS[body.pack], status: 'pending', web: body.web === true };
           st.list.push(oid);
           const out = { orderid: oid };
           if (o.web) out.steamurl = o.steamurl = 'https://127.0.0.1:1/checkout/' + oid;
@@ -526,6 +558,38 @@ async function rawTls(opts) {
   const sU2 = mk();
   r = await sU2.unlock('comet');
   check('unlock without open() signs in by itself first', r.error === 'gems' && sU2.steam.issued === 1, [r, sU2.steam.issued]);
+
+  // ---------- bundles (v1.6.1) ----------
+  {
+    const sBd = mk();
+    r = await sBd.open('en');
+    const bs = r.ok ? r.store.bundles : null;
+    check('open(): store.bundles passes the four valid bundles through, odd ones dropped', Array.isArray(bs) && bs.map((b) => b.id).join() === 'starter,fighter,explorer,complete', bs);
+    check('a bundle has exactly {id, gems, skins, amount, currency, once, bought}', bs && JSON.stringify(bs[0]) === JSON.stringify({ id: 'starter', gems: 500, skins: [], amount: 2799900, currency: 'IDR', once: true, bought: false })
+      && JSON.stringify(bs[3]) === JSON.stringify({ id: 'complete', gems: 0, skins: [...SKINS, 'prism'], amount: 20699900, currency: 'IDR', once: false, bought: false }), bs);
+    srv.onBuy = (id) => setTimeout(() => sBd.steam.fire({ app_id: 480, order_id: BigInt(id), authorized: true }), 10);
+    r = await sBd.buy('starter');
+    check('buy(starter): bundle bought like a pack (overlay -> confirm -> wallet)', r.ok === true && r.wallet.gems === 500 && JSON.parse(srv.reqsTo('/v1/buy').pop().body).pack === 'starter', r);
+    const nb = srv.list.length;
+    r = await sBd.buy('starter');
+    check('buy(starter) a second time -> once (no order made)', r.ok === false && r.error === 'once' && srv.list.length === nb, r);
+    r = await sBd.open('en');
+    check('open() after the Starter: bought:true', r.ok && r.store.bundles[0].bought === true, r.store && r.store.bundles[0]);
+    r = await sBd.unlock('aurora');
+    check('unlock aurora with the starter gems', r.ok === true && r.wallet.gems === 0, r);
+    r = await sBd.buy('complete');
+    check('buy(complete) with aurora owned: all 7 suits, aurora paid back as 500 gems', r.ok === true && r.wallet.gems === 500 && r.wallet.owned.length === 7 && r.wallet.owned.includes('prism'), r);
+    check('info() (cache) shows prism after the bundle', (await sBd.info()).owned.includes('prism'));
+    const nb2 = srv.list.length;
+    r = await sBd.buy('fighter');
+    check('buy(fighter) with every suit owned -> owned (no order made)', r.ok === false && r.error === 'owned' && srv.list.length === nb2, r);
+    srv.onBuy = null;
+    check('once and owned are not logged as failures', !logs.some((l) => /buy failed: (once|owned)/.test(l)));
+    srv.noBundles = true;
+    r = await mk().open('en');
+    srv.noBundles = false;
+    check('a server without bundles: store.bundles is []', r.ok === true && Array.isArray(r.store.bundles) && r.store.bundles.length === 0, r);
+  }
 
   // ---------- entitlement cache ----------
   const entPath = path.join(ud1, 'saves', 'shop_ent.json');

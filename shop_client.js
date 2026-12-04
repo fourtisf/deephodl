@@ -20,7 +20,8 @@ const path = require('path');
 const LANGS = ['en', 'id', 'es', 'zh'];
 const ID_RE = /^[a-z0-9]{1,32}$/;
 // Error codes the game knows (docs/SHOP.md plus 'busy' for a second purchase while one is running).
-const ERRS = ['off', 'nosteam', 'offline', 'auth', 'canceled', 'timeout', 'gems', 'locked', 'steam', 'bad', 'busy'];
+// v1.6.1 bundles: 'once' (the Starter Bundle was already bought), 'owned' (every suit in the bundle is owned).
+const ERRS = ['off', 'nosteam', 'offline', 'auth', 'canceled', 'timeout', 'gems', 'locked', 'steam', 'bad', 'busy', 'once', 'owned'];
 const TIMING = {
   reqMs: 15000,             // one HTTPS request (and getting a Steam auth ticket)
   waitMs: 10 * 60 * 1000,   // waiting for the player in the Steam overlay or on the Steam web page
@@ -73,6 +74,8 @@ function mapServer(status, code, where) {
     case 'auth': return 'auth';
     case 'gems': return 'gems';
     case 'locked': return 'locked';
+    case 'once': return 'once';
+    case 'owned': return 'owned';
     case 'steam': return 'steam';
     case 'rate': return where === 'buy' ? 'busy' : 'offline';   // on /v1/buy: too many open orders
     case 'badreq': case 'pack': case 'skin': case 'notfound': return 'bad';
@@ -92,7 +95,7 @@ function mapServer(status, code, where) {
  *   openExternal opens the Steam web purchase page in the player's browser (main.js passes shell.openExternal)
  *   now          clock in ms (tests pass a fake one); log(text) gets error lines (main.js: logError)
  * Test-only options: testHttp (allow http://127.0.0.1 or localhost), timing (shorter waits), platform.
- * Returns {info(), open(lang), buy(packId), unlock(skinId), cancel(), onUpdate(cb), refresh(), dispose()};
+ * Returns {info(), open(lang), buy(packId or bundleId), unlock(skinId), cancel(), onUpdate(cb), refresh(), dispose()};
  * every call resolves, never rejects.
  */
 function createShop(opts) {
@@ -276,7 +279,13 @@ function createShop(opts) {
     const packs = st.packs.filter((p) => p && isId(p.id) && Number.isSafeInteger(p.gems) && p.gems > 0 && Number.isSafeInteger(p.amount) && p.amount >= 0
       && typeof p.currency === 'string' && /^[A-Z]{3}$/.test(p.currency)).slice(0, 16).map((p) => ({ id: p.id, gems: p.gems, amount: p.amount, currency: p.currency }));
     const skins = st.skins.filter((k) => k && isId(k.id) && Number.isSafeInteger(k.gems) && k.gems >= 0).slice(0, 64).map((k) => ({ id: k.id, gems: k.gems }));
-    return { packs, skins };
+    // Bundles (v1.6.1): optional (an older server sends none); a bundle with anything odd is dropped.
+    const bundles = (Array.isArray(st.bundles) ? st.bundles : []).filter((b) => b && isId(b.id) && Number.isSafeInteger(b.gems) && b.gems >= 0
+      && Array.isArray(b.skins) && b.skins.length <= 32 && b.skins.every(isId) && new Set(b.skins).size === b.skins.length && (b.gems > 0 || b.skins.length > 0)
+      && Number.isSafeInteger(b.amount) && b.amount >= 0 && typeof b.currency === 'string' && /^[A-Z]{3}$/.test(b.currency)
+      && (b.once === undefined || typeof b.once === 'boolean') && (b.bought === undefined || typeof b.bought === 'boolean'))
+      .slice(0, 16).map((b) => ({ id: b.id, gems: b.gems, skins: b.skins.slice(), amount: b.amount, currency: b.currency, once: b.once === true, bought: b.bought === true }));
+    return { packs, skins, bundles };
   }
   // A wallet from the server: checked, and its signed entitlement cached when it verifies.
   function takeWallet(w) {
@@ -444,6 +453,7 @@ function createShop(opts) {
     return disposed ? fail('timeout') : fail('canceled');
   }
   const stopped = (j) => j.canceled && !disposed;
+  // pack: a gem pack id or a bundle id (the server sells both through /v1/buy {pack}).
   async function buyOverlay(pack, j) {
     const pd = pend = { orderid: null, early: [], answer: null, wake: null, stop: null };
     const r = await api('POST', '/v1/buy', { pack, web: false }, 'buy');
@@ -503,7 +513,7 @@ function createShop(opts) {
   const offCode = () => (disposed || !cfg.ok ? 'off' : !steam ? 'nosteam' : null);
   function failFrom(where, e) {
     const code = e instanceof ShopError && ERRS.includes(e.code) ? e.code : 'bad';
-    if (code !== 'canceled' && code !== 'gems') log(where + ' failed: ' + code + (e && e.message && e.message !== code ? ' (' + String(e.message).slice(0, 300) + ')' : ''));
+    if (!['canceled', 'gems', 'once', 'owned'].includes(code)) log(where + ' failed: ' + code + (e && e.message && e.message !== code ? ' (' + String(e.message).slice(0, 300) + ')' : ''));
     return fail(code);
   }
 
