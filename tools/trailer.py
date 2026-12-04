@@ -174,7 +174,7 @@ SHOTS = [
         goTo((cx-8)*20,fy*20-35);D.P.face=1;calm();D.HRT.hp=D.HRT.maxHp*.46;D.S.hhp=Math.round(D.HRT.hp);
         for(let k=0;k<8;k++){D.P.fireCd=9;D.tick(2);calm()}
         for(const [tp,dx,dy] of [['cinder',150,-70],['frostbat',-70,-110]]){const e=D.spawnAt(tp,D.HRT.x+30+dx,D.HRT.y+30+dy);e.cave=true;e.hsum=true}
-        return {cx,fy}}""",
+        D.P.fireCd=0;return {cx,fy}}""",
          r"""(k,t,I)=>{const D=__DH,h=D.HRT;calm();if(h&&!h.dead){aimAt(h.x+30,h.y+30+Math.sin(k*.7)*6);D.mouse.l=k>=8}else D.mouse.l=false;
         return {x:(I.cx-3.5)*20+lerp(-20,20,ease(t/3.2)),y:(I.fy-4)*20}}""",
          mode='cozy', seed=30117, day=9),
