@@ -491,6 +491,100 @@ async def main():
         await ev("()=>{__shopCfg.hold=[];navigator.getGamepads=()=>[];__DH.setDev('kb');__DH.closeTopup()}")
         await frames(3)
 
+        # ---- 11b. Gem Shop on the main menu: real Top up while the shop is on, else a preview with no purchase path
+        PVINFO="""()=>({mode:__DH.mode,pv:__DH.tuPrev,cls:document.getElementById('topup').classList.contains('pv'),
+          packs:[...document.querySelectorAll('#tuGrid .tucard')].map(c=>({g:c.querySelector('.tug').textContent,p:c.querySelector('.tup').textContent,buy:!!c.querySelector('button')})),
+          suits:[...document.querySelectorAll('#tuSk .card')].map(c=>({n:c.querySelector('.ct').textContent,fx:c.querySelector('.gfx').textContent,sw:c.querySelectorAll('.sw i').length,img:c.querySelector('.ic img').src.startsWith('data:image/png')})),
+          chip:document.getElementById('tuChip').offsetParent!==null,priv:document.getElementById('tuNote').offsetParent!==null,
+          note:document.getElementById('tuPvN').textContent,steam:{t:document.getElementById('tuSteam').textContent,d:document.getElementById('tuSteam').disabled,v:document.getElementById('tuSteam').offsetParent!==null},
+          buys:document.querySelectorAll('#topup .tubuy,#topup [data-tu^="b:"]').length})"""
+        # web build (no bridge)
+        await fresh({'shards':0},{'bridge':False})
+        check('menu: Gem Shop button next to Rift Lab, with a gem icon and a focus key',await ev("()=>{const b=document.getElementById('gemBtn');return b.offsetParent!==null&&b.previousElementSibling.id==='labBtn'&&b.dataset.tu==='menu'&&!!b.querySelector('img.pix')&&b.textContent.trim()===__DH.T('m_gems')}"))
+        await ev("()=>{window.__opened=[];window.open=(u)=>{__opened.push(u);return null}}")
+        await pg.click('#gemBtn');await frames(3)
+        r=await ev(PVINFO)
+        check('web: Gem Shop opens the preview',r['mode']=='topup' and r['pv'] and r['cls'],r)
+        check('web preview: the 3 packs with USD prices from the built-in catalog',[x['g'] for x in r['packs']]==['500','1,000','3,000'] and [norm(x['p']) for x in r['packs']]==['$4.99','$9.99','$24.99'],r['packs'])
+        check('web preview: the built-in catalog matches server/catalog.json',await ev("()=>JSON.stringify(__DH.SHOP_PV.map(p=>[p.id,p.gems,p.amount,p.currency]))")==json.dumps([[p['id'],p['gems'],p['prices']['USD'],'USD'] for p in json.load(open(pathlib.Path(__file__).resolve().parent.parent/'server'/'catalog.json'))['packs']],separators=(',',':')))
+        check('web preview: the 6 Gem Suits with colours, icon and bonus tag',len(r['suits'])==6 and all(x['sw']==3 and x['img'] for x in r['suits']) and [x['fx'] for x in r['suits']]==['+5% weapon damage','+5% digging speed','+5% max health','+5% move speed','+5% turret damage','+5% Core max health'],r['suits'])
+        check('web preview: no Buy button, no gem balance, no privacy line',r['buys']==0 and not any(x['buy'] for x in r['packs']) and not r['chip'] and not r['priv'],r)
+        check('web preview: the note says gems are sold in the Steam version',r['note']==await T('tu_pv_web')=='Gems are sold in the Steam version of Burrowlight.',r['note'])
+        check('web preview: LINKS.steam empty -> "Coming soon to Steam", disabled',r['steam']['v'] and r['steam']['d'] and r['steam']['t']==await T('tu_soon'),r['steam'])
+        await pg.click('#tuSteam',force=True);await frames(2)
+        check('web preview: the disabled Steam button opens nothing',await ev("()=>__opened.length")==0)
+        await ev("()=>{__DH.tuBuy('g500');__DH.openTopup();document.getElementById('tuGrid').click()}");await frames(2)
+        check('web preview: no purchase path (tuBuy/openTopup do nothing with the shop off)',await ev("()=>[__DH.mode,__DH.tuPrev,__DH.SHOP.busy]")==['topup',True,False])
+        await ev("()=>{__DH.LINKS.steam='https://store.steampowered.com/app/480/';__DH.renderTopup()}")
+        check('web preview: with a Steam link the button says "Get it on Steam"',await ev("()=>{const b=document.getElementById('tuSteam');return [b.disabled,b.textContent]}")==[False,await T('tu_get')])
+        await pg.click('#tuSteam');await frames(2)
+        check('web preview: "Get it on Steam" opens LINKS.steam through openLink',await ev("()=>__opened")==['https://store.steampowered.com/app/480/'])
+        await ev("()=>{__DH.LINKS.steam=''}")
+        await pg.keyboard.press('Escape');await frames(2)
+        check('web preview: Escape returns to the menu',await ev("()=>[__DH.mode,__DH.tuPrev]")==['menu',False])
+        # demo, even with a working bridge: preview, bridge never called
+        await fresh({'shards':0},{},url=URL+'&demo')
+        await ev("()=>__DH.openGemShop()");await frames(2);r=await ev(PVINFO)
+        check('demo: Gem Shop opens the preview and never calls the bridge',r['mode']=='topup' and r['pv'] and len(r['packs'])==3 and len(r['suits'])==6 and r['buys']==0 and await ev("()=>__shopCalls.length")==0 and r['note']==await T('tu_pv_web'),r)
+        await ev("()=>__DH.closeTopup()")
+        # desktop app with the shop off: preview with the app's own line, no shop calls besides info()
+        await fresh({'shards':0},{'enabled':False})
+        await ev("()=>__DH.openGemShop()");await frames(2);r=await ev(PVINFO)
+        check('app, shop off: preview with "not available right now", no open/buy call',r['pv'] and r['note']==await T('gs_na') and r['buys']==0 and await ncalls('open')==0 and await ncalls('buy')==0,r)
+        await ev("()=>__DH.closeTopup()")
+        await fresh({'shards':0},{'enabled':False,'nosteam':True})
+        await ev("()=>__DH.openGemShop()");await frames(2)
+        check('app without Steam running: preview says Steam is not running',await ev("()=>document.getElementById('tuPvN').textContent")==await T('se_nosteam'))
+        await ev("()=>__DH.closeTopup()")
+        # desktop app while info() has not answered yet: the preview says "Connecting to Steam" (not "not available"), and
+        # switches to the real Top up by itself once the shop turns on
+        await ev("()=>{__DH.setModeRaw('menu')}")
+        await pg.goto(URL+'&shopcfg='+urllib.parse.quote(json.dumps({'gems':1000,'hold':['info']})))
+        await until("()=>window.__DH&&__held('info')===1",timeout=15000)
+        await ev("()=>__DH.openGemShop()");await frames(2)
+        check('app, shop still loading: the preview says Connecting to Steam',await ev("()=>[__DH.tuPrev,document.getElementById('tuPvN').textContent]")==[True,await T('tu_load')])
+        await ev("()=>{__shopCfg.hold=[];__release('info')}")
+        rd=await until("()=>!__DH.tuPrev&&__DH.SHOP.on") and await topup_ready();r=await ev("()=>[__DH.tuPrev,document.querySelectorAll('#tuGrid .tubuy').length,document.getElementById('tuPv').offsetParent===null,__DH.mode,document.getElementById('tuStat').textContent]")
+        check('app, shop still loading: the preview turns into the real Top up when the shop turns on',rd and r[:3]==[False,3,True],[rd,r])
+        await ev("()=>__DH.closeTopup()")
+        check('app, shop still loading: Close returns to the menu',await ev("()=>__DH.mode")=='menu')
+        # a bridge without info(): the shop is off and ready, so the preview does not stay on "Connecting to Steam"
+        await ev("()=>{__DH.setModeRaw('menu')}")
+        await pg.goto(URL+'&shopcfg='+urllib.parse.quote(json.dumps({'missing':'info'})))
+        await until("()=>window.__DH&&__DH.SHOP.ready",timeout=15000)
+        await ev("()=>__DH.openGemShop()");await frames(2)
+        check('app, no info(): preview with "not available right now"',await ev("()=>[__DH.SHOP.ready,__DH.tuPrev,document.getElementById('tuPvN').textContent]")==[True,True,await T('gs_na')])
+        await ev("()=>__DH.closeTopup()")
+        # with a game to continue (4 big buttons) Gem Shop stays on the same row as Rift Lab at 1600x900
+        await fresh({'shards':0},{'bridge':False})
+        await pg.set_viewport_size({'width':1600,'height':900})
+        o=await ev("()=>{const c=document.getElementById('contBtn');c.classList.remove('hidden');c.textContent=__DH.F('m_cont2',{m:__DH.T('md_w'),n:12});const a=document.getElementById('labBtn').getBoundingClientRect(),g=document.getElementById('gemBtn').getBoundingClientRect();return Math.abs(a.top-g.top)<4&&g.left>a.right}")
+        check('menu with Continue: Gem Shop on the same row as Rift Lab at 1600x900',o)
+        await pg.set_viewport_size({'width':1280,'height':800})
+        # desktop app with the shop on: the real Top up from the menu, Close returns to the menu
+        await fresh({'shards':0},{'gems':1000})
+        await pg.click('#gemBtn')
+        check('app, shop on: Gem Shop opens the real Top up (Buy buttons, balance, store from the bridge)',await topup_ready() and await ev("()=>[!__DH.tuPrev,document.querySelectorAll('#tuGrid .tubuy').length,document.getElementById('tuChip').offsetParent!==null,document.querySelectorAll('#tuSk .card').length,document.getElementById('tuPv').offsetParent===null]")==[True,3,True,0,True] and await ncalls('open')>=1)
+        await pg.click('#tuClose');await frames(2)
+        check('app, shop on: Close returns to the menu',await ev("()=>__DH.mode")=='menu')
+        # gamepad: D-pad to Gem Shop, A opens, B closes, focus back on Gem Shop (preview and real)
+        for cfg,name in [({'bridge':False},'preview'),({'gems':1000},'real Top up')]:
+            await fresh({'shards':0},cfg);await ev(MOCKPAD)
+            await press(DOWN,"()=>__DH.INDEV==='pad'");await until("()=>!!document.activeElement&&document.activeElement!==document.body")
+            for i in range(12):
+                if await act()=='gemBtn': break
+                await press(RIGHT if await act() in ('startBtn','contBtn','labBtn') else UP)
+            check(f'gamepad ({name}): D-pad reaches Gem Shop',await act()=='gemBtn',await act())
+            await press(A,"()=>__DH.mode==='topup'")
+            check(f'gamepad ({name}): A opens it',await ev("()=>__DH.mode")=='topup' and await ev("()=>__DH.tuPrev")==(name=='preview'))
+            if name=='preview': check('gamepad preview: focus on Close (Steam button disabled)',await until("()=>document.activeElement&&document.activeElement.id==='tuClose'"),await act())
+            await press(B,"()=>__DH.mode==='menu'")
+            check(f'gamepad ({name}): B closes to the menu with the focus back on Gem Shop',await ev("()=>__DH.mode")=='menu' and await until("()=>document.activeElement&&document.activeElement.id==='gemBtn'"),await act())
+            await ev("()=>{navigator.getGamepads=()=>[];__DH.setDev('kb')}");await frames(3)
+        # Lab -> Top up still returns to the Lab
+        await ev("()=>{__DH.openLab();__DH.openTopup()}");await topup_ready();await ev("()=>__DH.closeTopup()")
+        check('Top up opened from the Lab still closes to the Lab',await ev("()=>__DH.mode")=='lab')
+
         # ---- 12. phone layout 844x390 (touch) in Chinese and Spanish
         for lang in ['zh','es']:
             c2=await b.new_context(viewport={'width':844,'height':390},has_touch=True,is_mobile=True,device_scale_factor=2);await c2.add_init_script(FAKE)
@@ -515,6 +609,18 @@ async def main():
             check(f'{lang} 844x390: tapping Buy works',await until("()=>__DH.SHOP.gems===1500&&!__DH.SHOP.busy",page=q))
             await q.tap('#tuClose');await until("()=>__DH.mode==='lab'",page=q)
             check(f'{lang} 844x390: Close returns to the Lab',await q.evaluate("()=>__DH.mode")=='lab')
+            # the menu and the Gem Shop preview (web, no bridge) fit and work with taps
+            await fresh({'shards':0},{'bridge':False},lang=lang,page=q)
+            o=await q.evaluate("()=>{const r=document.getElementById('gemBtn').getBoundingClientRect();return r.left>=0&&r.right<=innerWidth&&r.bottom<=innerHeight&&document.getElementById('gemBtn').scrollWidth<=document.getElementById('gemBtn').clientWidth+1}")
+            check(f'{lang} 844x390: Gem Shop button on the menu fits',o)
+            await q.tap('#gemBtn');await until("()=>__DH.mode==='topup'&&__DH.tuPrev",page=q);await q.wait_for_timeout(900)
+            o=await q.evaluate("""()=>{const sh=document.querySelector('#topup .sheet'),R=sh.getBoundingClientRect(),bad=[];
+              for(const e of [...document.querySelectorAll('.tucard,.tup,.tubest,#tuSk .card,#tuSk .gfx,#tuPv,#tuPvN,#tuSteam,#topup .labr>*:not(.hidden)')]){const r=e.getBoundingClientRect();if(r.left<R.left-1||r.right>R.right+1)bad.push((e.id||e.className)+' out');if(e.scrollWidth>e.clientWidth+1)bad.push((e.id||e.className)+' overflow '+e.scrollWidth+'>'+e.clientWidth)}
+              if(sh.scrollWidth>sh.clientWidth+1)bad.push('sheet scrolls sideways');if(R.right>innerWidth||R.left<0)bad.push('sheet wider than the screen');
+              if(sh.scrollHeight>sh.clientHeight+2&&!/auto|scroll/.test(getComputedStyle(sh).overflowY))bad.push('sheet cannot scroll');return bad}""")
+            check(f'{lang} 844x390: Gem Shop preview fits',o==[],o)
+            await q.tap('#tuClose');await until("()=>__DH.mode==='menu'",page=q)
+            check(f'{lang} 844x390: tapping Close returns to the menu',await q.evaluate("()=>__DH.mode")=='menu')
             await c2.close()
         await b.close()
     errs=[e for e in errs if 'favicon' not in e]
