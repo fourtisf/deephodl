@@ -64,7 +64,7 @@ canvas{display:block}
 .mm{top:64px;right:14px;padding:8px 10px 10px;width:262px}
 .mm .mh{display:flex;justify-content:space-between;font-size:9.5px;letter-spacing:.24em;color:var(--muted);font-weight:700;margin-bottom:6px}
 .mm .mh b{color:var(--teal);letter-spacing:.1em}
-#mini{width:240px;height:130px;border-radius:8px;image-rendering:pixelated;background:#070913;border:1px solid rgba(255,255,255,.06)}
+#mini{display:block;margin:0 auto;width:auto;height:auto;max-width:240px;max-height:160px;border-radius:8px;image-rendering:pixelated;background:#070913;border:1px solid rgba(255,255,255,.06)}
 #hotbar{position:absolute;bottom:18px;left:50%;transform:translateX(-50%);display:flex;gap:8px;pointer-events:auto}
 .slot{position:relative;width:72px;height:72px;border-radius:14px;background:var(--panel);border:1px solid var(--line);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;cursor:pointer;color:var(--text);font:inherit;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);transition:transform .12s,border-color .12s,box-shadow .12s}
 .slot:hover{transform:translateY(-2px)}
@@ -458,7 +458,7 @@ kbd:empty{display:none}
 /* ----- layout fixes (v1.4) ----- */
 .cf .cost{flex-wrap:wrap;row-gap:4px;min-width:0;flex:1 1 auto}
 .cb>.need{white-space:normal}
-#bigmap{width:calc((90vh / var(--z,1) - 222px) * 1.846);max-width:100%}
+#bigmap{width:calc((90vh / var(--z,1) - 222px) * var(--wa,1.846));max-width:100%}
 .mapwrap{width:fit-content;max-width:100%;margin-left:auto;margin-right:auto}
 .modal{align-items:safe center}
 body.touch #pause .ctrl{display:none}
@@ -484,6 +484,7 @@ body.touch #savedTag.show{transform:none}
 .fresh .crgrid>.crc:nth-child(2){animation-delay:.05s}.fresh .crgrid>.crc:nth-child(3){animation-delay:.1s}.fresh .crgrid>.crc:nth-child(4){animation-delay:.15s}.fresh .crgrid>.crc:nth-child(5){animation-delay:.2s}
 :lang(zh) :is(.crc small,.crlogo span){font-size:12.5px;letter-spacing:.05em}
 @media (max-width:620px){.crgrid{grid-template-columns:1fr}.crlogo b{font-size:24px}}
+.szseg{margin:0;flex:0 1 auto}.szseg .stab{flex:0 1 auto;padding:8px 14px}
 @media (max-width:1240px){.keys{display:none}}
 @media (max-width:520px){.hero h1{font-size:60px}.pgrid,.ctrl{grid-template-columns:1fr}}
 </style>
@@ -610,7 +611,8 @@ body.touch #savedTag.show{transform:none}
       <div class="mbox mdaily" id="mdDailyBox"><button class="mode daily" id="mdDaily"><span class="mbadge dbadge" id="mdDailyB"></span><img class="pix" id="mdIcD" alt=""><b data-i18n="md_d"></b><ul><li data-i18n="md_d1"></li><li data-i18n="md_d2"></li></ul><span class="msave hidden" id="mdDailyS"></span></button><button class="btn sm mnew hidden" id="mdDailyNew"></button></div>
       <div class="mbox mpeace" id="mdPeaceBox"><button class="mode peace" id="mdPeace"><img class="pix" id="mdIcP" alt=""><b data-i18n="md_p"></b><ul><li data-i18n="md_p1"></li><li data-i18n="md_p2"></li></ul><span class="msave hidden" id="mdPeaceS"></span></button><button class="btn sm mnew hidden" id="mdPeaceNew"></button></div>
     </div>
-    <div class="seedrow"><label for="seedIn" data-i18n="md_seed"></label><input id="seedIn" type="text" maxlength="12" autocomplete="off" autocapitalize="characters" spellcheck="false"><span class="seedh" data-i18n="md_seed_h"></span></div>
+    <div class="seedrow"><label for="seedIn" data-i18n="md_seed"></label><input id="seedIn" type="text" maxlength="14" autocomplete="off" autocapitalize="characters" spellcheck="false"><span class="seedh" data-i18n="md_seed_h"></span></div>
+    <div class="seedrow sizerow"><label data-i18n="ws_l"></label><div class="stabs szseg" id="sizeSeg"><button class="stab" data-sz="s"><span data-i18n="ws_s"></span></button><button class="stab" data-sz="m"><span data-i18n="ws_m"></span></button><button class="stab" data-sz="l"><span data-i18n="ws_lg"></span></button></div><span class="seedh" id="sizeH"></span></div>
     <div class="btns mbtns"><button class="btn sm" id="mdBack" data-i18n="i_menu"></button></div>
   </div>
 </div>
@@ -774,7 +776,9 @@ function resize(){DPR=Math.min(LOWG?1:1.5,window.devicePixelRatio||1);const iw=w
 window.addEventListener('resize',resize);resize();
 
 /* ================= CONSTANTS ================= */
-const TS=20,W=240,H=130,SURF=42,G=1500,DAY_LEN=75,FINAL_NIGHT=10;
+// World size: W x H tiles. New worlds use WSIZES (picked in the mode picker); saves from before v1.5 are 240x130 ('o').
+const WSIZES={s:[180,160],m:[240,160],l:[320,160],o:[240,130]};let W=240,H=130,WSZ='o';
+const TS=20,SURF=42,G=1500,DAY_LEN=75,FINAL_NIGHT=10;
 const AIR=0,GRASS=1,DIRT=2,STONE=3,COPPER=4,IRON=5,CRYSTAL=6,BEDROCK=7,BRICK=8,FOUND=9,ICE=10,BASALT=11;
 const THP=[0,16,16,40,55,75,110,1e9,90,1e9,50,70];
 const PAL=[null,['#6b4630','#734b33','#654230','#6f4932'],['#6b4630','#734b33','#62402b','#6f4932'],['#444a66','#4a5170','#40465f','#4d5473'],null,null,null,['#171826','#1b1c2b','#15162a','#1a1b28'],['#5a5f8f','#60669b','#565b8a','#5c6194'],['#2a3266','#2d356c','#283062','#2b3369'],['#6fa6cf','#78b0d8','#679cc4','#73aad3'],['#3b2531','#432a37','#36212d','#3f2734']];
@@ -1000,7 +1004,8 @@ const L={en:{
  tb_def:'Defenses',tb_arm:'Weapons',
  key_enter:'Enter',key_tap:'TAP',pad_hold:'HOLD {k}',
  g_blood:'Blood',
- m_cred:'Credits',cr_sub:'How Burrowlight was made.',cr_ver:'Version {n}',cr_by:'Created by',cr_lang:'Languages',cr_made:'Art, music and sound',cr_made_v:'Every picture, song and sound effect is made by the game\'s own code. No outside assets.',cr_tech:'Built with',cr_tech_v:'PC version. Both are open source (MIT License).',cr_thanks:'Special thanks',cr_thanks_v:'Everyone who plays, tests and shares feedback.',cr_end:'Thanks for playing!'
+ m_cred:'Credits',cr_sub:'How Burrowlight was made.',cr_ver:'Version {n}',cr_by:'Created by',cr_lang:'Languages',cr_made:'Art, music and sound',cr_made_v:'Every picture, song and sound effect is made by the game\'s own code. No outside assets.',cr_tech:'Built with',cr_tech_v:'PC version. Both are open source (MIT License).',cr_thanks:'Special thanks',cr_thanks_v:'Everyone who plays, tests and shares feedback.',cr_end:'Thanks for playing!',
+ ws_l:'World size',ws_s:'Small',ws_m:'Medium',ws_lg:'Large',ws_h:'{w} × {h} tiles.',ws_h_s:'Everything is close by — good for short games.',ws_h_m:'The standard world. Daily Challenge always uses this size.',ws_h_l:'A wide world with more caves, ore and treasure to find.'
 },id:{
  m_tag:'GALI · BANGUN · BERTAHAN',m_tagline:'Gali di siang hari. Bertahan di malam hari. Lewati 10 malam untuk menang.',m_how:'Cara bermain',m_tut:'Tutorial',m_start:'Mulai Main',m_new:'Main Baru',m_cont:'Lanjutkan · Hari {n}',
  m_how1:'<h4>SIANG HARI</h4>Gali <b style="color:var(--copper)">Tembaga</b>, <b style="color:var(--iron)">Besi</b> dan <b style="color:var(--crystal)">Kristal</b>. Makin dalam, makin banyak. Pakai jetpack untuk terbang naik lagi.',
@@ -1105,7 +1110,8 @@ const L={en:{
  tb_def:'Pertahanan',tb_arm:'Senjata',
  key_enter:'Enter',key_tap:'KETUK',pad_hold:'TAHAN {k}',
  g_blood:'Darah',
- m_cred:'Kredit',cr_sub:'Bagaimana Burrowlight dibuat.',cr_ver:'Versi {n}',cr_by:'Dibuat oleh',cr_lang:'Bahasa',cr_made:'Gambar, musik dan suara',cr_made_v:'Semua gambar, lagu dan efek suara dibuat oleh kode game itu sendiri. Tanpa aset dari luar.',cr_tech:'Dibuat dengan',cr_tech_v:'Versi PC. Keduanya open source (lisensi MIT).',cr_thanks:'Terima kasih khusus',cr_thanks_v:'Semua yang bermain, mencoba dan memberi masukan.',cr_end:'Terima kasih sudah bermain!'
+ m_cred:'Kredit',cr_sub:'Bagaimana Burrowlight dibuat.',cr_ver:'Versi {n}',cr_by:'Dibuat oleh',cr_lang:'Bahasa',cr_made:'Gambar, musik dan suara',cr_made_v:'Semua gambar, lagu dan efek suara dibuat oleh kode game itu sendiri. Tanpa aset dari luar.',cr_tech:'Dibuat dengan',cr_tech_v:'Versi PC. Keduanya open source (lisensi MIT).',cr_thanks:'Terima kasih khusus',cr_thanks_v:'Semua yang bermain, mencoba dan memberi masukan.',cr_end:'Terima kasih sudah bermain!',
+ ws_l:'Ukuran dunia',ws_s:'Kecil',ws_m:'Sedang',ws_lg:'Besar',ws_h:'{w} × {h} petak.',ws_h_s:'Semuanya dekat — cocok untuk permainan singkat.',ws_h_m:'Dunia standar. Tantangan Harian selalu memakai ukuran ini.',ws_h_l:'Dunia luas dengan lebih banyak gua, bijih, dan harta.'
 },es:{
  m_tag:'CAVA · CONSTRUYE · DEFIENDE',m_tagline:'Cava de día. Defiende de noche. Sobrevive 10 noches para ganar.',m_how:'Cómo jugar',m_tut:'Tutorial',m_start:'Jugar',m_new:'Nueva partida',m_cont:'Continuar · Día {n}',
  m_how1:'<h4>DE DÍA</h4>Cava para conseguir <b style="color:var(--copper)">Cobre</b>, <b style="color:var(--iron)">Hierro</b> y <b style="color:var(--crystal)">Cristal</b>. Cuanto más profundo, más encuentras. Usa tu jetpack para volver a subir.',
@@ -1221,7 +1227,8 @@ const L={en:{
  tb_def:'Defensas',tb_arm:'Armas',
  key_enter:'Enter',key_tap:'TOQUE',pad_hold:'MANTÉN {k}',
  g_blood:'Sangre',
- m_cred:'Créditos',cr_sub:'Cómo se hizo Burrowlight.',cr_ver:'Versión {n}',cr_by:'Creado por',cr_lang:'Idiomas',cr_made:'Arte, música y sonido',cr_made_v:'Cada imagen, canción y efecto de sonido lo crea el propio código del juego. Sin recursos externos.',cr_tech:'Hecho con',cr_tech_v:'Versión de PC. Ambos son de código abierto (licencia MIT).',cr_thanks:'Agradecimientos',cr_thanks_v:'A todos los que juegan, prueban y comparten su opinión.',cr_end:'¡Gracias por jugar!'
+ m_cred:'Créditos',cr_sub:'Cómo se hizo Burrowlight.',cr_ver:'Versión {n}',cr_by:'Creado por',cr_lang:'Idiomas',cr_made:'Arte, música y sonido',cr_made_v:'Cada imagen, canción y efecto de sonido lo crea el propio código del juego. Sin recursos externos.',cr_tech:'Hecho con',cr_tech_v:'Versión de PC. Ambos son de código abierto (licencia MIT).',cr_thanks:'Agradecimientos',cr_thanks_v:'A todos los que juegan, prueban y comparten su opinión.',cr_end:'¡Gracias por jugar!',
+ ws_l:'Tamaño del mundo',ws_s:'Pequeño',ws_m:'Mediano',ws_lg:'Grande',ws_h:'{w} × {h} casillas.',ws_h_s:'Todo está cerca: ideal para partidas cortas.',ws_h_m:'El mundo estándar. El Desafío diario siempre usa este tamaño.',ws_h_l:'Un mundo amplio con más cuevas, mineral y tesoros.'
 },zh:{
  m_tag:'挖掘 · 建造 · 防守',m_tagline:'白天挖矿，夜晚防守。撑过 10 个夜晚即可获胜。',m_how:'玩法说明',m_tut:'新手教程',m_start:'开始游戏',m_new:'新游戏',m_cont:'继续 · 第 {n} 天',
  m_how1:'<h4>白天</h4>挖掘<b style="color:var(--copper)">铜</b>、<b style="color:var(--iron)">铁</b>和<b style="color:var(--crystal)">水晶</b>。挖得越深，收获越多。用喷气背包飞回地面。',m_how2:'<h4>商店</h4>建造炮塔，购买武器和升级。每天早上可以从 3 个增益中选 1 个。',
@@ -1288,7 +1295,8 @@ const L={en:{
  tb_def:'防御',tb_arm:'武器',
  key_enter:'回车键',key_tap:'触屏',pad_hold:'按住 {k}',
  g_blood:'血液效果',
- m_cred:'制作人员',cr_sub:'Burrowlight 是怎样做出来的。',cr_ver:'版本 {n}',cr_by:'制作',cr_lang:'语言',cr_made:'美术、音乐和音效',cr_made_v:'所有图像、音乐和音效都由游戏自己的代码生成，没有使用外部素材。',cr_tech:'使用技术',cr_tech_v:'电脑版。两者均为开源软件（MIT 许可证）。',cr_thanks:'特别感谢',cr_thanks_v:'每一位游玩、测试并提出意见的玩家。',cr_end:'感谢游玩！'
+ m_cred:'制作人员',cr_sub:'Burrowlight 是怎样做出来的。',cr_ver:'版本 {n}',cr_by:'制作',cr_lang:'语言',cr_made:'美术、音乐和音效',cr_made_v:'所有图像、音乐和音效都由游戏自己的代码生成，没有使用外部素材。',cr_tech:'使用技术',cr_tech_v:'电脑版。两者均为开源软件（MIT 许可证）。',cr_thanks:'特别感谢',cr_thanks_v:'每一位游玩、测试并提出意见的玩家。',cr_end:'感谢游玩！',
+ ws_l:'世界大小',ws_s:'小',ws_m:'中',ws_lg:'大',ws_h:'{w} × {h} 格。',ws_h_s:'一切都在附近，适合短局。',ws_h_m:'标准世界。每日挑战始终使用此大小。',ws_h_l:'广阔的世界，有更多洞穴、矿石和宝藏。'
 }};
 // Languages: [code, own name, short label, html lang]. To add one: add a row here and a table with the same keys in L.
 const LANGS=[['en','English','EN','en'],['id','Bahasa Indonesia','ID','id'],['es','Español','ES','es'],['zh','简体中文','中文','zh-CN']];
@@ -1521,6 +1529,11 @@ function eDieSfx(e){if(e.boss){vsfx('bossdie',cxOf(e));return}const v=EVOICE[e.t
 
 /* ================= WORLD ================= */
 let tiles,dmg,vari,surf,torches,explored,lava,chests=[],finds=[];
+// Sets the world size and resizes the minimap canvases. Daily worlds are always Medium so everyone digs the same world.
+function setWorld(sz){if(!WSIZES[sz])sz='m';WSZ=sz;const [w,h]=WSIZES[sz];if(w===W&&h===H&&mimg.width===w)return;W=w;H=h;
+ mbase.width=w;mbase.height=h;mimg=mbctx.createImageData(w,h);mini.width=w;mini.height=h;const bm=$('bigmap');bm.width=w*4;bm.height=h*4;
+ document.documentElement.style.setProperty('--wa',(w/h).toFixed(4));FF=null}
+function sizeOf(sz){return WSIZES[sz]&&sz!=='o'?sz:'m'}
 function gen(seed){
  WS=seed!==undefined?seed|0:(Math.random()*2147483647)|0;RS=WS^0x5bd1e995;
  tiles=new Uint8Array(W*H);lava=new Uint8Array(W*H);chests=[];dmg=new Float32Array(W*H);vari=new Uint8Array(W*H);surf=new Int16Array(W);torches=new Set();explored=new Uint8Array(W*H);
@@ -1543,7 +1556,7 @@ function gen(seed){
  for(let x=cx+2;x<=cx+7;x++)for(let y=SURF+1;y<=SURF+2;y++)tiles[y*W+x]=COPPER;
  for(let x=cx-7;x<=cx-4;x++)tiles[(SURF+2)*W+x]=COPPER;
  for(let x=cx-2;x<=cx+1;x++)for(let y=SURF;y<=SURF+1;y++)tiles[y*W+x]=FOUND;
- blobs(COPPER,40,1,10,3,5);blobs(COPPER,170,4,70,5,9);blobs(IRON,100,20,86,4,8);blobs(CRYSTAL,60,46,90,3,6);blobs(CRYSTAL,26,50,68,3,5);
+ const kW=W/240,nb=n=>Math.round(n*kW);blobs(COPPER,nb(40),1,10,3,5);blobs(COPPER,nb(170),4,70,5,9);blobs(IRON,nb(100),20,86,4,8);blobs(CRYSTAL,nb(60),46,90,3,6);blobs(CRYSTAL,nb(26),50,68,3,5);
  genBiomes();genChests();genFinds();
  reveal(cx,SURF,10);initChunks();genDeco();
 }
@@ -1555,7 +1568,7 @@ function genBiomes(){
 function genChests(){chests=[];const cx=W>>1,cand=[];
  for(let x=3;x<W-3;x++){if(Math.abs(x-cx)<12)continue;for(let y=SURF+8;y<H-4;y++){const i=y*W+x,d=y-surf[x];if(d<10)continue;if(!tiles[i]&&!lava[i]&&tiles[i+W]&&!lava[i+W]&&!tiles[i-W])cand.push([x,y,d])}}
  for(let k=cand.length-1;k>0;k--){const j=(rnd()*(k+1))|0;const t=cand[k];cand[k]=cand[j];cand[j]=t}
- for(const c of cand){if(chests.length>=18)break;if(chests.some(o=>Math.abs(o.tx-c[0])+Math.abs(o.ty-c[1])<14))continue;chests.push({tx:c[0],ty:c[1],open:false,tier:c[2]<30?1:c[2]<56?2:3})}
+ for(const c of cand){if(chests.length>=Math.round(18*W/240))break;if(chests.some(o=>Math.abs(o.tx-c[0])+Math.abs(o.ty-c[1])<14))continue;chests.push({tx:c[0],ty:c[1],open:false,tier:c[2]<30?1:c[2]<56?2:3})}
 }
 // Treasures are placed with hash() only (no rnd()), so adding them did not change any world, and old saves get theirs on load.
 function genFinds(){finds=[];const cx=W>>1;FINDS.forEach((f,k)=>{let best=null;for(const lo of [f.d0,Math.max(6,f.d0-14)]){let bs=-1;
@@ -1772,7 +1785,7 @@ function waveFor(n){const w={crawler:5+n*3,brute:n>=2?Math.floor(n*.9):0,flyer:n
 function waveTxt(w){return Object.keys(w).filter(k=>w[k]>0).map(k=>(EDEF[k].boss?eName(k).toUpperCase():eName(k)+' ×'+w[k])).join(' · ')}
 
 let NST={};// lifetime records from the night in progress (see stAdd)
-function newRun(seed){NST={};
+function newRun(seed,sz){NST={};setWorld(META.sel.mode==='daily'?'m':sz||'m');
  gen(META.sel.mode==='daily'?daySeed(dayKey()):seed);
  const cx=W>>1;
  S={phase:'day',day:1,t:DAY_LEN,time:0,kills:0,mined:0,cMined:0,ore:{c:6,i:0,x:0,b:24},spawnQ:[],spawnT:0,nightTotal:0,
@@ -1794,7 +1807,7 @@ const SAVE_KEYS=['t','peace','bombs','bombN','daily','eliteWarn','tboost','iMine
 function save(){try{const s={};for(const k of SAVE_KEYS)s[k]=S[k];s.bombs=(S.bombs||0)+bombs.length;
  if(S.placing){s.ore=Object.assign({},S.ore);for(const r in S.placing.cost)s.ore[r]=(s.ore[r]||0)+S.placing.cost[r];s.owned=Object.assign({},S.owned);s.owned[S.placing.type]=Math.max(0,(s.owned[S.placing.type]||0)-1)}
  META.last=slotOf();saveMeta();
- localStorage.setItem(SLOT_KEY[slotOf()],JSON.stringify({v:3,WS,S:s,core:{hp:core.hp,maxHp:core.maxHp},P:{hp:Math.max(1,P.hp),maxHp:P.maxHp},
+ localStorage.setItem(SLOT_KEY[slotOf()],JSON.stringify({v:3,WS,sz:WSZ,S:s,core:{hp:core.hp,maxHp:core.maxHp},P:{hp:Math.max(1,P.hp),maxHp:P.maxHp},
   turrets:turrets.map(t=>({type:t.type,tx:t.tx,ty:t.ty,lvl:t.lvl,hp:t.hp,spent:t.spent,m:t.m,f:t.free?1:undefined})),finds,torches:[...torches],surf:Array.from(surf),tiles:u8ToB64(tiles),exp:u8ToB64(explored),lava:u8ToB64(lava),chests}))}catch(e){}}
 // Autosave. The game can only be saved by day (a night is always replayed from its start). It saves when the night
 // starts, every 20 s by day, when the game is paused, and before leaving to the menu, quitting or closing the tab.
@@ -1811,13 +1824,13 @@ function slotOf(){return S&&S.daily?'dy':S&&S.peace?'pc':S&&S.cozy?'cz':'ch'}
 function selSlot(){return META.sel.mode==='daily'?'dy':META.sel.mode==='challenge'?'ch':META.sel.mode==='peace'?'pc':'cz'}
 function hasSave(sl){try{return !!localStorage.getItem(SLOT_KEY[sl])}catch(e){return false}}
 function lastSlot(){for(const sl of [META.last,'cz','ch','dy','pc'])if(sl&&SLOT_KEY[sl]&&readSave(sl))return sl;return 'cz'}
-function readSave(sl){try{const k=sl||lastSlot(),d=JSON.parse(localStorage.getItem(SLOT_KEY[k])||'null');if(!d||d.v!==3||!d.S||!d.tiles)return null;return(d.S.daily?'dy':d.S.peace?'pc':d.S.cozy?'cz':'ch')===k?d:null}catch(e){return null}}
+function readSave(sl){try{const k=sl||lastSlot(),d=JSON.parse(localStorage.getItem(SLOT_KEY[k])||'null');if(!d||d.v!==3||!d.S||!d.tiles||(d.sz&&!WSIZES[d.sz]))return null;return(d.S.daily?'dy':d.S.peace?'pc':d.S.cozy?'cz':'ch')===k?d:null}catch(e){return null}}
 function clearSave(sl){try{localStorage.removeItem(SLOT_KEY[sl||slotOf()])}catch(e){}}
 // A Challenge game saved by an older version sits under the original key: move it to its own slot.
 try{const raw=localStorage.getItem('deephold_save');if(raw){const o=JSON.parse(raw);if(o&&o.S&&o.S.cozy!==true&&!localStorage.getItem('deephold_save_ch')){localStorage.setItem('deephold_save_ch',raw);localStorage.removeItem('deephold_save')}}}catch(e){}
 function load(sl){try{return loadRaw(sl)}catch(e){reportErr(e);newRun();return false}}
 function loadRaw(sl){const d=readSave(sl);if(!d)return false;
- newRun();WS=d.WS;tiles=b64ToU8(d.tiles);explored=b64ToU8(d.exp);surf=Int16Array.from(d.surf);dmg=new Float32Array(W*H);torches=new Set(d.torches);lava=d.lava?b64ToU8(d.lava):new Uint8Array(W*H);chests=d.chests||[];if(Array.isArray(d.finds))finds=d.finds;else genFinds();
+ newRun(undefined,d.sz||'o');WS=d.WS;tiles=b64ToU8(d.tiles);if(tiles.length!==W*H)throw new Error('save size mismatch');explored=b64ToU8(d.exp);surf=Int16Array.from(d.surf);dmg=new Float32Array(W*H);torches=new Set(d.torches);lava=d.lava?b64ToU8(d.lava):new Uint8Array(W*H);chests=d.chests||[];if(Array.isArray(d.finds))finds=d.finds;else genFinds();
  for(let y=0;y<H;y++)for(let x=0;x<W;x++)vari[y*W+x]=(hash(x,y)*256)|0;initChunks();genDeco();
  Object.assign(S,JSON.parse(JSON.stringify(d.S)));S.phase='day';S.t=typeof d.S.t==='number'?clamp(d.S.t,3,dayLen()):dayLen();S.nextWave=waveFor(S.day);setLook(S.char);S.cozy=!!d.S.cozy;S.peace=!!d.S.peace;S.daily=d.S.daily||'';S.perkDue=S.perkDue|0;S.vil=S.vil||{};S.deco=S.deco||{};S.kt=S.kt||{};S.quest=S.quest||0;S.npcUse=S.npcUse||{};S.ease=S.ease||0;S.dawnT=0;S.duskT=0;
  core.hp=d.core.hp;core.maxHp=d.core.maxHp;P.hp=d.P.hp;P.maxHp=d.P.maxHp;P.fuel=S.fuelMax;
@@ -1834,7 +1847,7 @@ function fresh(id){const el=$(id);el.classList.remove('fresh');void el.offsetWid
 function rekick(el,cls){el.classList.remove('gain','spend','flash');void el.offsetWidth;el.classList.add(cls)}
 function countUp(id,n){const el=$(id);n=+n;if(!isFinite(n)||n<=0){el.textContent=String(n||0);return}const t0=performance.now(),D=Math.min(1200,500+n*5);el.textContent='0';(function st(now){const p=Math.min(1,Math.max(0,(now-t0)/D)),e=1-Math.pow(1-p,3);el.textContent=String(Math.round(n*e));if(p<1)requestAnimationFrame(st)})(t0)}
 document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('.btn,.x,.tgl,.kb,.lang button,.mapchip,.qskip'))sfx('ui')},true);
-function seedLine(){$('seedTxt').innerHTML=F('x_seed',{c:'<b>'+seedCode(WS)+'</b>'});$('seedCopy').textContent=T('x_copy')}
+function seedLine(){$('seedTxt').innerHTML=F('x_seed',{c:'<b>'+worldCode()+'</b>'});$('seedCopy').textContent=T('x_copy')}
 function setMode(m){const was=mode;mode=m;HSTOP=0;
  for(const [id,mm] of [['menu','menu'],['pause','paused'],['over','over'],['shop','shop'],['perk','perk'],['win','win'],['intro','intro'],['lab','lab'],['settings','settings'],['modes','modes'],['npc','npc'],['journal','journal'],['ask','ask'],['demo','demo'],['map','map'],['rec','rec'],['cred','cred'],['mast','mast']])$(id).classList.toggle('hidden',m!==mm);
  $('hud').classList.toggle('hidden',!(m==='play'||m==='shop'||m==='paused'||m==='perk'||m==='intro'));
@@ -1873,17 +1886,21 @@ const MODE_UI=[['cz','mdCozy'],['ch','mdChal'],['dy','mdDaily'],['pc','mdPeace']
 function openLink(u){if(!u)return;try{window.open(u,'_blank','noopener')}catch(e){}}
 for(const [id,k] of [['lnkSteam','steam'],['lnkDiscord','discord'],['dmSteam','steam']]){$(id).classList.toggle('hidden',!LINKS[k]);$(id).onclick=()=>openLink(LINKS[k])}
 $('demoTag').classList.toggle('hidden',!DEMO);$('dmAgain').onclick=openModes;$('dmMenu').onclick=()=>{refreshMenu();setMode('menu')};
-function openModes(){$('mdIcC').src=ICON.fire||ICON.vit;$('mdIcH').src=ICON.enemy;$('mdIcD').src=ICON.chest;$('mdIcP').src=ICON.flower;$('mdPeaceBox').classList.toggle('hidden',DEMO);$('seedIn').value='';
+// World size picker: saved in META.sel.size. A world code with -S/-L overrides it for that game.
+function sizeUI(){const sz=sizeOf(META.sel.size),[w,h]=WSIZES[sz];document.querySelectorAll('#sizeSeg [data-sz]').forEach(b=>b.classList.toggle('on',b.dataset.sz===sz));$('sizeH').textContent=F('ws_h',{w,h})+' '+T('ws_h_'+sz)}
+$('sizeSeg').addEventListener('click',e=>{const b=e.target.closest('[data-sz]');if(!b)return;META.sel.size=b.dataset.sz;saveMeta();sizeUI();sfx('ui')});
+function openModes(){sizeUI();$('mdIcC').src=ICON.fire||ICON.vit;$('mdIcH').src=ICON.enemy;$('mdIcD').src=ICON.chest;$('mdIcP').src=ICON.flower;$('mdPeaceBox').classList.toggle('hidden',DEMO);$('seedIn').value='';
  {expireDaily();const b=META.daily.k===dayKey()&&META.daily.n>0;$('mdDailyB').textContent=b?F('md_d_best',{n:META.daily.n}):T('md_d_none');$('mdDailyBox').classList.toggle('hidden',DEMO)}
  for(const [sl,id] of MODE_UI){const sv=readSave(sl);$(id+'S').classList.toggle('hidden',!sv);$(id+'New').classList.toggle('hidden',!sv);if(sv)$(id+'S').textContent='▶ '+F('m_cont',{n:sv.S.day});$(id+'New').textContent=T('md_new')}
  setMode('modes')}
 // A mode card continues its saved game if there is one; "Start over" below it asks first.
-function newGame(sl){const sd=sl==='dy'?undefined:parseSeed($('seedIn').value);META.sel.mode=SLOT_MODE[sl];saveMeta();start(sd)}
+function newGame(sl){const code=$('seedIn').value,sd=sl==='dy'?undefined:parseSeed(code);META.sel.mode=SLOT_MODE[sl];saveMeta();start(sd,parseSize(code)||sizeOf(META.sel.size))}
 function pickMode(sl){if(readSave(sl))cont(sl);else newGame(sl)}
 for(const [sl,id] of MODE_UI){$(id).onclick=()=>pickMode(sl);$(id+'New').onclick=()=>{const sv=readSave(sl);if(sv)askNew(sv.S.day,()=>newGame(sl));else newGame(sl)}}
 $('mdBack').onclick=()=>setMode('menu');
 $('nightBtn').onclick=()=>{if(mode==='play'&&S.phase==='day')startNight(true)};
-function start(seed){clearSave(selSlot());newRun(typeof seed==='number'?seed:undefined);sfx('buy');if(S.tut>=0)openIntro(false);else{setMode('play');banner(F('day_n',{n:1}),T('b_day1b'),'teal');showTip(1)}}
+// sz: world size for the new game. Without one, a new game keeps the size of the world just played (Play again, Restart).
+function start(seed,sz){clearSave(selSlot());newRun(typeof seed==='number'?seed:undefined,sz||(WSZ!=='o'?WSZ:sizeOf(META.sel.size)));sfx('buy');if(S.tut>=0)openIntro(false);else{setMode('play');banner(F('day_n',{n:1}),T('b_day1b'),'teal');showTip(1)}}
 let introHelp=false;
 function openIntro(help){introHelp=help;$('introGo').textContent=help==='menu'?T('i_menu'):help?T('i_back'):T('i_go');$('introSkip').textContent=T('i_skip');$('introSkip').classList.toggle('hidden',help);setMode('intro')}
 function introGo(){if(introHelp==='menu'){setMode('menu');return}setMode('play');if(!introHelp)banner(F('day_n',{n:1}),T('b_day1a'),'teal')}
@@ -1892,7 +1909,7 @@ function cont(slot){const sl=SLOT_KEY[slot]?slot:lastSlot();if(load(sl)){META.la
 $('startBtn').onclick=openModes;$('contBtn').onclick=()=>cont();$('againBtn').onclick=()=>{refreshMenu();start()};$('restartBtn').onclick=()=>askNew(S.day,()=>{if(S.daily&&S.tut<0)dailyScore(S.day-1);start()});$('winNewBtn').onclick=()=>askNew(S.day,start);$('overMenuBtn').onclick=$('winMenuBtn').onclick=toMenu;
 function toMenu(){refreshMenu();setMode('menu')}
 $('resumeBtn').onclick=()=>setMode('play');
-$('seedCopy').onclick=()=>{copyText(seedCode(WS));$('seedCopy').textContent=T('x_copied')};
+$('seedCopy').onclick=()=>{copyText(worldCode());$('seedCopy').textContent=T('x_copied')};
 // Confirm dialog: Cancel is the default button, Esc cancels.
 let askCb=null,askBack='menu';
 function ask(title,text,yes,cb){askCb=cb;askBack=mode;const hudOn=!$('hud').classList.contains('hidden');$('askT').textContent=title;$('askS').textContent=text;$('askYes').textContent=yes;$('askNo').textContent=T('ask_no');setMode('ask');$('hud').classList.toggle('hidden',!hudOn)}
@@ -1906,7 +1923,7 @@ function leaveRun(quit){const go=()=>{if(S.daily&&S.tut<0)dailyScore(S.day-1);au
 $('pMenuBtn').onclick=()=>leaveRun(false);$('pQuitBtn').onclick=()=>leaveRun(true);$('mQuitBtn').onclick=quitApp;
 $('pQuitBtn').classList.toggle('hidden',!canQuit());$('mQuitBtn').classList.toggle('hidden',!canQuit());
 $('howBtn').onclick=()=>openIntro('menu');
-$('tutBtn').onclick=()=>{if(META.sel.mode==='peace'){META.sel.mode='cozy';saveMeta()}const go=()=>{try{localStorage.removeItem('deephold_tut')}catch(e){}start()},d=readSave(selSlot());if(d)askNew(d.S.day,go);else go()};
+$('tutBtn').onclick=()=>{if(META.sel.mode==='peace'){META.sel.mode='cozy';saveMeta()}const go=()=>{try{localStorage.removeItem('deephold_tut')}catch(e){}start(undefined,sizeOf(META.sel.size))},d=readSave(selSlot());if(d)askNew(d.S.day,go);else go()};
 $('introGo').onclick=introGo;$('miA').src=ICON.pick;$('miB').src=ICON.bolt;$('miC').src=ICON.enemy;
 $('introSkip').onclick=()=>{S.tut=-1;setTutDone();placeFreeBolt();setMode('play');banner(F('day_n',{n:1}),T('b_day1b'),'teal');showTip(1)};
 $('helpChip').addEventListener('click',()=>openHelp());
@@ -2132,7 +2149,7 @@ const PAD={on:false,prev:[],ax:0,jump:false,id:'',rt:false,lt:false,held:false,s
 const MODAL_OF={mast:'mast',map:'map',rec:'rec',cred:'cred',ask:'ask',demo:'demo',menu:'menu',paused:'pause',over:'over',shop:'shop',perk:'perk',win:'win',intro:'intro',lab:'lab',settings:'settings',modes:'modes',npc:'npc',journal:'journal'};
 function padItems(){const el=$(MODAL_OF[mode]);if(!el)return[];return[...el.querySelectorAll('button:not([disabled]),input[type=range],input[type=text]')].filter(x=>x.offsetParent!==null&&!x.classList.contains('hidden'))}
 // The focused button is remembered by a stable key (PAD.key) so a list that re-renders after a purchase keeps the same button focused.
-const PADK=['data-buy','data-lab','data-sv','data-stab','data-perk','data-m','data-kb','data-lang','data-tool','id'];
+const PADK=['data-buy','data-lab','data-sv','data-stab','data-sz','data-perk','data-m','data-kb','data-lang','data-tool','id'];
 function padKey(x){for(const a of PADK){const v=x.getAttribute(a);if(v)return[a,v]}return['#',padItems().indexOf(x)]}
 function padFind(k){const el=$(MODAL_OF[mode]);if(!k||!el)return null;if(k[0]==='#')return k[1]>=0?padItems()[k[1]]||null:null;for(const o of el.querySelectorAll('['+k[0]+']'))if(o.getAttribute(k[0])===k[1]&&o.offsetParent!==null)return o;return null}
 function padDef(it){return it.find(x=>x.classList.contains('primary'))||it.find(x=>x.classList.contains('rec'))||it.find(x=>x.classList.contains('buy'))||it.find(x=>x.classList.contains('mode'))||it[0]}
@@ -2177,7 +2194,7 @@ function pollPad(){if(PAD.blocked)return;let gps=[];try{gps=navigator.getGamepad
 window.addEventListener('gamepadconnected',()=>{toast(T('t_pad'));if(mode==='settings')renderSettings()});
 
 /* ----- meta progression ----- */
-const META_DEF={shards:0,earned:0,last:'',unl:{},daily:{k:'',n:0,kills:0},chars:['miner'],sel:{char:'miner',diff:0,skin:'classic'},maxDepth:0,perm:{},ach:{},st:{runs:0,wins:0,kills:0,bur:0,nights:0,boss:0,elite:0,mined:0,depth:0,chest:0,time:0,bombT:0},skins:['classic'],finds:{}};
+const META_DEF={shards:0,earned:0,last:'',unl:{},daily:{k:'',n:0,kills:0},chars:['miner'],sel:{char:'miner',diff:0,skin:'classic',size:'m'},maxDepth:0,perm:{},ach:{},st:{runs:0,wins:0,kills:0,bur:0,nights:0,boss:0,elite:0,mined:0,depth:0,chest:0,time:0,bombT:0},skins:['classic'],finds:{}};
 function loadMeta(){let m={};try{m=JSON.parse(localStorage.getItem('deephold_meta')||'{}')||{}}catch(e){}const d=JSON.parse(JSON.stringify(META_DEF));
  return Object.assign(d,m,{unl:Object.assign(d.unl,m.unl||{}),daily:Object.assign(d.daily,m.daily||{}),sel:Object.assign(d.sel,m.sel||{}),perm:Object.assign(d.perm,m.perm||{}),ach:Object.assign(d.ach,m.ach||{}),st:Object.assign(d.st,m.st||{}),finds:Object.assign(d.finds,m.finds||{}),chars:Array.isArray(m.chars)&&m.chars.length?m.chars:d.chars,skins:Array.isArray(m.skins)&&m.skins.length?m.skins:d.skins})}
 let META=loadMeta();setTimeout(()=>{try{if(window.steamBridge&&window.steamBridge.achieve)for(const id in META.ach)window.steamBridge.achieve(id)}catch(e){}},3000);
@@ -2185,7 +2202,10 @@ let META=loadMeta();setTimeout(()=>{try{if(window.steamBridge&&window.steamBridg
 function dayKey(){const t=new Date();return t.getUTCFullYear()+'-'+String(t.getUTCMonth()+1).padStart(2,'0')+'-'+String(t.getUTCDate()).padStart(2,'0')}
 // World code: a short code for the world seed. The same code always makes the same world.
 function seedCode(ws){return((ws|0)>>>0).toString(36).toUpperCase()}
-function parseSeed(t){t=String(t||'').trim().toLowerCase();if(!t)return undefined;return /^[0-9a-z]{1,7}$/.test(t)?parseInt(t,36)|0:daySeed(t)}
+// The world code of the current world: the seed plus -S or -L for Small and Large worlds.
+function worldCode(){return seedCode(WS)+(WSZ==='s'||WSZ==='l'?'-'+WSZ.toUpperCase():'')}
+function parseSeed(t){t=String(t||'').trim().toLowerCase();if(!t)return undefined;const m=t.match(/^([0-9a-z]{1,7})(-[sml])?$/);return m?parseInt(m[1],36)|0:daySeed(t)}
+function parseSize(t){const m=String(t||'').trim().toLowerCase().match(/^[0-9a-z]{1,7}-([sml])$/);return m?m[1]:''}
 function daySeed(k){let h=2166136261;for(let i=0;i<k.length;i++){h^=k.charCodeAt(i);h=Math.imul(h,16777619)}return(h>>>1)||1}
 function dailyScore(nights){const k=S.daily||dayKey();if(META.daily.k!==k)META.daily={k,n:0,kills:0};if(nights>META.daily.n||(nights===META.daily.n&&S.kills>META.daily.kills)){META.daily.n=nights;META.daily.kills=S.kills}saveMeta()}
 // A daily game belongs to its day: once the date changes it can no longer be continued.
@@ -2759,7 +2779,7 @@ function groundAI(e,dt){
   if(e.bestD===undefined||dc<e.bestD-8){e.bestD=dc;e.noProg=0}else if(!tgt&&S.time-(e.lastBrick||-9)>2)e.noProg=(e.noProg||0)+1;
   if(e.noProg>=7){e.noProg=0;e.bestD=undefined;burrow(e)}}}
 let FF=null,FFC=null,ffDirty=true,ffT=-9;// FF: dig-cost distance to the Core; FFC: the step cost of each tile used to build it
-function buildFF(){const N=W*H;if(!FF)FF=new Float64Array(N);FF.fill(1e9);const C=new Float32Array(N);
+function buildFF(){const N=W*H;if(!FF||FF.length!==N)FF=new Float64Array(N);FF.fill(1e9);const C=new Float32Array(N);
  for(let i=0;i<N;i++){const t=tiles[i];if(t===BEDROCK||t===FOUND){C[i]=-1;continue}
   if(t===AIR){const x=i%W,y=(i/W)|0;let tch=false;for(let dy=-1;dy<=1&&!tch;dy++)for(let dx=-1;dx<=1;dx++){if(!dx&&!dy)continue;const xx=x+dx,yy=y+dy;if(xx<0||xx>=W||yy>=H||(yy>=0&&tiles[yy*W+xx])){tch=true;break}}C[i]=tch?1:18}
   else C[i]=1+Math.ceil(tileHP(t)/20)*1.6}
@@ -2963,8 +2983,8 @@ function drawMountains(cx,cy){const hy=SURF*TS-cy,f=nightFactor(),t=performance.
  const hz=ctx.createLinearGradient(0,hy-60,0,hy+50);hz.addColorStop(0,'rgba(170,200,255,0)');hz.addColorStop(1,f<.5?'rgba(170,200,255,'+(.28*(1-f*2)).toFixed(3)+')':'rgba(40,40,90,0)');ctx.fillStyle=hz;ctx.fillRect(0,hy-60,VW,110)}
 function drawDeco(cx){for(const d of deco){const px=d.x*TS;if(px<cx-90||px>cx+VW+90)continue;const sy=surf[d.x],ti=sy*W+d.x;if(tiles[ti]!==GRASS&&tiles[ti]!==DIRT)continue;if(sy>0&&tiles[ti-W])continue;
  const spr=DECO[d.k][d.v%DECO[d.k].length],w=spr.width*2,h=spr.height*2;ctx.drawImage(spr,Math.round(px+TS/2-w/2+((d.x*7)%5-2)),sy*TS-h+4,w,h)}}
-const CH=16,CHW=Math.ceil(W/CH),CHH=Math.ceil(H/CH);let chunks=[];
-function initChunks(){chunks=[];for(let i=0;i<CHW*CHH;i++)chunks.push({cv:null,g:null,dirty:true,cr:[],lv:[]})}
+const CH=16;let CHW=Math.ceil(W/CH),CHH=Math.ceil(H/CH),chunks=[];
+function initChunks(){CHW=Math.ceil(W/CH);CHH=Math.ceil(H/CH);chunks=[];for(let i=0;i<CHW*CHH;i++)chunks.push({cv:null,g:null,dirty:true,cr:[],lv:[]})}
 function markDirty(tx,ty){ffDirty=true;const a=Math.floor(tx/CH),b=Math.floor(ty/CH),c=chunks[b*CHW+a];if(c)c.dirty=true;if(tx%CH===0&&a>0)chunks[b*CHW+a-1].dirty=true;if(tx%CH===CH-1&&a<CHW-1)chunks[b*CHW+a+1].dirty=true;if(ty%CH===0&&b>0)chunks[(b-1)*CHW+a].dirty=true;if(ty%CH===CH-1&&b<CHH-1)chunks[(b+1)*CHW+a].dirty=true}
 function allDirty(){for(const c of chunks)c.dirty=true}
 function renderChunk(c,a,b){if(!c.cv){c.cv=document.createElement('canvas');c.cv.width=CH*TS;c.cv.height=CH*TS;c.g=c.cv.getContext('2d')}
@@ -3130,7 +3150,7 @@ function render(){
  drawLighting(cx,cy);drawGlow(cx,cy);if(mode!=='photo')drawOverlay(cx,cy)}
 
 /* ================= MINIMAP ================= */
-let mbT=0;const mimg=mbctx.createImageData(W,H);
+let mbT=0,mimg=mbctx.createImageData(W,H);
 function buildMiniBase(){const d=mimg.data;for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=y*W+x,o=i*4;let c;
   if(!explored[i])c=[7,9,19];else{const t=tiles[i];if(t)c=MM[t];else if(lava[i])c=[255,110,40];else c=y<=surf[x]?[24,32,74]:[30,24,32]}
   d[o]=c[0];d[o+1]=c[1];d[o+2]=c[2];d[o+3]=255}
@@ -3195,7 +3215,7 @@ buildVillageArt();newRun();applyLang();setMode('menu');requestAnimationFrame(fra
 // Test hook for the automated tests: exposed for local files / localhost (the Python tests) or with ?debug.
 // Hidden on a public website and in the Electron/Steam build (main.js adds ?debug for npm start and --dh-debug).
 if((!window.steamBridge&&(location.protocol==='file:'||/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)))||/[?&]debug\b/.test(location.search))window.__DH={get S(){return S},get P(){return P},get core(){return core},get enemies(){return enemies},get stains(){return stains},get corpses(){return corpses},VOICE,VVOL,EVOICE,sfxPos,get HSTOP(){return HSTOP},hitStop,get parts(){return parts},hurtEnemy,get turrets(){return turrets},get mode(){return mode},get tiles(){return tiles},
- start,cont,startNight,tutTarget,pickPerk,buildFF,markDirty,get chests(){return chests},get lava(){return lava},get FF(){return FF},tick:n=>{for(let i=0;i<n;i++){if(mode!=='play')break;update(1/30)}},setModeRaw:m=>{mode=m},spawnAt,villageDawn,comfort,openNpc,openShop,buy,tryPlace,spawnEdge,upgradeTurret,sellTurret,keys,mouse,cam,endNight,save,readSave,get META(){return META},PERKS,QUESTS,VIL,DECO_DEF,perkPool,tStat,tCost,hurtPlayer,damageCore,gameOver,dayKey,openLab,openMap,openPhoto,closePhoto,openRecords,openCredits,seedCode,parseSeed,SKINS,get WS(){return WS},get LOWG(){return LOWG},peaceDawn,questTick,get finds(){return finds},get bombs(){return bombs},FINDS,MAST,EDEF,throwBomb,takeFind,openMast,pickMast,waveFor,frostPulse,lobFire,openJournal,get ACH(){return ACH},NPCS,TQ,get eshots(){return eshots},get torches(){return torches},get explored(){return explored},reveal,perkRec,get perkOpts(){return perkOpts},bombSpot,T,KL,setDev,get INDEV(){return INDEV}};
+ start,cont,startNight,tutTarget,pickPerk,buildFF,markDirty,get chests(){return chests},get lava(){return lava},get FF(){return FF},tick:n=>{for(let i=0;i<n;i++){if(mode!=='play')break;update(1/30)}},setModeRaw:m=>{mode=m},spawnAt,villageDawn,comfort,openNpc,openShop,buy,tryPlace,spawnEdge,upgradeTurret,sellTurret,keys,mouse,cam,endNight,save,readSave,get META(){return META},PERKS,QUESTS,VIL,DECO_DEF,perkPool,tStat,tCost,hurtPlayer,damageCore,gameOver,dayKey,openLab,openMap,openPhoto,closePhoto,openRecords,openCredits,seedCode,parseSeed,SKINS,get WS(){return WS},get LOWG(){return LOWG},peaceDawn,questTick,get finds(){return finds},get bombs(){return bombs},FINDS,MAST,EDEF,throwBomb,takeFind,openMast,pickMast,waveFor,frostPulse,lobFire,openJournal,get ACH(){return ACH},NPCS,TQ,get eshots(){return eshots},get torches(){return torches},get explored(){return explored},reveal,perkRec,get perkOpts(){return perkOpts},bombSpot,T,KL,setDev,get INDEV(){return INDEV},get W(){return W},get H(){return H},get WSZ(){return WSZ},get surf(){return surf},WSIZES,worldCode,parseSize,newRun,load,get mini(){return mini}};
 })();
 </script>
 </body>
