@@ -62,6 +62,8 @@ async def main():
         # Daily Challenge is always Medium
         await ev("()=>{__DH.setModeRaw('menu');__DH.META.sel.size='s';__DH.META.sel.mode='daily';__DH.start(undefined,'s')}");await pg.wait_for_timeout(300)
         check('Daily Challenge is always Medium',(await ev(DIM))[:3]==[240,160,'m'])
+        await ev("()=>{__DH.setModeRaw('menu');__DH.META.sel.size='l';__DH.META.sel.mode='weekly';__DH.start(undefined,'l')}");await pg.wait_for_timeout(300)
+        check('Weekly Challenge is always Medium',(await ev(DIM))[:3]==[240,160,'m'])
 
         # ---- a save from before v1.5 (240x130, no size field) still loads and grows 30 rows deeper with the Rift Depths
         await fresh()

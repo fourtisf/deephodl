@@ -509,6 +509,40 @@ body.touch #savedTag.show{transform:none}
 .fmbl{font-size:10px;font-weight:800;letter-spacing:.2em;text-transform:uppercase;color:var(--muted);align-self:center;margin-right:2px}
 :lang(zh) :is(.meal em,.meal b,.fmc,.fmbl){font-size:12px}
 @media (max-width:620px){.fmcard .sv{flex-wrap:wrap}.fmcard .sv>div:not(.cost){min-width:60%}}
+/* ================= FEATURES 4: curses, weekly challenge ================= */
+.mode.weekly{background:linear-gradient(160deg,rgba(255,93,140,.1),rgba(143,123,255,.08))}
+.wbadge{background:rgba(201,140,255,.14);color:#dcc2ff;border-color:rgba(201,140,255,.5)}
+.wcus{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
+.wcu,.wsh{font-size:11px;font-weight:800;letter-spacing:.03em;padding:3px 8px;border-radius:99px;line-height:1.3}
+.wcu{background:rgba(255,93,140,.12);border:1px solid rgba(255,93,140,.45);color:#ffc2d6}
+.wsh{background:rgba(143,123,255,.14);border:1px solid rgba(143,123,255,.45);color:#d6ceff}
+.mgrid:not(.m3) .mpeace{grid-column:1/-1}
+/* 5 modes: relaxed (Cozy, Peaceful) | Challenge and its curses | the seeded challenges (Daily, Weekly); the demo keeps 2 columns */
+#modes .mcard.w3{width:min(980px,calc(94vw / var(--z,1)))}
+#modes .mbadge{max-width:calc(100% - 82px);white-space:normal;text-align:center;line-height:1.35}/* a long badge wraps instead of running under the icon */
+.mgrid.m3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.m3 .mcozy{grid-column:1;grid-row:1}.m3 .mpeace{grid-column:1;grid-row:2}.m3 .mchal{grid-column:2;grid-row:1/span 2}.m3 .mdaily{grid-column:3;grid-row:1}.m3 .mweekly{grid-column:3;grid-row:2}
+@media (max-width:620px){.mgrid.m3{grid-template-columns:1fr}.mgrid.m3>.mbox{grid-column:auto;grid-row:auto}}
+.curses{padding:10px 12px;border-radius:14px;background:linear-gradient(160deg,rgba(255,93,140,.07),rgba(143,123,255,.05));border:1px solid rgba(255,93,140,.22)}
+.cuh{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+.cuh span{font-size:10.5px;font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:#ffa3c2}
+.cuh b{font-size:11px;font-weight:800;color:#d6ceff;letter-spacing:.03em;text-align:right}
+.cugrid{display:flex;flex-wrap:wrap;gap:6px}
+.cchip{font:inherit;display:inline-flex;align-items:center;gap:6px;max-width:100%;padding:5px 9px 5px 8px;border-radius:99px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.14);color:#c9cdea;font-size:11.5px;font-weight:700;line-height:1.25;text-align:left;cursor:pointer;transition:background .15s,border-color .15s,color .15s,transform .15s}
+.cchip::before{content:'';flex:none;width:7px;height:7px;border-radius:50%;border:1px solid rgba(201,205,234,.6)}
+.cchip em{font-style:normal;font-size:10.5px;color:var(--muted);font-weight:800}
+.cchip:hover,.cchip.pf{border-color:rgba(62,240,195,.65);transform:translateY(-1px)}
+.cchip.on{background:rgba(255,93,140,.16);border-color:rgba(255,93,140,.7);color:#ffe4ec;box-shadow:0 0 14px rgba(255,93,140,.16)}
+.cchip.on::before{background:#ff6f9a;border-color:#ff6f9a;box-shadow:0 0 6px rgba(255,111,154,.8)}
+.cchip.on em{color:#ffc2d6}.cchip:active{transform:scale(.97)}
+.cud{margin-top:8px;font-size:11.5px;line-height:1.4;color:var(--muted);min-height:2.8em}
+/* the card keeps its own height and the panel takes the rest, so a longer curse text never moves the toggles */
+.mchal .mode{flex:none}.mchal .curses{flex:1}
+#modes.fresh .cchip{animation:cardIn .36s cubic-bezier(.2,.8,.2,1) .12s backwards}
+#phCur{position:absolute;top:-10px;right:12px;font-size:9px;line-height:12px;font-weight:800;letter-spacing:.14em;padding:2px 8px;border-radius:99px;background:rgba(36,12,38,.94);color:#ffb3cc;border:1px solid rgba(255,93,140,.55);white-space:nowrap;pointer-events:none}
+.curline{margin-top:10px;font-size:12px;letter-spacing:.06em;color:#ffb3cc;text-align:center;line-height:1.5}.curline b{color:#ffe4ec}
+.cush{font-style:normal;margin-left:8px;font-size:.8em;color:#ffb3cc;letter-spacing:.04em}
+:lang(zh) :is(.cuh span,.cchip em,.wcu,.wsh){font-size:12px;letter-spacing:.05em}:lang(zh) #phCur{font-size:11px;letter-spacing:.06em}:lang(zh) .cud{font-size:12.5px}
 </style>
 </head>
 <body>
@@ -526,6 +560,7 @@ body.touch #savedTag.show{transform:none}
     <div class="msn hidden" id="msn"><div class="mh2"><b data-i18n="q_h"></b><span id="msnN"></span></div><div class="mt" id="msnT"></div><div class="bar thin"><i id="msnBar"></i></div></div>
   </div>
   <div class="panel tc" id="phase">
+    <span class="hidden" id="phCur"></span>
     <div class="ph"><span class="ico sun" id="phIco"></span><b id="phT">DAY 1</b></div>
     <div class="sub" id="phS"></div>
     <div class="bar thin vio"><i id="phBar"></i></div>
@@ -629,10 +664,11 @@ body.touch #savedTag.show{transform:none}
   <div class="mcard mwide">
     <div class="tag" data-i18n="md_tag"></div>
     <h2 class="mtitle" data-i18n="md_title"></h2>
-    <div class="mgrid">
-      <div class="mbox"><button class="mode cozy" id="mdCozy"><span class="mbadge" data-i18n="md_rec"></span><img class="pix" id="mdIcC" alt=""><b data-i18n="md_c"></b><ul><li data-i18n="md_c1"></li><li data-i18n="md_c2"></li><li data-i18n="md_c3"></li></ul><span class="msave hidden" id="mdCozyS"></span></button><button class="btn sm mnew hidden" id="mdCozyNew"></button></div>
-      <div class="mbox"><button class="mode chal" id="mdChal"><img class="pix" id="mdIcH" alt=""><b data-i18n="md_h"></b><ul><li data-i18n="md_h1"></li><li data-i18n="md_h2"></li><li data-i18n="md_h3"></li></ul><span class="msave hidden" id="mdChalS"></span></button><button class="btn sm mnew hidden" id="mdChalNew"></button></div>
+    <div class="mgrid" id="mdGrid">
+      <div class="mbox mcozy"><button class="mode cozy" id="mdCozy"><span class="mbadge" data-i18n="md_rec"></span><img class="pix" id="mdIcC" alt=""><b data-i18n="md_c"></b><ul><li data-i18n="md_c1"></li><li data-i18n="md_c2"></li><li data-i18n="md_c3"></li></ul><span class="msave hidden" id="mdCozyS"></span></button><button class="btn sm mnew hidden" id="mdCozyNew"></button></div>
+      <div class="mbox mchal"><button class="mode chal" id="mdChal"><img class="pix" id="mdIcH" alt=""><b data-i18n="md_h"></b><ul><li data-i18n="md_h1"></li><li data-i18n="md_h2"></li><li data-i18n="md_h3"></li></ul><span class="msave hidden" id="mdChalS"></span></button><button class="btn sm mnew hidden" id="mdChalNew"></button><div class="curses" id="cuBox"><div class="cuh"><span data-i18n="cu_title"></span><b id="cuSum"></b></div><div class="cugrid" id="cuGrid"></div><div class="cud" id="cuDesc"></div></div></div>
       <div class="mbox mdaily" id="mdDailyBox"><button class="mode daily" id="mdDaily"><span class="mbadge dbadge" id="mdDailyB"></span><img class="pix" id="mdIcD" alt=""><b data-i18n="md_d"></b><ul><li data-i18n="md_d1"></li><li data-i18n="md_d2"></li></ul><span class="msave hidden" id="mdDailyS"></span></button><button class="btn sm mnew hidden" id="mdDailyNew"></button></div>
+      <div class="mbox mweekly" id="mdWeeklyBox"><button class="mode weekly" id="mdWeekly"><span class="mbadge wbadge" id="mdWeeklyB"></span><img class="pix" id="mdIcW" alt=""><b data-i18n="md_w"></b><ul><li data-i18n="md_w1"></li><li data-i18n="md_w2"></li></ul><span class="wcus" id="mdWeeklyC"></span><span class="msave hidden" id="mdWeeklyS"></span></button><button class="btn sm mnew hidden" id="mdWeeklyNew"></button></div>
       <div class="mbox mpeace" id="mdPeaceBox"><button class="mode peace" id="mdPeace"><img class="pix" id="mdIcP" alt=""><b data-i18n="md_p"></b><ul><li data-i18n="md_p1"></li><li data-i18n="md_p2"></li></ul><span class="msave hidden" id="mdPeaceS"></span></button><button class="btn sm mnew hidden" id="mdPeaceNew"></button></div>
     </div>
     <div class="seedrow"><label for="seedIn" data-i18n="md_seed"></label><input id="seedIn" type="text" maxlength="14" autocomplete="off" autocapitalize="characters" spellcheck="false"><span class="seedh" data-i18n="md_seed_h"></span></div>
@@ -740,6 +776,7 @@ body.touch #savedTag.show{transform:none}
     <div class="btns"><button class="btn primary" id="resumeBtn" data-i18n="x_resume"></button><button class="btn" id="pMenuBtn" data-i18n="x_menu"></button><button class="btn hidden" id="pQuitBtn" data-i18n="x_quit"></button></div>
     <div class="btns" style="margin-top:12px"><button class="btn sm" id="restartBtn" data-i18n="x_new"></button><button class="btn sm" id="pJBtn" data-i18n="act_journal"></button><button class="btn sm" id="pPhotoBtn" data-i18n="act_photo"></button><button class="btn sm" id="pSetBtn" data-i18n="m_set"></button><button class="btn sm" id="sndBtn"></button><button class="btn sm" id="shkBtn"></button><button class="btn sm" id="langBtn2"></button></div>
     <div class="seedline"><span id="seedTxt"></span><button class="btn sm" id="seedCopy"></button></div>
+    <div class="curline hidden" id="pCur"></div>
     <div class="ctrl"></div>
   </div>
 </div>
@@ -1046,7 +1083,7 @@ const L={en:{
  key_enter:'Enter',key_tap:'TAP',pad_hold:'HOLD {k}',
  g_blood:'Blood',
  m_cred:'Credits',cr_sub:'How Burrowlight was made.',cr_ver:'Version {n}',cr_by:'Created by',cr_lang:'Languages',cr_made:'Art, music and sound',cr_made_v:'Every picture, song and sound effect is made by the game\'s own code. No outside assets.',cr_tech:'Built with',cr_tech_v:'PC version. Both are open source (MIT License).',cr_thanks:'Special thanks',cr_thanks_v:'Everyone who plays, tests and shares feedback.',cr_end:'Thanks for playing!',
- ws_l:'World size',ws_s:'Small',ws_m:'Medium',ws_lg:'Large',ws_h:'{w} × {h} tiles.',ws_h_s:'Everything is close by — good for short games.',ws_h_m:'The standard world. Daily Challenge always uses this size.',ws_h_l:'A wide world with more caves, ore and treasure to find.',
+ ws_l:'World size',ws_s:'Small',ws_m:'Medium',ws_lg:'Large',ws_h:'{w} × {h} tiles.',ws_h_s:'Everything is close by — good for short games.',ws_h_m:'The standard world. Daily and Weekly Challenges always use this size.',ws_h_l:'A wide world with more caves, ore and treasure to find.',
  r_r:'Rift Ore',jd_rift:'Rift Depths',jd_heart:'Rift Heart destroyed',mp_heart:'Rift Heart',hr_n:'Rift Heart',hr_wake:'THE RIFT HEART AWAKENS',hr_wake_s:'Destroy it to close the Rift for good',hr_shield:'Shielded at night',hr_dead:'RIFT HEART DESTROYED',t_drill:'Rift Rock is too hard. Buy the Rift Drill in the Shop ({K_shop}).',d_u_rdrill:'Lets you dig Rift Rock deep below. Every level digs all rock 20% faster.',d_w_lance:'Fast rift beams that go through 3 monsters. Made with Rift Ore.',d_a_rift:'Reach the Rift Depths.',d_a_heart:'Destroy the Rift Heart.',qs_38:'Buy the Rift Drill',qs_39:'Reach the Rift Depths',qs_40:'Mine 10 Rift Ore',qs_41:'Destroy the Rift Heart',
  ev_meteor:'Meteor shower today! Meteors bring Crystal and Iron.',ev_trader:'A Wandering Trader is visiting the village today.',ev_vein:'A Crystal vein is glowing {n}m down, to the {d}.',ev_left:'left',ev_right:'right',storm_t:'RIFT STORM',storm_s:'Night {n}: monsters are faster. Bonus loot at dawn',storm_done:'Rift Storm survived: {r}',ph_storm:' · RIFT STORM',tr_n:'Wandering Trader',vr_trader:'Here for one day only',vl_trader_0:'Rare goods from faraway tunnels!',vl_trader_1:'I leave when the sun goes down.',vl_trader_2:'Fair trades, friend. Mostly fair.',tr_get:'Get',tr_once:'Once today',mp_vein:'Glowing vein',
  d_d_plot:'Grow crops here and cook them at the Campfire. Build up to 4.',v_cnt:'BUILT {n} / {m}',
@@ -1060,7 +1097,11 @@ const L={en:{
  ck_title:'Cook a meal',ck_line:'Cooking is eating: the meal helps you until the next morning. One meal at a time.',ck_none:'Grow crops on your Farm Plots, then cook them here.',ck_now:'You ate {n}. It helps you until the next morning.',
  ck_cook:'COOK',ck_on:'EATEN',ck_rep_t:'Eat a new meal?',ck_rep_s:'{o} still helps you until morning. {n} will replace it.',ck_rep_y:'Eat it',
  nt_pip_seed:'Sunroot seeds',nd_pip_seed:'2 seeds for your Farm Plots. Free once per day',nt_mira_sg:'Glowcap seeds',nd_mira_sg:'2 Glowcap seeds for 4 Copper',nt_mira_sb:'Rift Berry seed',nd_mira_sb:'1 Rift Berry seed for 1 Crystal',
- j_p:'Pantry',jp_crop:'{n} in the pantry · {s} seeds',jp_crop0:'Not grown yet',jp_meal:'Cooked: {n}',jp_meal0:'Not cooked yet',qs_35:'Harvest 5 crops',qs_36:'Cook 3 meals',qs_37:'Harvest a Rift Berry'
+ j_p:'Pantry',jp_crop:'{n} in the pantry · {s} seeds',jp_crop0:'Not grown yet',jp_meal:'Cooked: {n}',jp_meal0:'Not cooked yet',qs_35:'Harvest 5 crops',qs_36:'Cook 3 meals',qs_37:'Harvest a Rift Berry',
+ md_w:'Weekly Challenge',md_w1:'The same world for every player this week',md_w2:'Challenge rules, normal difficulty and this week\'s 2 curses',md_w_best:'This week\'s best: {n} nights',md_w_none:'Not played yet this week',
+ cu_title:'Curses',cu_opt:'Optional',cu_sum:'+{n}% Rift Shards',cu_help:'Optional. Each curse makes a new Challenge game harder and pays more Rift Shards (up to +100%).',cu_hud:'CURSES ×{n}',cu_line:'Curses: {c} · +{n}% Rift Shards',cu_shb:'curses +{n}%',rc_weekly:'This week\'s Weekly · nights',
+ d_cu_glass:'The Core has 40% less max HP.',d_cu_swarm:'25% more monsters every night.',d_cu_dark:'Your light reaches 35% less far.',d_cu_hide:'Monsters have 25% more HP.',d_cu_norep:'The Shop does not sell Repair Core.',d_cu_frenzy:'Monsters move 15% faster.',
+ d_a_cursed3:'Win a Challenge game with 3 or more curses.',d_a_weekly:'Survive 10 nights in a Weekly Challenge.'
 },id:{
  m_tag:'GALI · BANGUN · BERTAHAN',m_tagline:'Gali di siang hari. Bertahan di malam hari. Lewati 10 malam untuk menang.',m_how:'Cara bermain',m_tut:'Tutorial',m_start:'Mulai Main',m_new:'Main Baru',m_cont:'Lanjutkan · Hari {n}',
  m_how1:'<h4>SIANG HARI</h4>Gali <b style="color:var(--copper)">Tembaga</b>, <b style="color:var(--iron)">Besi</b> dan <b style="color:var(--crystal)">Kristal</b>. Makin dalam, makin banyak. Pakai jetpack untuk terbang naik lagi.',
@@ -1166,7 +1207,7 @@ const L={en:{
  key_enter:'Enter',key_tap:'KETUK',pad_hold:'TAHAN {k}',
  g_blood:'Darah',
  m_cred:'Kredit',cr_sub:'Bagaimana Burrowlight dibuat.',cr_ver:'Versi {n}',cr_by:'Dibuat oleh',cr_lang:'Bahasa',cr_made:'Gambar, musik dan suara',cr_made_v:'Semua gambar, lagu dan efek suara dibuat oleh kode game itu sendiri. Tanpa aset dari luar.',cr_tech:'Dibuat dengan',cr_tech_v:'Versi PC. Keduanya open source (lisensi MIT).',cr_thanks:'Terima kasih khusus',cr_thanks_v:'Semua yang bermain, mencoba dan memberi masukan.',cr_end:'Terima kasih sudah bermain!',
- ws_l:'Ukuran dunia',ws_s:'Kecil',ws_m:'Sedang',ws_lg:'Besar',ws_h:'{w} × {h} petak.',ws_h_s:'Semuanya dekat — cocok untuk permainan singkat.',ws_h_m:'Dunia standar. Tantangan Harian selalu memakai ukuran ini.',ws_h_l:'Dunia luas dengan lebih banyak gua, bijih, dan harta.',
+ ws_l:'Ukuran dunia',ws_s:'Kecil',ws_m:'Sedang',ws_lg:'Besar',ws_h:'{w} × {h} petak.',ws_h_s:'Semuanya dekat — cocok untuk permainan singkat.',ws_h_m:'Dunia standar. Tantangan Harian dan Mingguan selalu memakai ukuran ini.',ws_h_l:'Dunia luas dengan lebih banyak gua, bijih, dan harta.',
  r_r:'Bijih Rift',jd_rift:'Kedalaman Rift',jd_heart:'Rift Heart dihancurkan',mp_heart:'Rift Heart',hr_n:'Rift Heart',hr_wake:'RIFT HEART BANGUN',hr_wake_s:'Hancurkan untuk menutup Rift selamanya',hr_shield:'Terlindung saat malam',hr_dead:'RIFT HEART HANCUR',t_drill:'Batu Rift terlalu keras. Beli Rift Drill di Toko ({K_shop}).',d_u_rdrill:'Bisa menggali Batu Rift di kedalaman. Tiap level menggali semua batu 20% lebih cepat.',d_w_lance:'Sinar rift cepat yang menembus 3 monster. Dibuat dari Bijih Rift.',d_a_rift:'Capai Kedalaman Rift.',d_a_heart:'Hancurkan Rift Heart.',qs_38:'Beli Rift Drill',qs_39:'Capai Kedalaman Rift',qs_40:'Tambang 10 Bijih Rift',qs_41:'Hancurkan Rift Heart',
  ev_meteor:'Hujan meteor hari ini! Meteor membawa Kristal dan Besi.',ev_trader:'Pedagang Keliling berkunjung ke desa hari ini.',ev_vein:'Urat Kristal bersinar di kedalaman {n}m, di sebelah {d}.',ev_left:'kiri',ev_right:'kanan',storm_t:'BADAI RIFT',storm_s:'Malam {n}: monster lebih cepat. Hadiah bonus saat pagi',storm_done:'Badai Rift terlewati: {r}',ph_storm:' · BADAI RIFT',tr_n:'Pedagang Keliling',vr_trader:'Hanya ada hari ini',vl_trader_0:'Barang langka dari terowongan jauh!',vl_trader_1:'Aku pergi saat matahari terbenam.',vl_trader_2:'Tukar yang adil, kawan. Hampir selalu adil.',tr_get:'Dapat',tr_once:'Sekali hari ini',mp_vein:'Urat bersinar',
  n_d_plot:'Petak Kebun',d_d_plot:'Tanam hasil kebun di sini, lalu masak di Api Unggun. Bisa dibangun sampai 4.',v_cnt:'ADA {n} / {m}',
@@ -1180,7 +1221,12 @@ const L={en:{
  ck_title:'Masak hidangan',ck_line:'Memasak berarti makan: hidangan membantumu sampai pagi berikutnya. Hanya satu hidangan dalam satu waktu.',ck_none:'Tanam di Petak Kebun, lalu masak hasilnya di sini.',ck_now:'Kamu sudah makan {n}. Efeknya sampai pagi berikutnya.',
  ck_cook:'MASAK',ck_on:'AKTIF',ck_rep_t:'Makan hidangan baru?',ck_rep_s:'{o} masih membantumu sampai pagi. {n} akan menggantinya.',ck_rep_y:'Makan',
  nt_pip_seed:'Bibit Sunroot',nd_pip_seed:'2 bibit untuk Petak Kebunmu. Gratis sekali sehari',nt_mira_sg:'Bibit Glowcap',nd_mira_sg:'2 bibit Glowcap untuk 4 Tembaga',nt_mira_sb:'Bibit Rift Berry',nd_mira_sb:'1 bibit Rift Berry untuk 1 Kristal',
- j_p:'Persediaan',jp_crop:'{n} tersimpan · {s} bibit',jp_crop0:'Belum ditanam',jp_meal:'Dimasak: {n}',jp_meal0:'Belum dimasak',qs_35:'Panen 5 hasil kebun',qs_36:'Masak 3 hidangan',qs_37:'Panen 1 Rift Berry'
+ j_p:'Persediaan',jp_crop:'{n} tersimpan · {s} bibit',jp_crop0:'Belum ditanam',jp_meal:'Dimasak: {n}',jp_meal0:'Belum dimasak',qs_35:'Panen 5 hasil kebun',qs_36:'Masak 3 hidangan',qs_37:'Panen 1 Rift Berry',
+ md_w:'Tantangan Mingguan',md_w1:'Dunia yang sama untuk semua pemain minggu ini',md_w2:'Aturan Tantangan, kesulitan normal, dan 2 kutukan minggu ini',md_w_best:'Rekor minggu ini: {n} malam',md_w_none:'Belum dimainkan minggu ini',
+ cu_title:'Kutukan',cu_opt:'Opsional',cu_sum:'+{n}% Rift Shard',cu_help:'Opsional. Setiap kutukan membuat permainan Tantangan baru lebih sulit dan memberi lebih banyak Rift Shard (sampai +100%).',cu_hud:'KUTUKAN ×{n}',cu_line:'Kutukan: {c} · +{n}% Rift Shard',cu_shb:'kutukan +{n}%',rc_weekly:'Mingguan minggu ini · malam',
+ d_cu_glass:'HP maksimal Core 40% lebih sedikit.',d_cu_swarm:'Monster 25% lebih banyak setiap malam.',d_cu_dark:'Jangkauan cahayamu 35% lebih pendek.',d_cu_hide:'HP monster 25% lebih banyak.',d_cu_norep:'Toko tidak menjual Perbaiki Core.',d_cu_frenzy:'Monster bergerak 15% lebih cepat.',
+ d_a_cursed3:'Menangkan permainan Tantangan dengan 3 kutukan atau lebih.',d_a_weekly:'Bertahan 10 malam di Tantangan Mingguan.',n_a_cursed3:'Pematah Kutukan',n_a_weekly:'Pejuang Mingguan',
+ n_cu_glass:'Core Kaca',n_cu_swarm:'Gerombolan',n_cu_dark:'Kegelapan',n_cu_hide:'Kulit Tebal',n_cu_norep:'Tanpa Perbaikan',n_cu_frenzy:'Mengamuk'
 },es:{
  m_tag:'CAVA · CONSTRUYE · DEFIENDE',m_tagline:'Cava de día. Defiende de noche. Sobrevive 10 noches para ganar.',m_how:'Cómo jugar',m_tut:'Tutorial',m_start:'Jugar',m_new:'Nueva partida',m_cont:'Continuar · Día {n}',
  m_how1:'<h4>DE DÍA</h4>Cava para conseguir <b style="color:var(--copper)">Cobre</b>, <b style="color:var(--iron)">Hierro</b> y <b style="color:var(--crystal)">Cristal</b>. Cuanto más profundo, más encuentras. Usa tu jetpack para volver a subir.',
@@ -1297,7 +1343,7 @@ const L={en:{
  key_enter:'Enter',key_tap:'TOQUE',pad_hold:'MANTÉN {k}',
  g_blood:'Sangre',
  m_cred:'Créditos',cr_sub:'Cómo se hizo Burrowlight.',cr_ver:'Versión {n}',cr_by:'Creado por',cr_lang:'Idiomas',cr_made:'Arte, música y sonido',cr_made_v:'Cada imagen, canción y efecto de sonido lo crea el propio código del juego. Sin recursos externos.',cr_tech:'Hecho con',cr_tech_v:'Versión de PC. Ambos son de código abierto (licencia MIT).',cr_thanks:'Agradecimientos',cr_thanks_v:'A todos los que juegan, prueban y comparten su opinión.',cr_end:'¡Gracias por jugar!',
- ws_l:'Tamaño del mundo',ws_s:'Pequeño',ws_m:'Mediano',ws_lg:'Grande',ws_h:'{w} × {h} casillas.',ws_h_s:'Todo está cerca: ideal para partidas cortas.',ws_h_m:'El mundo estándar. El Desafío diario siempre usa este tamaño.',ws_h_l:'Un mundo amplio con más cuevas, mineral y tesoros.',
+ ws_l:'Tamaño del mundo',ws_s:'Pequeño',ws_m:'Mediano',ws_lg:'Grande',ws_h:'{w} × {h} casillas.',ws_h_s:'Todo está cerca: ideal para partidas cortas.',ws_h_m:'El mundo estándar. Los desafíos diario y semanal siempre usan este tamaño.',ws_h_l:'Un mundo amplio con más cuevas, mineral y tesoros.',
  r_r:'Mineral de Grieta',jd_rift:'Profundidades de la Grieta',jd_heart:'Corazón de la Grieta destruido',mp_heart:'Corazón de la Grieta',hr_n:'Corazón de la Grieta',hr_wake:'EL CORAZÓN DE LA GRIETA DESPIERTA',hr_wake_s:'Destrúyelo para cerrar la Grieta para siempre',hr_shield:'Protegido de noche',hr_dead:'¡CORAZÓN DE LA GRIETA DESTRUIDO!',t_drill:'La Roca de Grieta es muy dura. Compra el Taladro de Grieta en la Tienda ({K_shop}).',d_u_rdrill:'Te deja cavar la Roca de Grieta del fondo. Cada nivel cava toda la roca un 20% más rápido.',d_w_lance:'Rayos de grieta rápidos que atraviesan 3 monstruos. Hechos con Mineral de Grieta.',d_a_rift:'Llega a las Profundidades de la Grieta.',d_a_heart:'Destruye el Corazón de la Grieta.',qs_38:'Compra el Taladro de Grieta',qs_39:'Llega a las Profundidades de la Grieta',qs_40:'Extrae 10 de Mineral de Grieta',qs_41:'Destruye el Corazón de la Grieta',n_u_rdrill:'Taladro de Grieta',n_w_lance:'Lanza de Grieta',n_a_rift:'Hacia la Grieta',n_a_heart:'Rompecorazones',
  ev_meteor:'¡Lluvia de meteoritos hoy! Traen Cristal y Hierro.',ev_trader:'Hoy visita la aldea un comerciante ambulante.',ev_vein:'Una veta de Cristal brilla a {n} m de profundidad, a la {d}.',ev_left:'izquierda',ev_right:'derecha',storm_t:'TORMENTA DE GRIETA',storm_s:'Noche {n}: los monstruos son más rápidos. Botín extra al amanecer',storm_done:'Tormenta superada: {r}',ph_storm:' · TORMENTA',tr_n:'Comerciante ambulante',vr_trader:'Solo por hoy',vl_trader_0:'¡Género raro de túneles lejanos!',vl_trader_1:'Me voy cuando se ponga el sol.',vl_trader_2:'Tratos justos, amigo. Casi siempre.',tr_get:'Recibe',tr_once:'Una vez hoy',mp_vein:'Veta brillante',
  n_d_plot:'Parcela de Cultivo',d_d_plot:'Cultiva aquí y cocina la cosecha en la Fogata. Puedes construir hasta 4.',v_cnt:'TIENES {n} / {m}',
@@ -1312,7 +1358,12 @@ const L={en:{
  ck_title:'Cocinar',ck_line:'Cocinar es comer: la comida te ayuda hasta la mañana siguiente. Una comida a la vez.',ck_none:'Cultiva en tus Parcelas de Cultivo y cocina la cosecha aquí.',ck_now:'Comiste {n}. Te ayuda hasta la mañana siguiente.',
  ck_cook:'COCINAR',ck_on:'ACTIVA',ck_rep_t:'¿Comer otra comida?',ck_rep_s:'{o} todavía te ayuda hasta la mañana. {n} la reemplazará.',ck_rep_y:'Comer',
  nt_pip_seed:'Semillas de Raíz Solar',nd_pip_seed:'2 semillas para tus parcelas. Gratis una vez al día',nt_mira_sg:'Semillas de Seta Luminosa',nd_mira_sg:'2 semillas de Seta Luminosa por 4 de Cobre',nt_mira_sb:'Semilla de Baya de la Grieta',nd_mira_sb:'1 semilla de Baya de la Grieta por 1 de Cristal',
- j_p:'Despensa',jp_crop:'{n} en la despensa · {s} semillas',jp_crop0:'Aún sin cultivar',jp_meal:'Cocinado: {n}',jp_meal0:'Aún sin cocinar',qs_35:'Cosecha 5 cultivos',qs_36:'Cocina 3 comidas',qs_37:'Cosecha una Baya de la Grieta'
+ j_p:'Despensa',jp_crop:'{n} en la despensa · {s} semillas',jp_crop0:'Aún sin cultivar',jp_meal:'Cocinado: {n}',jp_meal0:'Aún sin cocinar',qs_35:'Cosecha 5 cultivos',qs_36:'Cocina 3 comidas',qs_37:'Cosecha una Baya de la Grieta',
+ md_w:'Desafío Semanal',md_w1:'El mismo mundo para todos los jugadores esta semana',md_w2:'Reglas de Desafío, dificultad normal y las 2 maldiciones de la semana',md_w_best:'Mejor de la semana: {n} noches',md_w_none:'Aún no has jugado esta semana',
+ cu_title:'Maldiciones',cu_opt:'Opcional',cu_sum:'+{n}% Fragmentos de Grieta',cu_help:'Opcional. Cada maldición hace más difícil una partida nueva de Desafío y da más Fragmentos de Grieta (hasta +100%).',cu_hud:'MALDICIONES ×{n}',cu_line:'Maldiciones: {c} · +{n}% Fragmentos de Grieta',cu_shb:'maldiciones +{n}%',rc_weekly:'Semanal de esta semana · noches',
+ d_cu_glass:'El Núcleo tiene un 40% menos de vida máxima.',d_cu_swarm:'Un 25% más de monstruos cada noche.',d_cu_dark:'Tu luz llega un 35% menos lejos.',d_cu_hide:'Los monstruos tienen un 25% más de vida.',d_cu_norep:'La Tienda no vende Reparar Núcleo.',d_cu_frenzy:'Los monstruos se mueven un 15% más rápido.',
+ d_a_cursed3:'Gana una partida de Desafío con 3 maldiciones o más.',d_a_weekly:'Sobrevive 10 noches en un Desafío Semanal.',n_a_cursed3:'Rompemaldiciones',n_a_weekly:'Guerrero Semanal',
+ n_cu_glass:'Núcleo de Cristal',n_cu_swarm:'Enjambre',n_cu_dark:'Oscuridad',n_cu_hide:'Piel Dura',n_cu_norep:'Sin Reparaciones',n_cu_frenzy:'Frenesí'
 },zh:{
  m_tag:'挖掘 · 建造 · 防守',m_tagline:'白天挖矿，夜晚防守。撑过 10 个夜晚即可获胜。',m_how:'玩法说明',m_tut:'新手教程',m_start:'开始游戏',m_new:'新游戏',m_cont:'继续 · 第 {n} 天',
  m_how1:'<h4>白天</h4>挖掘<b style="color:var(--copper)">铜</b>、<b style="color:var(--iron)">铁</b>和<b style="color:var(--crystal)">水晶</b>。挖得越深，收获越多。用喷气背包飞回地面。',m_how2:'<h4>商店</h4>建造炮塔，购买武器和升级。每天早上可以从 3 个增益中选 1 个。',
@@ -1380,7 +1431,7 @@ const L={en:{
  key_enter:'回车键',key_tap:'触屏',pad_hold:'按住 {k}',
  g_blood:'血液效果',
  m_cred:'制作人员',cr_sub:'Burrowlight 是怎样做出来的。',cr_ver:'版本 {n}',cr_by:'制作',cr_lang:'语言',cr_made:'美术、音乐和音效',cr_made_v:'所有图像、音乐和音效都由游戏自己的代码生成，没有使用外部素材。',cr_tech:'使用技术',cr_tech_v:'电脑版。两者均为开源软件（MIT 许可证）。',cr_thanks:'特别感谢',cr_thanks_v:'每一位游玩、测试并提出意见的玩家。',cr_end:'感谢游玩！',
- ws_l:'世界大小',ws_s:'小',ws_m:'中',ws_lg:'大',ws_h:'{w} × {h} 格。',ws_h_s:'一切都在附近，适合短局。',ws_h_m:'标准世界。每日挑战始终使用此大小。',ws_h_l:'广阔的世界，有更多洞穴、矿石和宝藏。',
+ ws_l:'世界大小',ws_s:'小',ws_m:'中',ws_lg:'大',ws_h:'{w} × {h} 格。',ws_h_s:'一切都在附近，适合短局。',ws_h_m:'标准世界。每日挑战和每周挑战始终使用此大小。',ws_h_l:'广阔的世界，有更多洞穴、矿石和宝藏。',
  r_r:'裂隙矿',jd_rift:'裂隙深渊',jd_heart:'已摧毁裂隙之心',mp_heart:'裂隙之心',hr_n:'裂隙之心',hr_wake:'裂隙之心苏醒了',hr_wake_s:'摧毁它，永远关闭裂隙',hr_shield:'夜间有护盾',hr_dead:'裂隙之心已被摧毁',t_drill:'裂隙岩太硬了。去商店（{K_shop}）购买裂隙钻头。',d_u_rdrill:'可以挖掘深处的裂隙岩。每级挖掘所有岩石快 20%。',d_w_lance:'快速的裂隙光束，可穿透 3 个怪物。用裂隙矿制成。',d_a_rift:'抵达裂隙深渊。',d_a_heart:'摧毁裂隙之心。',qs_38:'购买裂隙钻头',qs_39:'抵达裂隙深渊',qs_40:'开采 10 个裂隙矿',qs_41:'摧毁裂隙之心',n_u_rdrill:'裂隙钻头',n_w_lance:'裂隙长枪',n_a_rift:'深入裂隙',n_a_heart:'碎心者',
  ev_meteor:'今天有流星雨！流星会带来水晶和铁。',ev_trader:'今天有一位流浪商人来到村庄。',ev_vein:'一条水晶矿脉在{d}边 {n} 米深处发光。',ev_left:'左',ev_right:'右',storm_t:'裂隙风暴',storm_s:'第 {n} 夜：怪物更快。黎明时有额外奖励',storm_done:'挺过了裂隙风暴：{r}',ph_storm:' · 裂隙风暴',tr_n:'流浪商人',vr_trader:'只停留今天',vl_trader_0:'来自远方隧道的稀有货物！',vl_trader_1:'太阳下山我就走。',vl_trader_2:'公平交易，朋友。基本公平。',tr_get:'获得',tr_once:'今天限一次',mp_vein:'发光矿脉',
  n_d_plot:'农田',d_d_plot:'在这里种植作物，然后在篝火旁烹饪。最多可建 4 块。',v_cnt:'已建 {n} / {m}',
@@ -1395,7 +1446,12 @@ const L={en:{
  ck_title:'烹饪',ck_line:'烹饪就是吃饭：饭菜的效果持续到第二天早上。一次只能有一道菜的效果。',ck_none:'先在农田里种作物，再到这里烹饪。',ck_now:'你吃了{n}，效果持续到第二天早上。',
  ck_cook:'烹饪',ck_on:'生效中',ck_rep_t:'吃一道新菜？',ck_rep_s:'{o}的效果会持续到早上。{n}会替换它。',ck_rep_y:'吃吧',
  nt_pip_seed:'太阳根种子',nd_pip_seed:'给你的农田 2 颗种子。每天免费一次',nt_mira_sg:'荧光菇种子',nd_mira_sg:'4 铜换 2 颗荧光菇种子',nt_mira_sb:'裂隙莓种子',nd_mira_sb:'1 水晶换 1 颗裂隙莓种子',
- j_p:'储藏室',jp_crop:'储存 {n} 个 · 种子 {s} 颗',jp_crop0:'尚未种植',jp_meal:'已烹饪：{n} 次',jp_meal0:'尚未烹饪',qs_35:'收获 5 个作物',qs_36:'烹饪 3 道菜',qs_37:'收获 1 个裂隙莓'
+ j_p:'储藏室',jp_crop:'储存 {n} 个 · 种子 {s} 颗',jp_crop0:'尚未种植',jp_meal:'已烹饪：{n} 次',jp_meal0:'尚未烹饪',qs_35:'收获 5 个作物',qs_36:'烹饪 3 道菜',qs_37:'收获 1 个裂隙莓',
+ md_w:'每周挑战',md_w1:'本周所有玩家都是同一个世界',md_w2:'挑战规则，普通难度，外加本周的 2 个诅咒',md_w_best:'本周最佳：{n} 个夜晚',md_w_none:'本周还没玩过',
+ cu_title:'诅咒',cu_opt:'可选',cu_sum:'+{n}% 裂隙碎片',cu_help:'可选。每个诅咒都会让新的挑战游戏更难，并给更多裂隙碎片（最多 +100%）。',cu_hud:'诅咒 ×{n}',cu_line:'诅咒：{c} · +{n}% 裂隙碎片',cu_shb:'诅咒 +{n}%',rc_weekly:'本周每周挑战 · 夜晚',
+ d_cu_glass:'核心的最大生命减少 40%。',d_cu_swarm:'每晚的怪物多 25%。',d_cu_dark:'你的光照范围缩小 35%。',d_cu_hide:'怪物的生命增加 25%。',d_cu_norep:'商店不卖修复核心。',d_cu_frenzy:'怪物的移动速度加快 15%。',
+ d_a_cursed3:'带着 3 个或更多诅咒赢得一局挑战游戏。',d_a_weekly:'在每周挑战中撑过 10 个夜晚。',n_a_cursed3:'诅咒克星',n_a_weekly:'每周勇士',
+ n_cu_glass:'玻璃核心',n_cu_swarm:'虫群',n_cu_dark:'黑暗',n_cu_hide:'厚皮',n_cu_norep:'禁止修复',n_cu_frenzy:'狂暴'
 }};
 // Languages: [code, own name, short label, html lang]. To add one: add a row here and a table with the same keys in L.
 const LANGS=[['en','English','EN','en'],['id','Bahasa Indonesia','ID','id'],['es','Español','ES','es'],['zh','简体中文','中文','zh-CN']];
@@ -1922,8 +1978,8 @@ function waveFor(n){const w={crawler:5+n*3,brute:n>=2?Math.floor(n*.9):0,flyer:n
 function waveTxt(w){return Object.keys(w).filter(k=>w[k]>0).map(k=>(EDEF[k].boss?eName(k).toUpperCase():eName(k)+' ×'+w[k])).join(' · ')}
 
 let NST={};// lifetime records from the night in progress (see stAdd)
-function newRun(seed,sz){NST={};setWorld(META.sel.mode==='daily'?'m':sz||'m');
- gen(META.sel.mode==='daily'?daySeed(dayKey()):seed);
+function newRun(seed,sz){NST={};setWorld(META.sel.mode==='daily'||META.sel.mode==='weekly'?'m':sz||'m');
+ gen(META.sel.mode==='daily'?daySeed(dayKey()):META.sel.mode==='weekly'?weekSeed(weekKey()):seed);
  const cx=W>>1;
  S={phase:'day',day:1,t:DAY_LEN,time:0,kills:0,mined:0,cMined:0,ore:{c:6,i:0,x:0,b:24},spawnQ:[],spawnT:0,nightTotal:0,
   blaster:1,pick:1,vit:0,plate:0,repair:0,jet:0,walls:0,owned:{bolt:0,frost:0,mortar:0,flame:0,tesla:0,spike:0,mine:0},weapons:['blaster'],wi:0,fuelMax:1,wallMul:1,
@@ -1940,7 +1996,7 @@ function newRun(seed,sz){NST={};setWorld(META.sel.mode==='daily'?'m':sz||'m');
 }
 
 /* ================= SAVE / LOAD ================= */
-const SAVE_KEYS=['t','peace','bombs','bombN','daily','eliteWarn','tboost','iMined','blocksPlaced','cozy','ease','vil','deco','kt','quest','weather','maxD','npcUse','burK','xMined','torchN','day','kills','mined','cMined','ore','blaster','pick','vit','plate','repair','jet','walls','owned','weapons','wi','fuelMax','wallMul','perks','mods','endless','char','diff','dm','rerolls','bossK','chestsOpened','awN','awK','awB','counted','burWarn','lavaWarn','perkDue','drill','heart','hhp','hwoke','rMined','ev','vein','farm','seeds','crops','meal','fmLog'];
+const SAVE_KEYS=['t','peace','bombs','bombN','daily','eliteWarn','tboost','iMined','blocksPlaced','cozy','ease','vil','deco','kt','quest','weather','maxD','npcUse','burK','xMined','torchN','day','kills','mined','cMined','ore','blaster','pick','vit','plate','repair','jet','walls','owned','weapons','wi','fuelMax','wallMul','perks','mods','endless','char','diff','dm','rerolls','bossK','chestsOpened','awN','awK','awB','counted','burWarn','lavaWarn','perkDue','drill','heart','hhp','hwoke','rMined','ev','vein','farm','seeds','crops','meal','fmLog','curses','weekly'];
 function save(){try{const s={};for(const k of SAVE_KEYS)s[k]=S[k];s.bombs=(S.bombs||0)+bombs.length;
  if(S.placing){s.ore=Object.assign({},S.ore);for(const r in S.placing.cost)s.ore[r]=(s.ore[r]||0)+S.placing.cost[r];s.owned=Object.assign({},S.owned);s.owned[S.placing.type]=Math.max(0,(s.owned[S.placing.type]||0)-1)}
  META.last=slotOf();saveMeta();
@@ -1955,13 +2011,13 @@ let savedT=0;function autoSave(full,quiet){if(!canSave())return false;save();
 let asT=0;function autoTick(dt){if(mode!=='play'){return}asT+=dt;if(asT>=20){asT=0;autoSave(false,true)}}
 window.addEventListener('pagehide',()=>{autoSave(true,true)});window.addEventListener('beforeunload',()=>{autoSave(true,true)});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)autoSave(true,true)});
-// One save per mode, so trying another mode never deletes a world: cz = Cozy (the original key), ch = Challenge, dy = Daily, pc = Peaceful.
-const SLOT_KEY={cz:'deephold_save',ch:'deephold_save_ch',dy:'deephold_save_dy',pc:'deephold_save_pc'},SLOT_MODE={cz:'cozy',ch:'challenge',dy:'daily',pc:'peace'};
-function slotOf(){return S&&S.daily?'dy':S&&S.peace?'pc':S&&S.cozy?'cz':'ch'}
-function selSlot(){return META.sel.mode==='daily'?'dy':META.sel.mode==='challenge'?'ch':META.sel.mode==='peace'?'pc':'cz'}
+// One save per mode, so trying another mode never deletes a world: cz = Cozy (the original key), ch = Challenge, dy = Daily, wk = Weekly, pc = Peaceful.
+const SLOT_KEY={cz:'deephold_save',ch:'deephold_save_ch',dy:'deephold_save_dy',pc:'deephold_save_pc',wk:'deephold_save_wk'},SLOT_MODE={cz:'cozy',ch:'challenge',dy:'daily',pc:'peace',wk:'weekly'};
+function slotOf(){return S&&S.weekly?'wk':S&&S.daily?'dy':S&&S.peace?'pc':S&&S.cozy?'cz':'ch'}
+function selSlot(){return META.sel.mode==='weekly'?'wk':META.sel.mode==='daily'?'dy':META.sel.mode==='challenge'?'ch':META.sel.mode==='peace'?'pc':'cz'}
 function hasSave(sl){try{return !!localStorage.getItem(SLOT_KEY[sl])}catch(e){return false}}
-function lastSlot(){for(const sl of [META.last,'cz','ch','dy','pc'])if(sl&&SLOT_KEY[sl]&&readSave(sl))return sl;return 'cz'}
-function readSave(sl){try{const k=sl||lastSlot(),d=JSON.parse(localStorage.getItem(SLOT_KEY[k])||'null');if(!d||d.v!==3||!d.S||!d.tiles||(d.sz&&!WSIZES[d.sz]))return null;return(d.S.daily?'dy':d.S.peace?'pc':d.S.cozy?'cz':'ch')===k?d:null}catch(e){return null}}
+function lastSlot(){for(const sl of [META.last,'cz','ch','dy','wk','pc'])if(sl&&SLOT_KEY[sl]&&readSave(sl))return sl;return 'cz'}
+function readSave(sl){try{const k=sl||lastSlot(),d=JSON.parse(localStorage.getItem(SLOT_KEY[k])||'null');if(!d||d.v!==3||!d.S||!d.tiles||(d.sz&&!WSIZES[d.sz]))return null;return(d.S.weekly?'wk':d.S.daily?'dy':d.S.peace?'pc':d.S.cozy?'cz':'ch')===k?d:null}catch(e){return null}}
 function clearSave(sl){try{localStorage.removeItem(SLOT_KEY[sl||slotOf()])}catch(e){}}
 // A Challenge game saved by an older version sits under the original key: move it to its own slot.
 try{const raw=localStorage.getItem('deephold_save');if(raw){const o=JSON.parse(raw);if(o&&o.S&&o.S.cozy!==true&&!localStorage.getItem('deephold_save_ch')){localStorage.setItem('deephold_save_ch',raw);localStorage.removeItem('deephold_save')}}}catch(e){}
@@ -1969,7 +2025,7 @@ function load(sl){try{return loadRaw(sl)}catch(e){reportErr(e);newRun();return f
 function loadRaw(sl){const d=readSave(sl);if(!d)return false;
  newRun(undefined,d.sz||'o');WS=d.WS;tiles=b64ToU8(d.tiles);if(tiles.length!==W*H)throw new Error('save size mismatch');explored=b64ToU8(d.exp);surf=Int16Array.from(d.surf);dmg=new Float32Array(W*H);torches=new Set(d.torches);lava=d.lava?b64ToU8(d.lava):new Uint8Array(W*H);chests=d.chests||[];if(Array.isArray(d.finds))finds=d.finds;else genFinds();
  if(WSZ==='o')growWorld();for(let y=0;y<H;y++)for(let x=0;x<W;x++)vari[y*W+x]=(hash(x,y)*256)|0;initChunks();genDeco();
- Object.assign(S,JSON.parse(JSON.stringify(d.S)));S.phase='day';S.t=typeof d.S.t==='number'?clamp(d.S.t,3,dayLen()):dayLen();S.nextWave=waveFor(S.day);setLook(S.char);S.cozy=!!d.S.cozy;S.peace=!!d.S.peace;S.daily=d.S.daily||'';S.perkDue=S.perkDue|0;S.vil=S.vil||{};S.deco=S.deco||{};S.kt=S.kt||{};S.quest=S.quest||0;S.npcUse=S.npcUse||{};S.ease=S.ease||0;S.dawnT=0;S.duskT=0;S.ore.r=S.ore.r||0;S.drill=S.drill|0;S.heart=S.heart|0;S.hhp=+S.hhp||0;S.ev=S.ev||null;S.vein=S.vein||null;S.storm=false;heartSpawn();farmFix();
+ Object.assign(S,JSON.parse(JSON.stringify(d.S)));S.phase='day';S.t=typeof d.S.t==='number'?clamp(d.S.t,3,dayLen()):dayLen();S.nextWave=waveFor(S.day);setLook(S.char);S.cozy=!!d.S.cozy;S.peace=!!d.S.peace;S.daily=d.S.daily||'';S.weekly=d.S.weekly||'';S.curses=curseOk(d.S.curses);S.perkDue=S.perkDue|0;S.vil=S.vil||{};S.deco=S.deco||{};S.kt=S.kt||{};S.quest=S.quest||0;S.npcUse=S.npcUse||{};S.ease=S.ease||0;S.dawnT=0;S.duskT=0;S.ore.r=S.ore.r||0;S.drill=S.drill|0;S.heart=S.heart|0;S.hhp=+S.hhp||0;S.ev=S.ev||null;S.vein=S.vein||null;S.storm=false;heartSpawn();farmFix();
  core.hp=d.core.hp;core.maxHp=d.core.maxHp;P.hp=d.P.hp;P.maxHp=d.P.maxHp;P.fuel=S.fuelMax;
  for(const k in TDEF)if(S.owned[k]===undefined)S.owned[k]=0;
  turrets=(d.turrets||[]).filter(t=>t&&TDEF[t.type]).map(t=>Object.assign(makeTurret(t.type,t.tx,t.ty,t.lvl,t.spent,t.hp,t.m),t.f?{free:true}:{}));return true}
@@ -1984,7 +2040,7 @@ function fresh(id){const el=$(id);el.classList.remove('fresh');void el.offsetWid
 function rekick(el,cls){el.classList.remove('gain','spend','flash');void el.offsetWidth;el.classList.add(cls)}
 function countUp(id,n){const el=$(id);n=+n;if(!isFinite(n)||n<=0){el.textContent=String(n||0);return}const t0=performance.now(),D=Math.min(1200,500+n*5);el.textContent='0';(function st(now){const p=Math.min(1,Math.max(0,(now-t0)/D)),e=1-Math.pow(1-p,3);el.textContent=String(Math.round(n*e));if(p<1)requestAnimationFrame(st)})(t0)}
 document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('.btn,.x,.tgl,.kb,.lang button,.mapchip,.qskip'))sfx('ui')},true);
-function seedLine(){$('seedTxt').innerHTML=F('x_seed',{c:'<b>'+worldCode()+'</b>'});$('seedCopy').textContent=T('x_copy')}
+function seedLine(){$('seedTxt').innerHTML=F('x_seed',{c:'<b>'+worldCode()+'</b>'});$('seedCopy').textContent=T('x_copy');curseLine()}
 function setMode(m){const was=mode;mode=m;HSTOP=0;
  for(const [id,mm] of [['menu','menu'],['pause','paused'],['over','over'],['shop','shop'],['perk','perk'],['win','win'],['intro','intro'],['lab','lab'],['settings','settings'],['modes','modes'],['npc','npc'],['journal','journal'],['ask','ask'],['demo','demo'],['map','map'],['rec','rec'],['cred','cred'],['mast','mast'],['farm','farm']])$(id).classList.toggle('hidden',m!==mm);
  $('hud').classList.toggle('hidden',!(m==='play'||m==='shop'||m==='paused'||m==='perk'||m==='intro'));
@@ -2017,9 +2073,9 @@ function refreshMenu(){const b=bestRun();let won=false;try{won=localStorage.getI
  $('labBtn').innerHTML=T('m_lab')+`<span class="shb"><img class="pix" src="${ICON.shard}" alt="">${META.shards}</span>`;
  {const c=CHARS.find(x=>x.id===META.sel.char)||CHARS[0],dd=DIFFS.find(x=>x.id===(META.sel.diff|0))||DIFFS[1];$('runLine').innerHTML=`<b>${modeName(selSlot())}</b> · <b>${cName(c)}</b> · <b>${NM('n_f_'+fKey(dd),dd.n)}</b>`}
  if(DEMO)$('bestTxt').textContent=F('dm_note',{n:DEMO_NIGHTS});
- expireDaily();const sl=lastSlot(),d=readSave(sl);$('contBtn').classList.toggle('hidden',!d);$('startBtn').textContent=T('m_start');$('startBtn').classList.toggle('primary',!d);if(d)$('contBtn').textContent=F('m_cont2',{m:modeName(sl),n:d.S.day})}
-function modeName(sl){return T(sl==='ch'?'md_h':sl==='dy'?'md_d':sl==='pc'?'md_p':'md_c')}
-const MODE_UI=[['cz','mdCozy'],['ch','mdChal'],['dy','mdDaily'],['pc','mdPeace']];
+ expireDaily();expireWeekly();const sl=lastSlot(),d=readSave(sl);$('contBtn').classList.toggle('hidden',!d);$('startBtn').textContent=T('m_start');$('startBtn').classList.toggle('primary',!d);if(d)$('contBtn').textContent=F('m_cont2',{m:modeName(sl),n:d.S.day})}
+function modeName(sl){return T(sl==='ch'?'md_h':sl==='dy'?'md_d':sl==='wk'?'md_w':sl==='pc'?'md_p':'md_c')}
+const MODE_UI=[['cz','mdCozy'],['ch','mdChal'],['dy','mdDaily'],['wk','mdWeekly'],['pc','mdPeace']];
 function openLink(u){if(!u)return;try{window.open(u,'_blank','noopener')}catch(e){}}
 for(const [id,k] of [['lnkSteam','steam'],['lnkDiscord','discord'],['dmSteam','steam']]){$(id).classList.toggle('hidden',!LINKS[k]);$(id).onclick=()=>openLink(LINKS[k])}
 $('demoTag').classList.toggle('hidden',!DEMO);$('dmAgain').onclick=openModes;$('dmMenu').onclick=()=>{refreshMenu();setMode('menu')};
@@ -2027,14 +2083,68 @@ $('demoTag').classList.toggle('hidden',!DEMO);$('dmAgain').onclick=openModes;$('
 function sizeUI(){const sz=sizeOf(META.sel.size),[w,h]=WSIZES[sz];document.querySelectorAll('#sizeSeg [data-sz]').forEach(b=>b.classList.toggle('on',b.dataset.sz===sz));$('sizeH').textContent=F('ws_h',{w,h})+' '+T('ws_h_'+sz)}
 $('sizeSeg').addEventListener('click',e=>{const b=e.target.closest('[data-sz]');if(!b)return;META.sel.size=b.dataset.sz;saveMeta();sizeUI();sfx('ui')});
 function openModes(){sizeUI();$('mdIcC').src=ICON.fire||ICON.vit;$('mdIcH').src=ICON.enemy;$('mdIcD').src=ICON.chest;$('mdIcP').src=ICON.flower;$('mdPeaceBox').classList.toggle('hidden',DEMO);$('seedIn').value='';
- {expireDaily();const b=META.daily.k===dayKey()&&META.daily.n>0;$('mdDailyB').textContent=b?F('md_d_best',{n:META.daily.n}):T('md_d_none');$('mdDailyBox').classList.toggle('hidden',DEMO)}
+ {expireDaily();expireWeekly();const b=META.daily.k===dayKey()&&META.daily.n>0;$('mdDailyB').textContent=b?F('md_d_best',{n:META.daily.n}):T('md_d_none');$('mdDailyBox').classList.toggle('hidden',DEMO)}
  for(const [sl,id] of MODE_UI){const sv=readSave(sl);$(id+'S').classList.toggle('hidden',!sv);$(id+'New').classList.toggle('hidden',!sv);if(sv)$(id+'S').textContent='▶ '+F('m_cont',{n:sv.S.day});$(id+'New').textContent=T('md_new')}
- setMode('modes')}
+ {const g=$('mdGrid');g.classList.toggle('m3',!DEMO);g.parentElement.classList.toggle('w3',!DEMO)}weeklyCard();renderCurses();setMode('modes');fresh('modes')}
 // A mode card continues its saved game if there is one; "Start over" below it asks first.
-function newGame(sl){const code=$('seedIn').value,sd=sl==='dy'?undefined:parseSeed(code);META.sel.mode=SLOT_MODE[sl];saveMeta();start(sd,parseSize(code)||sizeOf(META.sel.size))}
+function newGame(sl){const code=$('seedIn').value,sd=sl==='dy'||sl==='wk'?undefined:parseSeed(code);META.sel.mode=SLOT_MODE[sl];saveMeta();start(sd,parseSize(code)||sizeOf(META.sel.size))}
 function pickMode(sl){if(readSave(sl))cont(sl);else newGame(sl)}
 for(const [sl,id] of MODE_UI){$(id).onclick=()=>pickMode(sl);$(id+'New').onclick=()=>{const sv=readSave(sl);if(sv)askNew(sv.S.day,()=>newGame(sl));else newGame(sl)}}
 $('mdBack').onclick=()=>setMode('menu');
+/* ----- curses and weekly ----- */
+// Curses: optional rules for a new Challenge game, picked under the Challenge card (remembered in META.sel.curses) and
+// saved with the game (S.curses). Each one makes the game harder and adds its bonus to the Rift Shards the game pays
+// (calcShards(), expireWeekly()); the bonuses add up to at most CURSE_CAP. New curses are appended, never edited.
+// v = the effect (read with curseV(), which is 1 while the curse is off), sh = shard bonus.
+const CURSES=[
+ {id:'glass',n:'Glass Core',v:.6,sh:.2},     // the Core starts with 40% less max HP
+ {id:'swarm',n:'Swarm',v:1.25,sh:.25},       // 25% more monsters of each kind every night (rounded up; bosses unchanged)
+ {id:'dark',n:'Darkness',v:.65,sh:.15},      // the player's light reaches 35% less far
+ {id:'hide',n:'Thick Hide',v:1.25,sh:.25},   // monsters have 25% more HP
+ {id:'norep',n:'No Repairs',v:1,sh:.15},     // the Shop does not sell Repair Core
+ {id:'frenzy',n:'Frenzy',v:1.15,sh:.2}];     // monsters move 15% faster
+const CURSE_CAP=1;// shard bonus +100% at most
+function curseOk(a){return Array.isArray(a)?CURSES.filter(c=>a.includes(c.id)).map(c=>c.id):[]}// known ids only, in table order
+function hasCurse(id){return !!(S&&Array.isArray(S.curses)&&S.curses.includes(id))}
+function curseV(id){if(!hasCurse(id))return 1;const c=CURSES.find(x=>x.id===id);return c?c.v:1}
+function curseBonus(a){let s=0;for(const c of CURSES)if(Array.isArray(a)&&a.includes(c.id))s+=c.sh;return Math.min(CURSE_CAP,Math.round(s*100)/100)}
+function cursePct(a){return Math.round(curseBonus(a)*100)}
+function curseName(id){const c=CURSES.find(x=>x.id===id);return c?NM('n_cu_'+id,c.n):id}
+function curseWave(w){if(!hasCurse('swarm'))return w;const o={},f=curseV('swarm');for(const k in w)o[k]=w[k]>0&&!(EDEF[k]&&EDEF[k].boss)?Math.ceil(w[k]*f):w[k];return o}
+function playerLightR(){return 7.5*TS*curseV('dark')}
+function shopUp(u){return !(u.id==='repair'&&hasCurse('norep'))}
+// Curses exist only in Challenge (the player's pick) and the Weekly Challenge (the week's 2), never in Cozy, Peaceful or the Daily.
+function applyCurses(){const m=META.sel.mode;S.curses=m==='challenge'?curseOk(META.sel.curses):m==='weekly'?weekCurses(S.weekly||weekKey()):[];
+ if(hasCurse('glass')){core.maxHp=Math.round(core.maxHp*curseV('glass'));core.hp=core.maxHp}}
+function curseNote(){const p=S&&S.curses&&S.curses.length?cursePct(S.curses):0;return p?`<em class="cush">${F('cu_shb',{n:p})}</em>`:''}
+function curseLine(){const el=$('pCur'),a=(S&&S.curses)||[];el.classList.toggle('hidden',!a.length);el.innerHTML=a.length?F('cu_line',{c:a.map(id=>'<b>'+curseName(id)+'</b>').join(' · '),n:cursePct(a)}):''}
+let hudCuK=null;function hudCurses(){const a=S.curses||[],k=a.join()+'|'+LANG;if(k===hudCuK)return;hudCuK=k;const el=$('phCur');el.classList.toggle('hidden',!a.length);el.textContent=a.length?F('cu_hud',{n:a.length}):'';el.title=a.map(curseName).join(' · ')}
+function curseWin(n){if(S.weekly){weeklyScore(n);achv('weekly')}if(curseOk(S.curses).length>=3)achv('cursed3')}
+// The toggles are not re-rendered on a click, so a chip focused with the gamepad stays focused.
+function renderCurses(){const sel=curseOk(META.sel.curses);
+ $('cuGrid').innerHTML=CURSES.map(c=>`<button class="cchip ${sel.includes(c.id)?'on':''}" data-curse="${c.id}" aria-pressed="${sel.includes(c.id)}"><b>${curseName(c.id)}</b><em>+${Math.round(c.sh*100)}%</em></button>`).join('');cuSum();cuDesc()}
+function cuSum(){const p=cursePct(curseOk(META.sel.curses));$('cuSum').textContent=p?F('cu_sum',{n:p}):T('cu_opt')}
+function cuDesc(id){$('cuDesc').textContent=id?curseName(id)+': '+T('d_cu_'+id):T('cu_help')}
+function toggleCurse(id){const s=curseOk(META.sel.curses),i=s.indexOf(id);if(i>=0)s.splice(i,1);else s.push(id);META.sel.curses=curseOk(s);saveMeta();
+ for(const b of document.querySelectorAll('#cuGrid [data-curse]')){const on=META.sel.curses.includes(b.dataset.curse);b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on))}cuSum();cuDesc(id);sfx('ui')}
+{const g=$('cuGrid'),at=e=>{const b=e.target.closest&&e.target.closest('[data-curse]');return b?b.dataset.curse:''};
+ g.addEventListener('click',e=>{const id=at(e);if(id)toggleCurse(id)});g.addEventListener('focusin',e=>{const id=at(e);if(id)cuDesc(id)});
+ g.addEventListener('pointerover',e=>{const id=at(e);if(id&&e.pointerType==='mouse')cuDesc(id)});g.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse')cuDesc()})}
+// Weekly Challenge: Challenge rules on normal difficulty plus 2 curses, in a world seeded from the UTC ISO week
+// ("2026-W49"), so every player gets the same world and the same 2 curses that week. Own save (deephold_save_wk),
+// best score of the week in META.weekly.
+function weekKey(t){const n=t===undefined?new Date():new Date(t),d=new Date(Date.UTC(n.getUTCFullYear(),n.getUTCMonth(),n.getUTCDate())),wd=d.getUTCDay()||7;d.setUTCDate(d.getUTCDate()+4-wd);
+ const y=d.getUTCFullYear(),w=Math.ceil(((d-Date.UTC(y,0,1))/864e5+1)/7);return y+'-W'+String(w).padStart(2,'0')}
+function weekSeed(k){return daySeed('week:'+k)}
+function weekCurses(k){const h=weekSeed(k),n=CURSES.length,a=h%n,b=(a+1+((h>>>8)%(n-1)))%n;return curseOk([CURSES[a].id,CURSES[b].id])}
+function weeklyScore(nights){const k=S.weekly||weekKey();if(META.weekly.k!==k)META.weekly={k,n:0,kills:0};if(nights>META.weekly.n||(nights===META.weekly.n&&S.kills>META.weekly.kills)){META.weekly.n=nights;META.weekly.kills=S.kills}saveMeta()}
+// A weekly game belongs to its week: once the week changes it is paid like a lost game and closed (like expireDaily()).
+function expireWeekly(){const old=readSave('wk');if(!old||old.S.weekly===weekKey())return;if(S&&S.weekly===old.S.weekly&&wantTrack()!=='menu')return;const s=old.S;
+ const n=Math.max(0,(s.day||1)-1-(s.awN||0)),k=Math.max(0,(s.kills||0)-(s.awK||0)),b=Math.max(0,(s.bossK||0)-(s.awB||0)),m=(s.diff<0?.5:1+.3*Math.max(0,s.diff|0))*(1+curseBonus(s.curses)),a=Math.round((n*3+Math.floor(k/10)+b*5)*m);
+ META.shards+=a;META.earned+=a;if(!s.counted)META.st.runs++;saveMeta();clearSave('wk')}
+function weeklyCard(){const k=weekKey(),best=META.weekly.k===k&&META.weekly.n>0,cs=weekCurses(k);
+ $('mdIcW').src=ICON.e_queen||ICON.enemy;$('mdWeeklyB').textContent=best?F('md_w_best',{n:META.weekly.n}):T('md_w_none');
+ $('mdWeeklyC').innerHTML=cs.map(id=>`<span class="wcu" title="${T('d_cu_'+id)}">${curseName(id)}</span>`).join('')+`<span class="wsh">${F('cu_sum',{n:cursePct(cs)})}</span>`;$('mdWeeklyBox').classList.toggle('hidden',DEMO)}
 $('nightBtn').onclick=()=>{if(mode==='play'&&S.phase==='day')startNight(true)};
 // sz: world size for the new game. Without one, a new game keeps the size of the world just played (Play again, Restart).
 function start(seed,sz){clearSave(selSlot());newRun(typeof seed==='number'?seed:undefined,sz||(WSZ!=='o'?WSZ:sizeOf(META.sel.size)));sfx('buy');if(S.tut>=0)openIntro(false);else{setMode('play');banner(F('day_n',{n:1}),T('b_day1b'),'teal');showTip(1)}}
@@ -2043,7 +2153,7 @@ function openIntro(help){introHelp=help;$('introGo').textContent=help==='menu'?T
 function introGo(){if(introHelp==='menu'){setMode('menu');return}setMode('play');if(!introHelp)banner(F('day_n',{n:1}),T('b_day1a'),'teal')}
 function openHelp(){if(mode==='play')openIntro(true)}
 function cont(slot){const sl=SLOT_KEY[slot]?slot:lastSlot();if(load(sl)){META.last=sl;META.sel.mode=SLOT_MODE[sl];saveMeta();S.tut=-1;sfx('buy');if(S.perkDue)openPerks(S.perkDue);else{setMode('play');banner(F('day_n',{n:S.day}),T('b_cont'),'teal')}}}
-$('startBtn').onclick=openModes;$('contBtn').onclick=()=>cont();$('againBtn').onclick=()=>{refreshMenu();start()};$('restartBtn').onclick=()=>askNew(S.day,()=>{if(S.daily&&S.tut<0)dailyScore(S.day-1);start()});$('winNewBtn').onclick=()=>askNew(S.day,start);$('overMenuBtn').onclick=$('winMenuBtn').onclick=toMenu;
+$('startBtn').onclick=openModes;$('contBtn').onclick=()=>cont();$('againBtn').onclick=()=>{refreshMenu();start()};$('restartBtn').onclick=()=>askNew(S.day,()=>{if(S.daily&&S.tut<0)dailyScore(S.day-1);if(S.weekly&&S.tut<0)weeklyScore(S.day-1);start()});$('winNewBtn').onclick=()=>askNew(S.day,start);$('overMenuBtn').onclick=$('winMenuBtn').onclick=toMenu;
 function toMenu(){refreshMenu();setMode('menu')}
 $('resumeBtn').onclick=()=>setMode('play');
 $('seedCopy').onclick=()=>{copyText(worldCode());$('seedCopy').textContent=T('x_copied')};
@@ -2056,7 +2166,7 @@ $('askNo').onclick=askClose;$('askYes').onclick=()=>{const cb=askCb;askCb=null;s
 // Leaving a game: by day it is saved first; at night the player is told the night will be replayed.
 const canQuit=()=>!!(window.steamBridge&&window.steamBridge.quit);
 function quitApp(){try{window.steamBridge.quit()}catch(e){}}
-function leaveRun(quit){const go=()=>{if(S.daily&&S.tut<0)dailyScore(S.day-1);autoSave(true);if(quit)quitApp();else{setMode('menu');refreshMenu()}};if(S.phase==='night'&&S.tut<0)ask(T('ask_leave_t'),T('ask_leave_s'),T('ask_leave_y'),go);else go()}
+function leaveRun(quit){const go=()=>{if(S.daily&&S.tut<0)dailyScore(S.day-1);if(S.weekly&&S.tut<0)weeklyScore(S.day-1);autoSave(true);if(quit)quitApp();else{setMode('menu');refreshMenu()}};if(S.phase==='night'&&S.tut<0)ask(T('ask_leave_t'),T('ask_leave_s'),T('ask_leave_y'),go);else go()}
 $('pMenuBtn').onclick=()=>leaveRun(false);$('pQuitBtn').onclick=()=>leaveRun(true);$('mQuitBtn').onclick=quitApp;
 $('pQuitBtn').classList.toggle('hidden',!canQuit());$('mQuitBtn').classList.toggle('hidden',!canQuit());
 $('howBtn').onclick=()=>openIntro('menu');
@@ -2384,9 +2494,9 @@ $('pPhotoBtn').onclick=openPhoto;
 
 /* ----- records ----- */
 function fmtTime(s){s=Math.floor(s||0);const h=Math.floor(s/3600),m=Math.floor(s%3600/60);return h?h+'h '+String(m).padStart(2,'0')+'m':m+'m'}
-function openRecords(){const st=META.st,dn=META.daily.k===dayKey()?META.daily.n:0;let won=false;try{won=localStorage.getItem('deephold_won')==='1'}catch(e){}
+function openRecords(){const st=META.st,dn=META.daily.k===dayKey()?META.daily.n:0,wn=META.weekly.k===weekKey()?META.weekly.n:0;let won=false;try{won=localStorage.getItem('deephold_won')==='1'}catch(e){}
  const R=[['rc_best',bestRun(),1],['rc_runs',st.runs],['rc_wins',st.wins,won?1:0],['rc_nights',st.nights||0],['rc_kills',st.kills],['rc_boss',st.boss||0],['rc_elite',st.elite||0],['rc_bur',st.bur],
-  ['rc_mined',st.mined||0],['rc_depth',(st.depth||0)+' m'],['rc_chest',st.chest||0],['rc_shards',META.earned],['rc_daily',dn?dn:'—'],['rc_ach',ACH.filter(a=>META.ach[a.id]).length+' / '+ACH.length],['rc_finds',FINDS.filter(f=>META.finds[f.id]).length+' / '+FINDS.length],['rc_time',fmtTime(st.time)]];
+  ['rc_mined',st.mined||0],['rc_depth',(st.depth||0)+' m'],['rc_chest',st.chest||0],['rc_shards',META.earned],['rc_daily',dn?dn:'—'],['rc_weekly',wn?wn:'—'],['rc_ach',ACH.filter(a=>META.ach[a.id]).length+' / '+ACH.length],['rc_finds',FINDS.filter(f=>META.finds[f.id]).length+' / '+FINDS.length],['rc_time',fmtTime(st.time)]];
  $('recGrid').innerHTML=R.map(r=>`<div class="rc ${r[2]?'hi':''}"><b>${r[1]}</b><span>${T(r[0])}</span></div>`).join('');setMode('rec');fresh('rec')}
 $('recBtn').onclick=openRecords;$('recClose').onclick=()=>setMode('menu');
 // Credits. CREDIT_BY is the name shown under "Created by" (ALFA chose the game name as the publisher name).
@@ -2424,7 +2534,7 @@ const PAD={on:false,prev:[],ax:0,jump:false,id:'',rt:false,lt:false,held:false,s
 const MODAL_OF={mast:'mast',map:'map',rec:'rec',cred:'cred',ask:'ask',demo:'demo',menu:'menu',paused:'pause',over:'over',shop:'shop',perk:'perk',win:'win',intro:'intro',lab:'lab',settings:'settings',modes:'modes',npc:'npc',journal:'journal',farm:'farm'};
 function padItems(){const el=$(MODAL_OF[mode]);if(!el)return[];return[...el.querySelectorAll('button:not([disabled]),input[type=range],input[type=text]')].filter(x=>x.offsetParent!==null&&!x.classList.contains('hidden'))}
 // The focused button is remembered by a stable key (PAD.key) so a list that re-renders after a purchase keeps the same button focused.
-const PADK=['data-buy','data-lab','data-sv','data-fm','data-stab','data-sz','data-perk','data-m','data-kb','data-lang','data-tool','id'];
+const PADK=['data-buy','data-lab','data-sv','data-fm','data-stab','data-sz','data-perk','data-m','data-kb','data-lang','data-tool','data-curse','id'];
 function padKey(x){for(const a of PADK){const v=x.getAttribute(a);if(v)return[a,v]}return['#',padItems().indexOf(x)]}
 function padFind(k){const el=$(MODAL_OF[mode]);if(!k||!el)return null;if(k[0]==='#')return k[1]>=0?padItems()[k[1]]||null:null;for(const o of el.querySelectorAll('['+k[0]+']'))if(o.getAttribute(k[0])===k[1]&&o.offsetParent!==null)return o;return null}
 function padDef(it){return it.find(x=>x.classList.contains('primary'))||it.find(x=>x.classList.contains('rec'))||it.find(x=>x.classList.contains('buy'))||it.find(x=>x.classList.contains('mode'))||it[0]}
@@ -2469,9 +2579,9 @@ function pollPad(){if(PAD.blocked)return;let gps=[];try{gps=navigator.getGamepad
 window.addEventListener('gamepadconnected',()=>{toast(T('t_pad'));if(mode==='settings')renderSettings()});
 
 /* ----- meta progression ----- */
-const META_DEF={shards:0,earned:0,last:'',unl:{},daily:{k:'',n:0,kills:0},chars:['miner'],sel:{char:'miner',diff:0,skin:'classic',size:'m'},maxDepth:0,perm:{},ach:{},st:{runs:0,wins:0,kills:0,bur:0,nights:0,boss:0,elite:0,mined:0,depth:0,chest:0,time:0,bombT:0},skins:['classic'],finds:{}};
+const META_DEF={shards:0,earned:0,last:'',unl:{},daily:{k:'',n:0,kills:0},weekly:{k:'',n:0,kills:0},chars:['miner'],sel:{char:'miner',diff:0,skin:'classic',size:'m',curses:[]},maxDepth:0,perm:{},ach:{},st:{runs:0,wins:0,kills:0,bur:0,nights:0,boss:0,elite:0,mined:0,depth:0,chest:0,time:0,bombT:0},skins:['classic'],finds:{}};
 function loadMeta(){let m={};try{m=JSON.parse(localStorage.getItem('deephold_meta')||'{}')||{}}catch(e){}const d=JSON.parse(JSON.stringify(META_DEF));
- return Object.assign(d,m,{unl:Object.assign(d.unl,m.unl||{}),daily:Object.assign(d.daily,m.daily||{}),sel:Object.assign(d.sel,m.sel||{}),perm:Object.assign(d.perm,m.perm||{}),ach:Object.assign(d.ach,m.ach||{}),st:Object.assign(d.st,m.st||{}),finds:Object.assign(d.finds,m.finds||{}),chars:Array.isArray(m.chars)&&m.chars.length?m.chars:d.chars,skins:Array.isArray(m.skins)&&m.skins.length?m.skins:d.skins})}
+ return Object.assign(d,m,{unl:Object.assign(d.unl,m.unl||{}),daily:Object.assign(d.daily,m.daily||{}),weekly:Object.assign(d.weekly,m.weekly||{}),sel:Object.assign(d.sel,m.sel||{}),perm:Object.assign(d.perm,m.perm||{}),ach:Object.assign(d.ach,m.ach||{}),st:Object.assign(d.st,m.st||{}),finds:Object.assign(d.finds,m.finds||{}),chars:Array.isArray(m.chars)&&m.chars.length?m.chars:d.chars,skins:Array.isArray(m.skins)&&m.skins.length?m.skins:d.skins})}
 let META=loadMeta();setTimeout(()=>{try{if(window.steamBridge&&window.steamBridge.achieve)for(const id in META.ach)window.steamBridge.achieve(id)}catch(e){}},3000);
 // Daily challenge: the world seed comes from the UTC date, so every player digs the same world that day.
 function dayKey(){const t=new Date();return t.getUTCFullYear()+'-'+String(t.getUTCMonth()+1).padStart(2,'0')+'-'+String(t.getUTCDate()).padStart(2,'0')}
@@ -2542,24 +2652,26 @@ const ACH=[
  ['warden','Ice Breaker'],
  ['tyrant','Fire Fighter'],
  ['rift','Into the Rift'],
- ['heart','Heartbreaker']].map(a=>({id:a[0],n:a[1]}));
+ ['heart','Heartbreaker'],
+ ['cursed3','Curse Breaker'],
+ ['weekly','Weekly Warrior']].map(a=>({id:a[0],n:a[1]}));
 let achQ=[],achBusy=false;
 function achv(id){if(META.ach[id])return;if(S&&S.peace&&mode!=='lab'&&mode!=='menu')return;const a=ACH.find(x=>x.id===id);if(!a)return;META.ach[id]=Date.now();saveMeta();try{if(window.steamBridge)window.steamBridge.achieve(id)}catch(e){}achQ.push(a);showAch()}
 function showAch(){if(achBusy||!achQ.length)return;achBusy=true;const a=achQ.shift(),el=$('achT');$('achIc').src=ICON.shard;$('achName').textContent=NM('n_a_'+a.id,a.n);el.classList.add('show');sfx('perk');setTimeout(()=>{el.classList.remove('show');setTimeout(()=>{achBusy=false;showAch()},400)},2800)}
 function dayLen(){return S&&S.dm&&S.dm.short?Math.round(DAY_LEN*.8):DAY_LEN}
-function applyRunSetup(){S.cozy=META.sel.mode!=='challenge'&&META.sel.mode!=='daily';S.peace=META.sel.mode==='peace';if(S.peace)S.tut=-1;S.daily=META.sel.mode==='daily'?dayKey():'';S.ease=0;S.vil={};S.deco={};S.kt={};S.quest=0;S.weather='clear';S.maxD=0;S.dawnT=0;S.duskT=0;S.npcUse={};const ch=META.chars.includes(META.sel.char)?META.sel.char:'miner',df=S.daily?0:clamp(META.sel.diff|0,-1,META.maxDepth);S.char=ch;S.diff=df;
+function applyRunSetup(){S.cozy=META.sel.mode!=='challenge'&&META.sel.mode!=='daily'&&META.sel.mode!=='weekly';S.peace=META.sel.mode==='peace';if(S.peace)S.tut=-1;S.daily=META.sel.mode==='daily'?dayKey():'';S.weekly=META.sel.mode==='weekly'?weekKey():'';S.ease=0;S.vil={};S.deco={};S.kt={};S.quest=0;S.weather='clear';S.maxD=0;S.dawnT=0;S.duskT=0;S.npcUse={};const ch=META.chars.includes(META.sel.char)?META.sel.char:'miner',df=S.daily||S.weekly?0:clamp(META.sel.diff|0,-1,META.maxDepth);S.char=ch;S.diff=df;
  S.dm={hp:df<0?.7:df>=1?1.2:1,boss:df>=5?1.3:1,more:df>=2,short:df>=3,bur:df>=4};setLook(ch);
  const pm=META.perm;S.ore.c+=4*(pm.kit||0);S.ore.b+=8*(pm.bricks||0);S.mods.dbl+=.08*(pm.luck||0);S.rerolls=pm.reroll||0;S.mods.spd=1;S.mods.tcost=1;S.bossK=0;
  core.maxHp+=40*(pm.core||0);if(df<0)core.maxHp=Math.round(core.maxHp*1.5);if(df>=5)core.maxHp=Math.round(core.maxHp*.75);core.hp=core.maxHp;
  if(ch==='engineer'){S.mods.tcost=.8;S.mods.dmg*=.85;S.freeBolt=true}
  else if(ch==='gunner'){S.mods.dmg*=1.25;S.mods.mine*=.85;S.weapons=['blaster','scatter'];S.wi=1}
  else if(ch==='scout'){S.mods.spd=1.2;S.mods.mine*=1.2;S.fuelMax*=1.6;P.maxHp-=20;P.hp=P.maxHp;P.fuel=S.fuelMax}
- S.t=dayLen()}
+ applyCurses();S.t=dayLen()}
 function placeFreeBolt(){if(!S.freeBolt||S.tut>=0)return;const cc=Math.floor(cxOf(core)/TS);for(const dx of [3,-3,4,-4,5]){const tx=cc+dx,ty=topSolid(tx)-1;if(validTurretCell(tx,ty)){const t=makeTurret('bolt',tx,ty,1,{});t.free=true;turrets.push(t);S.freeBolt=false;break}}}
-function calcShards(won){const n=Math.max(0,S.day-1-(S.awN||0)),k=Math.max(0,S.kills-(S.awK||0)),b=Math.max(0,(S.bossK||0)-(S.awB||0)),m=S.diff<0?.5:1+.3*Math.max(0,S.diff|0);
+function calcShards(won){const n=Math.max(0,S.day-1-(S.awN||0)),k=Math.max(0,S.kills-(S.awK||0)),b=Math.max(0,(S.bossK||0)-(S.awB||0)),m=(S.diff<0?.5:1+.3*Math.max(0,S.diff|0))*(1+curseBonus(S.curses));
  S.awN=S.day-1;S.awK=S.kills-(k%10);S.awB=S.bossK||0;return Math.round((n*3+Math.floor(k/10)+b*5+(won?25:0))*m)}
 function awardShards(won,el){const a=calcShards(won);META.shards+=a;META.earned+=a;if(!S.counted){S.counted=true;META.st.runs++}if(won){META.st.wins++;if((S.diff|0)>=0&&(S.diff|0)>=META.maxDepth)META.maxDepth=Math.min(5,(S.diff|0)+1)}
- saveMeta();$(el).innerHTML=a>0?`<img class="pix" src="${ICON.shard}" alt="">${F('o_shards',{n:a})}`:'';return a}
+ saveMeta();$(el).innerHTML=a>0?`<img class="pix" src="${ICON.shard}" alt="">${F('o_shards',{n:a})}${curseNote()}`:'';return a}
 function openLab(){renderLab();setMode('lab');fresh('lab')}
 function shardCost(n){return `<span class="${META.shards<n?'no':''}"><i class="gem g-s"></i>${n}</span>`}
 function renderLab(){$('shN').textContent=META.shards;$('shIc').src=ICON.shard;
@@ -2616,7 +2728,7 @@ function renderShop(){
   return `<div class="card ${eq?'eq':''} ${ok?'can':'cant'}"><div class="ic"><img class="pix" src="${ICON[d.ic]}" alt=""></div><div class="cb"><div class="ct">${wName(k)}<em>${eq?T('sh_inuse'):own?T('sh_have'):''}</em></div><div class="cd">${T('d_w_'+k)}</div>${tagHTML(d.tg)}${ok?'':needTxt(d.cost)}<div class="cf"><div class="cost">${own?'':costHTML(d.cost)}</div><button class="buy" data-buy="w:${k}" ${eq||!ok?'disabled':''}>${eq?T('sh_inuse'):own?T('sh_use'):T('sh_buy')}</button></div></div></div>`}).join('');
  {const cf=comfort();$('comfTxt').textContent=F('comf',{n:cf,p:cf*4});$('gridVil').innerHTML=Object.keys(DECO_DEF).filter(k=>!DECO_DEF[k].cz||S.cozy).map(k=>{const d=DECO_DEF[k],own=decoOwned(k),cnt=S.deco[k]|0,lock=d.need&&!S.vil[d.need],ok=!own&&!lock&&afford(d.cost);
   return `<div class="card ${own?'eq':''} ${lock?'lock':''} ${ok?'can':own||lock?'':'cant'}"><div class="ic"><img class="pix" src="${ICON[d.ic]}" alt=""></div><div class="cb"><div class="ct">${NM('n_d_'+k,d.n)}<em>${own?T('v_built'):lock?F('v_need',{n:VIL[d.need].n}):d.max&&cnt?F('v_cnt',{n:cnt,m:d.max}):T('sh_comf')}</em></div><div class="cd">${T('d_d_'+k)}</div>${ok||own||lock?'':needTxt(d.cost)}<div class="cf"><div class="cost">${own?'':costHTML(d.cost)}</div><button class="buy" data-buy="v:${k}" ${ok?'':'disabled'}>${own?'✓':T('sv_buy')}</button></div></div></div>`}).join('')}
- $('gridUp').innerHTML=UPS.map(u=>{const l=u.lv(),maxed=l>=u.max,blk=u.block&&u.block(),c=u.cost(l),ok=!maxed&&!blk&&afford(c);
+ $('gridUp').innerHTML=UPS.filter(shopUp).map(u=>{const l=u.lv(),maxed=l>=u.max,blk=u.block&&u.block(),c=u.cost(l),ok=!maxed&&!blk&&afford(c);
   return `<div class="card ${ok?'can':maxed||blk?'':'cant'}"><div class="ic"><img class="pix" src="${ICON[u.ic]}" alt=""></div><div class="cb"><div class="ct">${NM('n_u_'+u.id,u.name)}${u.max<99?`<em>${F('sh_lv',{l,m:u.max})}</em>`:''}</div><div class="cd">${upDesc(u,l)}</div>${u.max<99?pipHTML(l,u.max):''}${ok||maxed||blk?'':needTxt(c)}<div class="cf"><div class="cost">${maxed?'':costHTML(c)}</div><button class="buy" data-buy="u:${u.id}" ${ok?'':'disabled'}>${maxed?T('sh_max'):blk?T('sh_full'):T('sh_up')}</button></div></div></div>`}).join('');
  if(shopFlash){const fb=document.querySelector('#shop [data-buy="'+shopFlash+'"]');if(fb)fb.closest('.card').classList.add('bought');shopFlash=null}
  for(const [g,b] of [['gridDef','sbDef'],['gridArm','sbArm'],['gridUp','sbUp'],['gridVil','sbVil']]){const n=$(g).querySelectorAll('.card.can .buy:not([disabled])').length;$(b).textContent=n||''}
@@ -2636,7 +2748,7 @@ function buy(id){shopFlash=id;const p=id.split(':'),kind=p[0],k=p[1];
  if(kind==='t'){const c=tCost(k);if(!afford(c))return;pay(c);S.owned[k]++;S.placing={type:k,cost:c};closeShop();sfx('buy');if(S.tut<0)toast(T('t_place'))}
  else if(kind==='w'){const d=WDEF[k];if(!S.weapons.includes(k)){if(!afford(d.cost))return;pay(d.cost);S.weapons.push(k);if(k==='rail')achv('rail');toast(F('t_wgot',{n:wName(k)}))}S.wi=S.weapons.indexOf(k);P.tool=0;sfx('buy');renderShop()}
  else if(kind==='v'){const d=DECO_DEF[k];if(!d||decoOwned(k)||(d.need&&!S.vil[d.need])||(d.cz&&!S.cozy)||!afford(d.cost))return;pay(d.cost);if(k==='plot')addPlot();else S.deco[k]=1;if(Object.keys(S.deco).length>=decoAll())achv('home');sfx('perk');burst(cxOf(core),core.y,'#ffd36a',24,180);toast(NM('n_d_'+k,d.n)+' ✓');renderShop()}
- else{const u=UPS.find(x=>x.id===k);const l=u.lv();if(l>=u.max||(u.block&&u.block()))return;const c=u.cost(l);if(!afford(c))return;pay(c);u.apply();sfx('buy');renderShop()}}
+ else{const u=UPS.find(x=>x.id===k);if(!u||!shopUp(u))return;const l=u.lv();if(l>=u.max||(u.block&&u.block()))return;const c=u.cost(l);if(!afford(c))return;pay(c);u.apply();sfx('buy');renderShop()}}
 function cancelPlace(){if(!S.placing)return;pay(S.placing.cost,-1);S.owned[S.placing.type]--;S.placing=null;toast(T('t_cancel'))}
 function validTurretCell(tx,ty){if(tx<1||tx>=W-1||ty<1||ty>=H-3)return false;const i=ty*W+tx;if(tiles[i]||torches.has(i)||!solid(tx,ty+1))return false;
  const cell={x:tx*TS,y:ty*TS,w:TS,h:TS};if(ov(cell,core))return false;for(const t of turrets)if(t.tx===tx&&t.ty===ty)return false;return true}
@@ -2976,9 +3088,9 @@ function hurtPlayer(d,kd){if(P.inv>0||P.dead)return;P.hp-=d*(1-(S.mods.armor||0)
  burst(P.x+7,P.y+17,'#ff5d73',8,120);if(P.hp<=0){P.hp=0;P.dead=true;P.respawnT=5;if(S.phase==='night')S.nDown=(S.nDown||0)+1;burst(P.x+7,P.y+17,'#8f7bff',26,180);toast(T('t_down'))}}
 
 /* ================= ENEMIES ================= */
-function spawnAt(type,cx,by,opts){const d=EDEF[type],sc=1+.16*(S.day-1),hp=d.hp*sc*(opts&&opts.hpMul||1)*(S.dm?S.dm.hp*(d.boss?S.dm.boss:1):1)*(S.cozy?.85-.07*(S.ease||0):1);
+function spawnAt(type,cx,by,opts){const d=EDEF[type],sc=1+.16*(S.day-1),hp=d.hp*sc*(opts&&opts.hpMul||1)*(S.dm?S.dm.hp*(d.boss?S.dm.boss:1):1)*(S.cozy?.85-.07*(S.ease||0):1)*curseV('hide');
  const e=Object.assign({type},d,{x:cx-d.w/2,y:by-d.h,vx:0,vy:0,kb:0,hp,maxHp:hp,atk:.6,flash:0,slow:0,swing:0,onGround:false,hitX:0,px:cx,py:by,stT:0,stuck:0,lastDig:-9,seed:Math.random()*10,sumT:6,sumK:0,dir:1},opts||{});
- enemies.push(e);return e}
+ e.spd*=curseV('frenzy');enemies.push(e);return e}
 function spawnEdge(type,side,elite){if(elite&&!S.eliteWarn){S.eliteWarn=true;toast(T('t_elite'))}if(EDEF[type].under)return spawnUnder(type,side,elite);const d=EDEF[type],ccol=Math.floor(cxOf(core)/TS),tx=clamp(ccol+side*(44+Math.floor(Math.random()*9)),4,W-5),cx=tx*TS+TS/2;
  const by=d.fly?(topSolid(tx)-8-Math.random()*6)*TS:groundTop(cx,d.w)*TS-.5;const e=spawnAt(type,cx,by,elite?ELITE_OPT:undefined);
  if(d.boss){banner(eName(type).toUpperCase(),T(d.final?'b_final_s':'b_boss_s'),'red');shake(10);vsfx('roar',cx)}return e}
@@ -3280,7 +3392,7 @@ function startNight(early){NST={};
  S.coreStart=core.hp;S.nHurt=0;S.nDown=0;if(S.cozy)S.duskT=2.2;
  if(early&&!S.cozy){const bonus=Math.floor(S.t/5);if(bonus>0){S.ore.c+=bonus;ftext(cxOf(P),P.y-14,F('f_early',{n:bonus}),RES.c.col,13);pulseChip('c')}}
  for(const e of enemies)e.cave=false;
- S.phase='night';const n=S.day,w=waveFor(n),list=[];S.storm=stormNight(n);LTN=0;
+ S.phase='night';const n=S.day,w=curseWave(waveFor(n)),list=[];S.storm=stormNight(n);LTN=0;
  for(const k of ['crawler','brute','flyer','spitter','bomber','burrower'])for(let i=0;i<w[k];i++)list.push(k);
  if(S.dm&&S.dm.bur){const nb=Math.max(1,Math.round((w.burrower||0)*.5))+(n===1?1:0);for(let i=0;i<nb;i++)list.push('burrower')}
  if(S.dm&&S.dm.more){const ex=Math.round(list.length*.25);for(let i=0;i<ex;i++)list.push(list[(Math.random()*list.length)|0])}
@@ -3310,7 +3422,7 @@ function endNight(){stCommit();const lost=S.coreStart?(S.coreStart-core.hp)/core
  achv('night1');if(cleared>=5)achv('night5');if(S.daily&&cleared>=5)achv('daily5');if(S.endless&&cleared>=15)achv('endless15');saveMeta();
  if(DEMO&&cleared>=DEMO_NIGHTS){demoEnd();return}
  if(cleared===FINAL_NIGHT&&!S.endless){try{localStorage.setItem('deephold_won','1')}catch(e){}
-  if(S.daily)dailyScore(cleared);achv('win');if((S.diff|0)>=3)achv('win3');if((S.diff|0)>=5)achv('win5');awardShards(true,'winShards');S.endless=true;S.perkDue=FINAL_NIGHT;save();
+  if(S.daily)dailyScore(cleared);curseWin(cleared);achv('win');if((S.diff|0)>=3)achv('win3');if((S.diff|0)>=5)achv('win5');awardShards(true,'winShards');S.endless=true;S.perkDue=FINAL_NIGHT;save();
   countUp('wK',S.kills);countUp('wM',S.mined);countUp('wT',turrets.length);countUp('wP',Object.values(S.perks).reduce((a,b)=>a+b,0));setMode('win');sfx('perk');return}
  openPerks(cleared)}
 function caveBats(dt){if(P.dead||S.peace)return;const depth=Math.floor((P.y+P.h)/TS)-SURF;if(depth<20)return;S.caveT-=dt;
@@ -3318,7 +3430,7 @@ function caveBats(dt){if(P.dead||S.peace)return;const depth=Math.floor((P.y+P.h)
 function nightFactor(){if(mode==='menu')return .62;if(!S)return 0;if(S.phase==='night')return S.duskT>0?1-S.duskT/2.2:1;if(S.cozy)return S.dawnT>0?S.dawnT/6:0;const el=dayLen()-S.t;if(S.day>1&&el<6)return 1-el/6;if(S.t<15)return(15-S.t)/15*.85;return 0}
 function demoEnd(){clearSave();awardShards(false,'demoShards');countUp('dmN',S.day-1);countUp('dmK',S.kills);countUp('dmM',S.mined);refreshMenu();setMode('demo');sfx('perk')}
 function gameOver(){stCommit();const nights=S.day-1;let best=bestRun();if(nights>best){best=nights;try{localStorage.setItem('deephold_best',String(nights))}catch(e){}}
- if(S.daily)dailyScore(nights);clearSave();awardShards(false,'overShards');countUp('stN',nights);countUp('stK',S.kills);countUp('stM',S.mined);countUp('stB',best);
+ if(S.daily)dailyScore(nights);if(S.weekly)weeklyScore(nights);clearSave();awardShards(false,'overShards');countUp('stN',nights);countUp('stK',S.kills);countUp('stM',S.mined);countUp('stB',best);
  $('overSub').textContent=nights===0?T('o_sub0'):F('o_sub',{n:nights});
  refreshMenu();setMode('over');sfx('boom')}
 
@@ -3455,7 +3567,7 @@ function drawPlayer(){if(P.dead)return;if(P.inv>0&&((S.time*20)|0)%2===0&&mode==
  else if(tool===4){ctx.fillStyle='#3a4068';ctx.beginPath();ctx.arc(11,0,4.5,0,6.283);ctx.fill();ctx.fillStyle='#8a6a4a';ctx.fillRect(12,-6,1.5,2.5);ctx.fillStyle='#ffb067';ctx.fillRect(13,-7.5,2,2)}
  else{ctx.fillStyle='#7a5a3c';ctx.fillRect(4,-1,10,2);ctx.fillStyle='#ff9a55';ctx.beginPath();ctx.arc(15,0,3,0,6.283);ctx.fill()}
  ctx.fillStyle='#2b3466';ctx.fillRect(0,-2,7,4);ctx.restore();
- lights.push({x:x+7+f*4,y:y+8,r:7.5*TS*(1+mealFx('light')),i:1});if(tool===3)lights.push({x:x+7+Math.cos(P.aim)*15,y:y+16+Math.sin(P.aim)*15,r:5*TS,i:.8})}
+ lights.push({x:x+7+f*4,y:y+8,r:playerLightR()*(1+mealFx('light')),i:1});if(tool===3)lights.push({x:x+7+Math.cos(P.aim)*15,y:y+16+Math.sin(P.aim)*15,r:5*TS*curseV('dark'),i:.8})}
 function drawParts(){for(const p of parts){ctx.globalAlpha=clamp(p.life/p.max*1.4,0,1);ctx.fillStyle=p.col;const z=p.sz+(p.gr||0)*(1-p.life/p.max);if(p.gr){ctx.beginPath();ctx.arc(p.x,p.y,z/2,0,6.283);ctx.fill()}else ctx.fillRect(p.x-z/2,p.y-z/2,z,z)}ctx.globalAlpha=1}
 function drawDrops(){for(const d of drops){const b=Math.round(Math.sin(S.time*6+d.x)*1.5);ctx.drawImage(TSPR.gem[d.k],Math.round(d.x-9),Math.round(d.y-9+b),18,18);glows.push([d.x,d.y,15,d.k==='c'?'236,143,78':d.k==='i'?'207,220,240':'124,245,255',.55]);lights.push({x:d.x,y:d.y,r:1.4*TS,i:.6})}}
 function drawLighting(cx,cy){
@@ -3563,8 +3675,8 @@ function hud(){{const ms=$('msn'),q=QUESTS[S.quest],show=mode==='play'&&S.tut<0&
  $('tl').classList.toggle('alert',S.time-S.coreHitT<.3);$('tl').classList.toggle('low',!P.dead&&P.hp<P.maxHp*.3);$('tl').classList.toggle('corelow',core.hp<core.maxHp*.3);
  $('chip-r').classList.toggle('hidden',!riftSeen());for(const k of ['c','i','x','r','b']){const v=S.ore[k]||0,o=hc['o'+k];if(o!==undefined&&o!==v)rekick($('chip-'+k),v>o?'gain':'spend');hc['o'+k]=v}
  setTxt('rc',String(S.ore.c));setTxt('ri',String(S.ore.i));setTxt('rx',String(S.ore.x));setTxt('rr',String(S.ore.r||0));setTxt('rb',String(S.ore.b));setTxt('blkCnt',String(S.ore.b));setTxt('bmbCnt',String(S.bombs||0));
- const ph=$('phase');
- if(S.phase==='day'){setTxt('phT',F('day_n',{n:S.day}));setTxt('phS',S.tut>=0&&S.tut<4?T('ph_paused'):S.peace?T('ph_peace'):S.cozy?T('ph_ready'):F('ph_until',{s:Math.ceil(S.t)}));setW('phBar',S.cozy?1:S.t/DAY_LEN);setTxt('phW',S.peace?'':T('ph_tonight')+waveTxt(S.cozy?cozyWave(S.nextWave):S.nextWave)+(stormNight(S.day)?T('ph_storm'):''));setTxt('phH',S.tut>=0&&S.tut<4||S.cozy?'':F('ph_n',{n:Math.floor(S.t/5)}));
+ const ph=$('phase');hudCurses();
+ if(S.phase==='day'){setTxt('phT',F('day_n',{n:S.day}));setTxt('phS',S.tut>=0&&S.tut<4?T('ph_paused'):S.peace?T('ph_peace'):S.cozy?T('ph_ready'):F('ph_until',{s:Math.ceil(S.t)}));setW('phBar',S.cozy?1:S.t/DAY_LEN);setTxt('phW',S.peace?'':T('ph_tonight')+waveTxt(S.cozy?cozyWave(S.nextWave):curseWave(S.nextWave))+(stormNight(S.day)?T('ph_storm'):''));setTxt('phH',S.tut>=0&&S.tut<4||S.cozy?'':F('ph_n',{n:Math.floor(S.t/5)}));
   $('phIco').className='ico sun';ph.classList.toggle('warn',S.t<10);ph.classList.remove('night')}
  else{const left=S.spawnQ.length+enemies.filter(e=>!e.cave).length;setTxt('phT',F('night_n',{n:S.day})+(S.endless?T('ph_endless'):S.day===FINAL_NIGHT?T('ph_final'):''));setTxt('phS',F('ph_left',{n:left}));setW('phBar',S.nightTotal?left/S.nightTotal:0);setTxt('phW','');setTxt('phH',T('ph_hold'));
   $('phIco').className='ico moon';ph.classList.remove('warn');ph.classList.add('night')}
@@ -3598,7 +3710,7 @@ buildVillageArt();buildTraderArt();newRun();applyLang();setMode('menu');requestA
 // Hidden on a public website and in the Electron/Steam build (main.js adds ?debug for npm start and --dh-debug).
 if((!window.steamBridge&&(location.protocol==='file:'||/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)))||/[?&]debug\b/.test(location.search))window.__DH={get S(){return S},get P(){return P},get core(){return core},get enemies(){return enemies},get stains(){return stains},get corpses(){return corpses},VOICE,VVOL,EVOICE,sfxPos,get HSTOP(){return HSTOP},hitStop,get parts(){return parts},hurtEnemy,get turrets(){return turrets},get mode(){return mode},get tiles(){return tiles},
  start,cont,startNight,tutTarget,pickPerk,buildFF,markDirty,get chests(){return chests},get lava(){return lava},get FF(){return FF},tick:n=>{for(let i=0;i<n;i++){if(mode!=='play')break;update(1/30)}},setModeRaw:m=>{mode=m},spawnAt,villageDawn,comfort,openNpc,openShop,buy,tryPlace,spawnEdge,upgradeTurret,sellTurret,keys,mouse,cam,endNight,save,readSave,get META(){return META},PERKS,QUESTS,VIL,DECO_DEF,perkPool,tStat,tCost,hurtPlayer,damageCore,gameOver,dayKey,openLab,openMap,openPhoto,closePhoto,openRecords,openCredits,seedCode,parseSeed,SKINS,get WS(){return WS},get LOWG(){return LOWG},peaceDawn,questTick,get finds(){return finds},get bombs(){return bombs},FINDS,MAST,EDEF,throwBomb,takeFind,openMast,pickMast,waveFor,frostPulse,lobFire,openJournal,get ACH(){return ACH},NPCS,TQ,get eshots(){return eshots},get torches(){return torches},get explored(){return explored},reveal,perkRec,get perkOpts(){return perkOpts},bombSpot,T,KL,setDev,get INDEV(){return INDEV},get W(){return W},get H(){return H},get WSZ(){return WSZ},get surf(){return surf},WSIZES,worldCode,parseSize,newRun,load,get mini(){return mini},get HRT(){return HRT},get METS(){return METS},dayEventOf,stormNight,dayEvent,launchMeteor,traderOffers,TRADES,openNpc,nearNpc,STORM_BONUS,EVT,HEART,UPS,WDEF,fire,damageTile,breakTile,get drops(){return drops},hasRift,growWorld,
- get lights(){return lights},CROPS,RECIPES,openFarm,nearFarm,talkPick,plantCrop,harvestPlot,cook,canCook,mealFx,plotX,plotGY,fireX,farmFix,get fmAt(){return fmAt},renderShop,hud};
+ get lights(){return lights},CROPS,RECIPES,openFarm,nearFarm,talkPick,plantCrop,harvestPlot,cook,canCook,mealFx,plotX,plotGY,fireX,farmFix,get fmAt(){return fmAt},renderShop,hud,CURSES,curseBonus,curseWave,weekKey,weekSeed,weekCurses,playerLightR,calcShards,expireWeekly,weeklyScore,openModes};
 })();
 </script>
 </body>

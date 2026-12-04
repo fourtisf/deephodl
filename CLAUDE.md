@@ -18,11 +18,12 @@ Burrowlight (called DEEPHOLD until v1.3; ALFA chose the name in v1.4) is a 2D pi
 - **The hook:** Burrowers tunnel up from underground and race through the tunnels the player dug.
 - **Modes:**
   - **Cozy** (default): no timer, the Core goes dormant instead of game over, adaptive difficulty, a village with NPCs, quests and a journal.
-  - **Challenge**: the original 10-night roguelite.
+  - **Challenge**: the original 10-night roguelite. Optional **curses** (`CURSES`, toggles under the Challenge card, remembered in `META.sel.curses`, saved with the game in `S.curses`) make it harder and add a Rift Shard bonus (sum capped at +100%, `curseBonus()`). Challenge and Weekly only.
   - **Daily Challenge**: Challenge rules on normal difficulty in a world seeded from the UTC date (`dayKey()`, `daySeed()`), best score per day in `META.daily`.
+  - **Weekly Challenge**: like the Daily, but the world is seeded from the UTC ISO week (`weekKey()` like "2026-W49", `weekSeed()`) and it adds 2 curses picked from the week's seed (`weekCurses()`). Own save `deephold_save_wk`, best score per week in `META.weekly`.
   - **Peaceful** (`S.peace`, Cozy rules): no monsters and no nights (`peaceDawn()`), quests about fighting skipped (`PEACE_SKIP`), no shards and no achievements, not in the demo.
   - **Demo build** (`DEMO`): any mode, but it stops after `DEMO_NIGHTS` (3) nights. See `deploy/web.sh --demo` and the app's `--demo` option.
-- **Meta-progression:** Rift Shards, 4 characters, 5 costumes (`SKINS`), permanent upgrades, 6 difficulty levels, 32 achievements, lifetime records (`META.st`).
+- **Meta-progression:** Rift Shards, 4 characters, 5 costumes (`SKINS`), permanent upgrades, 6 difficulty levels, 34 achievements, lifetime records (`META.st`).
 - **World code:** every world has a short code (`seedCode(WS)`, `parseSeed()`); the mode picker takes one to replay or share a world.
 - **Languages:** English is the main language (default and fallback). Indonesian, Spanish and Simplified Chinese are selectable. Every string lives in `L.<lang>` (`L.en`, `L.id`, `L.es`, `L.zh`).
 
@@ -34,7 +35,7 @@ Burrowlight (called DEEPHOLD until v1.3; ALFA chose the name in v1.4) is a 2D pi
 | `main.js`, `preload.js`, `package.json` | Electron shell plus Steam via steamworks.js (achievements, overlay, saves mirrored to a file for Auto-Cloud). |
 | `steam_appid.txt` | `480` = Valve's Spacewar test app. Replace it with the real App ID. |
 | `tests/` | Playwright regression tests (Python). `python tests/run_all.py`, add `--soak` for the long run. |
-| `docs/ACHIEVEMENTS.md` | The 32 achievement API names to create in Steamworks. |
+| `docs/ACHIEVEMENTS.md` | The 34 achievement API names to create in Steamworks. |
 | `docs/STEAM_LAUNCH_KIT.md` | Name check, store copy, assets, trailer plan, Next Fest dates. |
 | `art/` | Capsules (all Steam sizes), library hero and logo, 6 screenshots at 1920×1080, and the 60 s trailer in `art/trailer/`. All rendered from the real game; the launch kit still suggests commissioned key art. |
 | `tools/steam_screenshots.py` | Renders the store screenshots from the real game (`python tools/steam_screenshots.py [lang]`). Re-run after UI changes. |
@@ -48,19 +49,19 @@ npm install                 # electron, electron-builder, steamworks.js
 npm start                   # run in Electron
 npm run dist:win            # Windows build -> dist/
 pip install playwright && python -m playwright install chromium
-python tests/run_all.py     # fast suite (smoke, tutorial, cozy, gamepad, flowfield, i18n, save, touch, demo, content, extras, combat, padui) + Electron shell test
+python tests/run_all.py     # fast suite (smoke, tutorial, cozy, gamepad, flowfield, i18n, save, touch, demo, content, extras, combat, padui, curses) + Electron shell test
 npm run test:electron       # Electron shell test only (saves, fullscreen, __DH hidden when packaged)
 python tests/run_all.py --soak   # + 13-night soak in both modes
 ```
 
 ## Rules
 1. **Keep tests green.** Run `python tests/run_all.py` after every change to `game/index.html`. If you change a flow the tests drive (start button, mode picker, tutorial), update the test in the same commit.
-2. **Do not change gameplay numbers** (costs, HP, damage, wave sizes, shard rewards) unless ALFA asks. They live in `TDEF`, `WDEF`, `EDEF`, `waveFor()`, `PERKS`, `UPS`, `PERM`, `QUESTS`, `NSV`, `DECO_DEF`, `MAST`, `FINDS` and `SKINS`.
+2. **Do not change gameplay numbers** (costs, HP, damage, wave sizes, shard rewards) unless ALFA asks. They live in `TDEF`, `WDEF`, `EDEF`, `waveFor()`, `PERKS`, `UPS`, `PERM`, `QUESTS`, `NSV`, `DECO_DEF`, `MAST`, `FINDS`, `SKINS` and `CURSES`.
    - New content is added by appending entries, never by editing existing ones. Perks with a `lock` price stay out of the pool until unlocked (`perkPool()`, `META.unl`). Elites (`ELITE_OK`, `ELITE_OPT`) merge two monsters into one so a wave's total health does not change.
 3. **Every new string goes in every language table** (`L.en`, `L.id`, `L.es`, `L.zh`). Use `T(key)` or `F(key,{vars})`. Never hard-code visible text in markup or code, and never branch on `LANG` (`tests/i18n.py` checks key parity, placeholders and left-over English).
    - English is the main language: it is the default for new players (no browser-language detection) and the fallback for a missing key. Do not change that without ALFA.
    - Languages are listed in `LANGS`. To add one, add a row there and a full table in `L`.
-   - Item text is keyed, not stored in the data tables: `d_t_*` turrets, `d_w_*` weapons, `d_p_*` perks, `d_u_*` shop upgrades, `d_c_*` characters, `d_f_*` difficulty, `d_m_*` permanent upgrades, `d_a_*` achievements, `d_d_*` decorations, `qs_N` quests, `nt_*`/`nd_*` villager services, `vr_*`/`vl_*` villager roles and lines, `tu_N` tutorial, `tp_N` tips.
+   - Item text is keyed, not stored in the data tables: `d_t_*` turrets, `d_w_*` weapons, `d_p_*` perks, `d_u_*` shop upgrades, `d_c_*` characters, `d_f_*` difficulty, `d_m_*` permanent upgrades, `d_a_*` achievements, `d_d_*` decorations, `d_cu_*` curses, `qs_N` quests, `nt_*`/`nd_*` villager services, `vr_*`/`vl_*` villager roles and lines, `tu_N` tutorial, `tp_N` tips.
    - Names: the English name stays in the data table (`name` / `n`). A language may translate it with an optional `n_*` key, read through `NM(key, fallback)` or the helpers `tName`, `wName`, `eName`, `pName`, `cName`. Indonesian keeps English item names; Spanish and Chinese translate them.
    - Write plain words that players know from other games. Glossary: Shop / Toko (not "Forge"), perk / bonus (not "boon"), monsters / monster (not "hostiles"), game / permainan (not "run"), return to Core / pulang ke Core (not "recall").
    - Resource names come from `rn(k)` (`r_c`, `r_i`, `r_x`, `r_b`): Copper, Iron, Crystal, Blocks / Tembaga, Besi, Kristal, Balok.
@@ -72,7 +73,7 @@ python tests/run_all.py --soak   # + 13-night soak in both modes
    - No white or light backgrounds.
    - Sprites are pixel art drawn in code (`buildTiles`, `buildActors`, `buildExtraArt`, `buildVillageArt`). Keep `image-rendering: pixelated`.
    - Motion is CSS under `MOTION & POLISH`. Entrance animations use `animation-fill-mode: backwards` so hover and press transforms still work afterwards. Lists that re-render (shop, lab, perks, villager) animate only while their screen has the `.fresh` class: call `fresh(id)` when the screen opens, not on re-render. Keep the `prefers-reduced-motion` rule.
-5. **Saves:** the game uses the localStorage keys `deephold_save` (Cozy game), `deephold_save_ch` (Challenge game), `deephold_save_dy` (daily challenge), `deephold_save_pc` (Peaceful game), `deephold_meta`, `deephold_set`, `deephold_best`, `deephold_won` and `deephold_tut`. `preload.js` mirrors every `deephold_*` key to `userData/saves/deephold.json`.
+5. **Saves:** the game uses the localStorage keys `deephold_save` (Cozy game), `deephold_save_ch` (Challenge game), `deephold_save_dy` (daily challenge), `deephold_save_wk` (weekly challenge), `deephold_save_pc` (Peaceful game), `deephold_meta`, `deephold_set`, `deephold_best`, `deephold_won` and `deephold_tut`. `preload.js` mirrors every `deephold_*` key to `userData/saves/deephold.json`.
    - One save per mode (`SLOT_KEY`, `slotOf()`, `readSave(slot)`): starting or losing a game in one mode must never touch another mode's save. `readSave()` rejects a save whose own mode does not match the slot.
    - Anything that pays Rift Shards during a game must be saved in the same step (see `dawnDone()` and the win branch of `endNight()`), or closing the game and replaying the night pays it again.
    - Never break old saves.
@@ -100,7 +101,7 @@ python tests/run_all.py --soak   # + 13-night soak in both modes
    - The exe has an icon (`build/icon.png`, a placeholder made from the Core sprite) and the company name from `author` in `package.json`. ALFA chose the game name as the publisher name, so `author` is "Burrowlight" (app id `com.burrowlight.game`).
 3. **Steam integration** (once ALFA has created the app in Steamworks):
    - Set the App ID.
-   - Create the 32 achievements from `docs/ACHIEVEMENTS.md`.
+   - Create the 34 achievements from `docs/ACHIEVEMENTS.md`.
    - Configure Auto-Cloud (root `%APPDATA%/Burrowlight`, subdirectory `saves`, `*.json`).
    - Add the Steamworks redistributable binaries to the build.
    - Upload with SteamPipe to a private branch.
@@ -126,6 +127,7 @@ Sections are marked with `/* ===== NAME` or `/* ----- name ----- */` comments.
 | Village | `VIL`, `NSV` (NPC services), `DECO_DEF`, `villageDawn()`, `updateVillage()`, `drawVillage()` |
 | Quests and journal | `QUESTS`, `questTick()`, `openJournal()` |
 | Modes, demo, links | `MODE_UI`, `pickMode()`, `newGame()`, `DEMO`, `demoEnd()`, `LINKS`, `dayKey()`, `dailyScore()`, `peaceDawn()`, `seedCode()`/`parseSeed()` |
+| Curses and Weekly (`/* ----- curses and weekly ----- */`) | `CURSES`, `curseV()` (effect, 1 when off), `curseBonus()`, `applyCurses()` (end of `applyRunSetup()`), `curseWave()` (Swarm, used in `startNight()`), `shopUp()` (No Repairs), `playerLightR()` (Darkness), `renderCurses()`/`toggleCurse()` (mode picker), `hudCurses()`, `curseLine()`; `weekKey()`, `weekSeed()`, `weekCurses()`, `weeklyScore()`, `expireWeekly()`, `weeklyCard()` |
 | Enemy AI | `groundAI`, `flyAI`, `burrowAI` + `buildFF` (Dijkstra flow field toward the Core) |
 | Turrets and projectiles | `updateTurrets` (7 defense types), mastery (`MAST`, `openMast()`, `tStat()`), bullets, shells, rockets, bombs (`throwBomb()`, `bombBoom()`) |
 | Treasures, map, photo, records | `FINDS`, `genFinds()`, `takeFind()`; `openMap()`/`drawBigMap()`; `openPhoto()`; `openRecords()` |

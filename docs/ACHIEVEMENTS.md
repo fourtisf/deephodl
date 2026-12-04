@@ -38,7 +38,9 @@ Create these in Steamworks (App Admin → Stats & Achievements). Use the **API n
 | 32 | `tyrant` | Fire Fighter | Defeat the Magma Tyrant. |
 | 33 | `rift` | Into the Rift | Reach the Rift Depths. |
 | 34 | `heart` | Heartbreaker | Destroy the Rift Heart. |
+| 35 | `cursed3` | Curse Breaker | Win a Challenge game with 3 or more curses. |
+| 36 | `weekly` | Weekly Warrior | Survive 10 nights in a Weekly Challenge. |
 
 Translated names and descriptions for Steam's achievement localisation are in the game's language tables in `game/index.html`: keys `n_a_<api name>` (name) and `d_a_<api name>` (description) in `L.id`, `L.es` and `L.zh`.
 
-Achievements are not given in Peaceful mode (no monsters). Achievements 22-32 were added in version 1.3, 33-34 in version 1.5.
+Achievements are not given in Peaceful mode (no monsters). Achievements 22-32 were added in version 1.3, 33-36 in version 1.5 (Rift Depths, curses and the Weekly Challenge).

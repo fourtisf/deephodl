@@ -135,7 +135,7 @@ async def main():
         check('low graphics can be switched on and off and is remembered',g==[True,'low',False],g)
         a=await ev("()=>__DH.ACH.map(a=>a.id)")
         docs=(pathlib.Path(__file__).resolve().parent.parent/'docs'/'ACHIEVEMENTS.md').read_text(encoding='utf-8')
-        check('34 achievements, all listed in docs/ACHIEVEMENTS.md',len(a)==34 and all(f'`{x}`' in docs for x in a),len(a))
+        check('36 achievements, all listed in docs/ACHIEVEMENTS.md',len(a)==36 and all(f'`{x}`' in docs for x in a),len(a))
 
         # ---- Peaceful mode
         await fresh()
