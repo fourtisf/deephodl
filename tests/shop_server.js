@@ -2,7 +2,7 @@
 /*
  * Tests for the gems shop server (server/shop.js, docs/SHOP.md section 1).
  * Runs the server in-process against a mock of the Steam Web API (plain HTTP on 127.0.0.1),
- * with a temp data folder, background timers off and a fake clock.
+ * with a temp data folder, background timers off (one section runs them for real at 100 ms) and a fake clock.
  *
  *   node tests/shop_server.js     -> "NO ERRORS" as the last line when everything passed, exit code 1 otherwise
  */
@@ -12,8 +12,12 @@ const crypto = require('crypto');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const { execFileSync } = require('child_process');
-const { createServer } = require('../server/shop.js');
+const { execFileSync, spawnSync } = require('child_process');
+const { createServer, forgetPlayer, rateKeyOf } = require('../server/shop.js');
+// macOS has only 127.0.0.1 on the loopback, so the checks that bind 127.0.0.2-6 are skipped there.
+const MULTI_LOOPBACK = process.platform !== 'darwin';
+// Windows reports file modes as 0666: the POSIX permission checks only run elsewhere.
+const POSIX_MODES = process.platform !== 'win32';
 
 const KEY = 'MOCKKEY' + crypto.randomBytes(12).toString('hex').toUpperCase(); // fake publisher key
 const APPID = '480';
@@ -24,7 +28,8 @@ const iso = (ms) => new Date(ms).toISOString().replace(/\.\d{3}Z$/, 'Z');
 // Fake players. The SteamIDs are below the range Steam uses for real accounts.
 const P = {};
 [['id', 'IDR', 'ID'], ['gb', 'GBP', 'GB'], ['eu', 'EUR', 'DE'], ['lock', 'USD', 'US', { status: 'Locked' }], ['nfo', '', '', { userinfo: 'fail' }],
-  ['ban', 'USD', 'US', { banned: true }], ['un', 'USD', 'US'], ['ref', 'USD', 'US'], ['ref2', 'USD', 'US'], ['ref3', 'USD', 'US'], ['sw', 'USD', 'US'], ['many', 'USD', 'US']]
+  ['ban', 'USD', 'US', { banned: true }], ['un', 'USD', 'US'], ['ref', 'USD', 'US'], ['ref2', 'USD', 'US'], ['ref3', 'USD', 'US'], ['sw', 'USD', 'US'], ['many', 'USD', 'US'],
+  ['day', 'USD', 'US'], ['cb', 'USD', 'US'], ['rf', 'USD', 'US'], ['tm', 'USD', 'US'], ['two', 'USD', 'US']]
   .forEach(([name, currency, country, extra], i) => {
     const n = String(i + 1).padStart(2, '0');
     P[name] = Object.assign({ steamid: '765611900000000' + n, ticket: '140000000a0b0c' + n + crypto.randomBytes(8).toString('hex'), currency, country }, extra || {});
@@ -32,9 +37,11 @@ const P = {};
 
 /* ----- checks ----- */
 let passes = 0, fails = 0;
+const failed = [];
 function ok(cond, name, info) {
   if (cond) { passes++; return true; }
   fails++;
+  failed.push(name);
   let s = '';
   if (info !== undefined) { try { s = ' -> ' + JSON.stringify(info).slice(0, 600); } catch (e) { s = ' -> ' + String(info); } }
   console.log('FAIL: ' + name + s);
@@ -128,7 +135,10 @@ function startMock() {
     if (method === 'GetReport') {
       const from = Date.parse(params.time);
       if (isNaN(from) || !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/.test(params.time)) m.violations.push('GetReport time ' + params.time);
-      const orders = m.report.filter((o) => Date.parse(o.time) >= from).slice(0, Number(params.maxresults) || 1000);
+      if (params.type !== 'GAMESALES' && params.type !== 'CHARGEBACK') m.violations.push('GetReport type ' + params.type);
+      // A report line belongs to GAMESALES unless it says otherwise (rtype); rtype 'both' is in both reports.
+      const orders = m.report.filter((o) => Date.parse(o.time) >= from && ((o.rtype || 'GAMESALES') === params.type || o.rtype === 'both'))
+        .slice(0, Number(params.maxresults) || 1000).map((o) => { const x = Object.assign({}, o); delete x.rtype; return x; });
       return okp({ count: orders.length, orders });
     }
     return send(404, '{}');
@@ -174,9 +184,10 @@ async function main() {
   const dataDir = path.join(tmp, 'data');
   const logs = [];
   const tokens = [];
+  let failNext = null; // (db draft) -> true makes that db write fail (opts.failWrite)
   const opts = (extra) => Object.assign({
     steamKey: KEY, appid: APPID, sandbox: true, dataDir, steamApi: 'http://127.0.0.1:' + mock.port, identity: IDENTITY,
-    now: () => T, timers: false, steamTimeout: 1000, log: (s) => logs.push(String(s)),
+    now: () => T, timers: false, steamTimeout: 1000, log: (s) => logs.push(String(s)), failWrite: (d) => !!(failNext && failNext(d)),
   }, extra || {});
   let shop = createServer(opts());
   PORT = await shop.listen(0);
@@ -234,6 +245,7 @@ async function main() {
       { id: 'g3000', gems: 3000, amount: 20699900, currency: 'IDR' }]), 'store in IDR', r.body.store);
     ok(JSON.stringify(r.body.store.skins) === JSON.stringify(['aurora', 'quartz', 'bastion', 'comet', 'circuit', 'aegis'].map((id) => ({ id, gems: 500 }))), 'six skins at 500 gems', r.body.store.skins);
     ok(r.body.wallet && r.body.wallet.gems === 0 && Array.isArray(r.body.wallet.owned) && !r.body.wallet.owned.length && r.body.wallet.ent && r.body.wallet.ent.p && r.body.wallet.ent.s, 'new player has an empty signed wallet', r.body.wallet);
+    ok(!JSON.parse(fs.readFileSync(path.join(dataDir, 'db.json'), 'utf8')).players[P.id.steamid], 'signing in leaves no player record (made on the first buy or unlock)');
     let c = lastCall('AuthenticateUserTicket');
     ok(c.http === 'GET' && c.params.ticket === P.id.ticket && c.params.identity === IDENTITY && c.params.appid === APPID && c.params.key === KEY, 'AuthenticateUserTicket: GET with key, appid, ticket, identity', c);
     c = lastCall('GetUserInfo');
@@ -262,6 +274,11 @@ async function main() {
     ok(r.status === 200 && r.body.canBuy === false && r.body.currency === 'USD', 'failing GetUserInfo: canBuy false, USD', r.body);
     r = await req('GET', '/v1/session');
     ok(r.status === 405 && r.body.error === 'badreq', 'GET /v1/session -> badreq', r);
+    const two1 = (await sess(P.two)).body.token, two2 = (await sess(P.two)).body.token;
+    const w1 = await req('GET', '/v1/wallet', { token: two1 }), w2 = await req('GET', '/v1/wallet', { token: two2 });
+    ok(two1 && two2 && two1 !== two2 && w1.status === 401 && w2.status === 200, 'one live session per SteamID: a new sign-in replaces the old token', [w1.status, w2.status]);
+    ok(rateKeyOf('203.0.113.7') === '203.0.113.7' && rateKeyOf('2001:db8:0:5::1') === rateKeyOf('2001:0db8:0000:0005:ffff:1:2:3') && rateKeyOf('2001:db8:0:5::1') !== rateKeyOf('2001:db8:0:6::1'),
+      'rate limits key IPv4 by address and IPv6 by its /64 prefix', [rateKeyOf('2001:db8:0:5::1'), rateKeyOf('2001:0db8:0000:0005:ffff:1:2:3')]);
 
     /* ---------------- buy ---------------- */
     section('buy');
@@ -323,6 +340,17 @@ async function main() {
     r = await confirm(tMany, rs[0].body.orderid, false);
     r = await buy(tMany, 'g500');
     ok(r.status === 200, 'closing an order frees a slot', r);
+    const tDay = await tok(P.day);
+    const dayOrders = [];
+    for (let i = 0; i < 30; i++) {
+      if (i === 15) T += 61e3; // stay under the 60 requests a minute per player
+      const b = await buy(tDay, 'g500');
+      if (b.status === 200) { dayOrders.push(b.body.orderid); await confirm(tDay, b.body.orderid, false); }
+    }
+    r = await buy(tDay, 'g500');
+    ok(dayOrders.length === 30 && r.status === 429 && r.body.error === 'rate', 'at most 30 orders per player in 24 hours, canceled ones included', [dayOrders.length, r]);
+    ok(!readDb().players[P.lock.steamid] && !readDb().players[P.nfo.steamid], 'players who only looked at the shop have no record');
+    ok(readDb().players[P.day.steamid] && readDb().players[P.day.steamid].gems === 0, 'the first buy makes the player record');
 
     /* ---------------- confirm ---------------- */
     section('confirm');
@@ -557,9 +585,12 @@ async function main() {
       ro('777777', P.ref.steamid, 'Refunded', iso(T)), // not our order: ignored
       ro(oidA, P.id.steamid, 'Refunded', iso(T0 - 3600e3)), // older than reportTime: not returned by Steam
     ];
+    const nRep = calls('GetReport').length;
     let rep = await shop.runReport();
-    c = lastCall('GetReport');
-    ok(c.http === 'GET' && sorted(c.params) === sorted({ key: KEY, appid: APPID, type: 'GAMESALES', time: rt0, maxresults: '1000' }), 'GetReport: GET with key, appid, type GAMESALES, time, maxresults 1000', c);
+    const repCalls = calls('GetReport').slice(nRep);
+    c = repCalls[0];
+    ok(c && c.http === 'GET' && sorted(c.params) === sorted({ key: KEY, appid: APPID, type: 'GAMESALES', time: rt0, maxresults: '1000' }), 'GetReport: GET with key, appid, type GAMESALES, time, maxresults 1000', c);
+    ok(repCalls.length === 2 && repCalls[1].params.type === 'CHARGEBACK' && repCalls[1].params.time === rt0 && repCalls[1].params.maxresults === '1000', 'GetReport type CHARGEBACK is polled too, with its own cursor', repCalls.map((x) => x.params));
     ok(await gems(tRef) === 0 && await owned(tRef) === '', 'refund with the gems spent: -500, skin removed (+500) -> 0, no skins');
     ok(await gems(tRef2) === 500, 'chargeback: -500 from 1000 -> 500');
     ok(await gems(tRef3) === 0 && await owned(tRef3) === 'aurora,quartz', 'partial refund: the latest skin (comet) is removed', await owned(tRef3));
@@ -570,12 +601,41 @@ async function main() {
     ok(db.reportTime === iso(T + 1000), 'reportTime moves to the newest report line', db.reportTime);
     ok(rep && rep.refunds === 3, 'three refunds applied', rep);
     rep = await shop.runReport();
-    ok(lastCall('GetReport').params.time === iso(T + 1000), 'next report starts at the saved time');
+    ok(calls('GetReport').filter((x) => x.params.type === 'GAMESALES').pop().params.time === iso(T + 1000), 'next report starts at the saved time');
     ok(await gems(tRef) === 0 && await owned(tRef) === '' && await gems(tRef2) === 500 && await gems(tRef3) === 0 && await owned(tRef3) === 'aurora,quartz' && rep.refunds === 0,
       'running the report again does not take gems twice', rep);
     const refundLines = ledger().filter((l) => l.kind === 'refund');
     ok(refundLines.length === 3 && new Set(refundLines.map((l) => l.orderid)).size === 3, 'one ledger refund line per order', refundLines);
     ok(readDb().players[P.id.steamid].gems === 3000, 'orders older than reportTime are not touched');
+    ok(readDb().reportTimeCb === rt0, 'an empty CHARGEBACK report leaves its cursor where it was', readDb().reportTimeCb);
+    // A chargeback listed only in the CHARGEBACK report, and a refund listed in both: each taken back once.
+    const tCb = await tok(P.cb);
+    const oCb1 = await paid(tCb, 'g500'), oCb2 = await paid(tCb, 'g1000');
+    ok(await gems(tCb) === 1500, 'chargeback player has 1500 gems');
+    mock.report.push(Object.assign(ro(oCb1, P.cb.steamid, 'Chargedback', iso(T + 3000)), { rtype: 'CHARGEBACK' }));
+    mock.report.push(Object.assign(ro(oCb2, P.cb.steamid, 'Refunded', iso(T + 2000)), { rtype: 'both' }));
+    rep = await shop.runReport();
+    db = readDb();
+    ok(await gems(tCb) === 0 && db.orders[oCb1].status === 'refunded' && db.orders[oCb2].status === 'refunded' && rep.refunds === 2,
+      'a chargeback only in the CHARGEBACK report is taken back; a refund in both reports only once', [rep, db.orders[oCb1].status, db.orders[oCb2].status]);
+    ok(db.reportTimeCb === iso(T + 3000) && db.reportTime === iso(T + 2000), 'each report moves its own cursor', [db.reportTime, db.reportTimeCb]);
+    ok(ledger().filter((l) => l.kind === 'refund' && (l.orderid === oCb1 || l.orderid === oCb2)).length === 2, 'one ledger refund line per charged-back order');
+    // A refund that fails to save: the cursor stops at it, and the next run applies it.
+    const tRf = await tok(P.rf);
+    const oRf = await paid(tRf, 'g500');
+    const oRfOk = await paid(tRf, 'g500');
+    const cur0 = readDb().reportTime;
+    mock.report.push(ro(oRf, P.rf.steamid, 'Refunded', iso(T + 10e3)));
+    mock.report.push(ro(oRfOk, P.rf.steamid, 'Succeeded', iso(T + 20e3))); // a later line in the same page
+    failNext = (d) => !!(d.orders[oRf] && d.orders[oRf].refund);
+    rep = await shop.runReport();
+    failNext = null;
+    db = readDb();
+    ok(db.orders[oRf].status === 'done' && !db.orders[oRf].refund && db.players[P.rf.steamid].gems === 1000 && logs.some((l) => l === 'report error on ' + oRf + ': EIO'), 'a refund whose db write fails changes nothing', [db.orders[oRf], db.players[P.rf.steamid]]);
+    ok(db.reportTime === iso(T + 10e3) && Date.parse(db.reportTime) > Date.parse(cur0), 'the report cursor stops at the refund that failed to save (not at the later line)', db.reportTime);
+    rep = await shop.runReport();
+    db = readDb();
+    ok(db.orders[oRf].status === 'refunded' && db.players[P.rf.steamid].gems === 500 && rep.refunds === 1 && db.reportTime === iso(T + 20e3), 'the next report run applies it once and moves on', [rep, db.reportTime, db.players[P.rf.steamid]]);
 
     /* ---------------- pending sweep ---------------- */
     section('sweep');
@@ -621,6 +681,24 @@ async function main() {
     db = readDb();
     ok(db.orders[sd].status === 'done', 'once Steam answers again, the Approved order is finalized and credited', db.orders[sd]);
     ok(db.orders[sf].status === 'done' && fin(sf) === 1 && db.players[P.sw.steamid].gems === 2000, 'the lost finalized order is credited once Steam answers (no second FinalizeTxn)', [db.orders[sf], fin(sf)]);
+    ok(sw.purged === 0 && db.orders[oidC] && db.orders[sb], 'ended orders younger than 7 days are kept', sw);
+    const tDay2 = await tok(P.day);
+    r = await buy(tDay2, 'g500');
+    ok(r.status === 200, 'a day later the player may buy again', r);
+    await confirm(tDay2, r.body.orderid, false);
+
+    /* ---------------- purge of orders that ended without money ---------------- */
+    section('purge');
+    T += 7 * 24 * 3600e3 + 3600e3;
+    const nOrders = Object.keys(readDb().orders).length;
+    sw = await shop.runSweep();
+    db = readDb();
+    const gone = (x) => !db.orders[x];
+    ok(gone(oidC) && gone(oidInitFail) && gone(sb) && gone(sc) && dayOrders.every(gone), 'canceled and expired orders with no finalize attempt and no credit are deleted after 7 days',
+      [db.orders[oidC], db.orders[sb], dayOrders.filter((x) => !gone(x)).length]);
+    ok(db.orders[oidE2] && db.orders[oidE2].status === 'canceled' && db.orders[oidE2].fin === 1, 'a canceled order with a finalize attempt is kept (money may have moved)', db.orders[oidE2]);
+    ok(db.orders[oidA] && db.orders[oidA].status === 'done' && db.orders[oRef].status === 'refunded' && db.orders[oidS4].status === 'pending', 'done, refunded and pending orders are kept');
+    ok(sw.purged > 30 && sw.purged === nOrders - Object.keys(db.orders).length, 'the sweep reports how many it deleted', [sw, nOrders]);
 
     /* ---------------- auth on every endpoint ---------------- */
     section('auth');
@@ -669,43 +747,73 @@ async function main() {
 
     /* ---------------- rate limits ---------------- */
     section('rate');
-    const tR = await tok(P.gb);
+    let tR = await tok(P.gb);
     T += 61e3;
+    const lip = (n) => (MULTI_LOOPBACK ? '127.0.0.' + n : undefined);
     rs = [];
-    for (let i = 0; i < 60; i++) rs.push(await req('GET', '/v1/wallet', { token: tR, local: i < 30 ? '127.0.0.2' : '127.0.0.3' }));
+    for (let i = 0; i < 60; i++) rs.push(await req('GET', '/v1/wallet', { token: tR, local: lip(i < 30 ? 2 : 3) }));
     ok(rs.every((x) => x.status === 200), '60 requests a minute with one token are fine', rs.filter((x) => x.status !== 200));
-    r = await req('GET', '/v1/wallet', { token: tR, local: '127.0.0.4' });
+    r = await req('GET', '/v1/wallet', { token: tR, local: lip(4) });
     ok(r.status === 429 && r.text === '{"error":"rate"}', '61st request with the same token (from a fresh IP) -> rate', r);
-    rs = [];
-    for (let i = 0; i < 30; i++) rs.push(await req('POST', '/v1/session', { body: { ticket: P.gb.ticket, lang: 'en' }, local: '127.0.0.5' }));
-    ok(rs.every((x) => x.status === 200), '30 sign-ins a minute from one IP (players behind one NAT) are fine', rs.filter((x) => x.status !== 200));
-    r = await req('POST', '/v1/session', { body: { ticket: P.gb.ticket, lang: 'en' }, local: '127.0.0.5' });
-    ok(r.status === 429 && r.body.error === 'rate', '31st sign-in from the same IP -> rate', r);
-    rs = [];
-    for (let i = 0; i < 569; i++) rs.push(await req('GET', '/v1/wallet', { local: '127.0.0.5' }));
-    ok(rs.every((x) => x.status === 401), '600 requests a minute from one IP get through to auth', rs.filter((x) => x.status !== 401).slice(0, 3));
-    r = await req('GET', '/v1/wallet', { local: '127.0.0.5' });
-    ok(r.status === 429 && r.text === '{"error":"rate"}', '601st request from the same IP -> rate', r);
-    r = await req('GET', '/v1/wallet', { local: '127.0.0.6' });
-    ok(r.status === 401, 'another IP is not limited', r);
+    tR = await tok(P.gb);
+    r = await req('GET', '/v1/wallet', { token: tR, local: lip(4) });
+    ok(r.status === 429 && r.body.error === 'rate', 'signing in again does not reset the per-player limit', r);
+    if (!MULTI_LOOPBACK) console.log('skipped: per-IP limit checks (they bind 127.0.0.5 and 127.0.0.6, which macOS does not have)');
+    else {
+      rs = [];
+      for (let i = 0; i < 30; i++) rs.push(await req('POST', '/v1/session', { body: { ticket: P.eu.ticket, lang: 'en' }, local: '127.0.0.5' }));
+      ok(rs.every((x) => x.status === 200), '30 sign-ins a minute from one IP (players behind one NAT) are fine', rs.filter((x) => x.status !== 200));
+      r = await req('POST', '/v1/session', { body: { ticket: P.eu.ticket, lang: 'en' }, local: '127.0.0.5' });
+      ok(r.status === 429 && r.body.error === 'rate', '31st sign-in from the same IP -> rate', r);
+      rs = [];
+      for (let i = 0; i < 569; i++) rs.push(await req('GET', '/v1/wallet', { local: '127.0.0.5' }));
+      ok(rs.every((x) => x.status === 401), '600 requests a minute from one IP get through to auth', rs.filter((x) => x.status !== 401).slice(0, 3));
+      r = await req('GET', '/v1/wallet', { local: '127.0.0.5' });
+      ok(r.status === 429 && r.text === '{"error":"rate"}', '601st request from the same IP -> rate', r);
+      r = await req('GET', '/v1/wallet', { local: '127.0.0.6' });
+      ok(r.status === 401, 'another IP is not limited', r);
+    }
     T += 61e3;
-    r = await req('GET', '/v1/wallet', { token: tR, local: '127.0.0.5' });
+    r = await req('GET', '/v1/wallet', { token: tR, local: lip(5) });
     ok(r.status === 200, 'limits reset after a minute', r);
+    T += 3 * 61e3;
+    r = await req('GET', '/v1/wallet', { token: tR, local: lip(5) });
+    ok(r.status === 200, 'limits still work after minutes without requests (old keys dropped)', r);
 
     /* ---------------- restart ---------------- */
     section('startup checks');
-    const bad = (name, setup) => {
+    const bad = (name, want, setup, extra) => {
       const d = path.join(tmp, 'bad-' + name);
       fs.mkdirSync(d);
       setup(d);
       let err = null;
-      try { createServer(opts({ dataDir: d })); } catch (e) { err = e; }
-      ok(err && !String(err.message).includes(KEY), 'refuses to start: ' + name, err && err.message);
+      try { createServer(opts(Object.assign({ dataDir: d }, extra || {}))); } catch (e) { err = e; }
+      ok(err && want.test(String(err.message)) && !String(err.message).includes(KEY), 'refuses to start: ' + name, err && err.message);
       return err;
     };
-    bad('damaged db.json', (d) => { fs.copyFileSync(path.join(dataDir, 'sign_key.pem'), path.join(d, 'sign_key.pem')); fs.writeFileSync(path.join(d, 'db.json'), '{"players":{'); });
-    bad('db.json missing but ledger has entries', (d) => { fs.copyFileSync(path.join(dataDir, 'sign_key.pem'), path.join(d, 'sign_key.pem')); fs.writeFileSync(path.join(d, 'ledger.jsonl'), '{"kind":"credit"}\n'); });
-    bad('sign_key.pem missing but db.json exists', (d) => { fs.copyFileSync(path.join(dataDir, 'db.json'), path.join(d, 'db.json')); });
+    const keyTo = (d) => fs.copyFileSync(path.join(dataDir, 'sign_key.pem'), path.join(d, 'sign_key.pem'));
+    bad('damaged db.json', /db\.json .* is damaged; restore it from a backup/, (d) => { keyTo(d); fs.writeFileSync(path.join(d, 'db.json'), '{"players":{'); });
+    bad('db.json missing but ledger has entries', /db\.json is missing .* ledger\.jsonl has entries/, (d) => { keyTo(d); fs.writeFileSync(path.join(d, 'ledger.jsonl'), '{"kind":"credit"}\n'); });
+    bad('sign_key.pem missing but db.json exists', /sign_key\.pem is missing .* restore sign_key\.pem/, (d) => { fs.copyFileSync(path.join(dataDir, 'db.json'), path.join(d, 'db.json')); });
+    ok(readDb().sandbox === true, 'db.json records that it belongs to the sandbox shop', readDb().sandbox);
+    bad('sandbox data with SHOP_SANDBOX=0', /belongs to the sandbox \(SHOP_SANDBOX=1\) shop.*separate SHOP_DATA folder for live/, (d) => { keyTo(d); fs.copyFileSync(path.join(dataDir, 'db.json'), path.join(d, 'db.json')); }, { sandbox: false });
+    bad('live data with SHOP_SANDBOX=1', /belongs to the live \(SHOP_SANDBOX=0\) shop/, (d) => {
+      keyTo(d); fs.writeFileSync(path.join(d, 'db.json'), JSON.stringify(Object.assign(readDb(), { sandbox: false })));
+    }, { sandbox: true });
+    {
+      // A db.json from before the field existed is marked with the mode it is started in.
+      const d = path.join(tmp, 'old-db');
+      fs.mkdirSync(d);
+      keyTo(d);
+      const old = readDb();
+      delete old.sandbox; delete old.reportTimeCb;
+      fs.writeFileSync(path.join(d, 'db.json'), JSON.stringify(old));
+      let e2 = null;
+      try { createServer(opts({ dataDir: d, sandbox: false })); } catch (e) { e2 = e; }
+      const nd = JSON.parse(fs.readFileSync(path.join(d, 'db.json'), 'utf8'));
+      ok(!e2 && nd.sandbox === false && nd.reportTimeCb === old.reportTime && Object.keys(nd.orders).length === Object.keys(old.orders).length,
+        'an older db.json without the mode is marked on start; the CHARGEBACK cursor starts at the GAMESALES one', [e2 && e2.message, nd.sandbox, nd.reportTimeCb]);
+    }
     let cerr = null;
     const cat = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'server', 'catalog.json'), 'utf8'));
     cat.packs[0].prices.IDR = 4499950;
@@ -742,6 +850,40 @@ async function main() {
     const wEnt = (await wallet(tId2)).body.wallet.ent;
     ok(crypto.verify(null, Buffer.from(wEnt.p), pubBefore, Buffer.from(wEnt.s, 'base64')), 'entitlements after a restart verify with the old public key');
 
+    /* ---------------- forget a player (admin, service stopped) ---------------- */
+    section('forget');
+    await shop.close();
+    const ledN = ledger().length;
+    const dbF0 = readDb();
+    let fr = forgetPlayer({ dataDir, steamid: P.ref2.steamid, now: () => T });
+    ok(!fr.ok && /still has 500 gems and 0 skin\(s\).*--force.*Nothing changed/.test(fr.msg) && readDb().players[P.ref2.steamid], 'forget refuses while the player has gems', fr);
+    fr = forgetPlayer({ dataDir, steamid: P.ref3.steamid, now: () => T });
+    ok(!fr.ok && /0 gems and 2 skin\(s\).*--force/.test(fr.msg), 'forget refuses while the player has skins', fr);
+    fr = forgetPlayer({ dataDir, steamid: P.id.steamid, force: true, now: () => T });
+    ok(!fr.ok && /1 open order\(s\) that may still be paid/.test(fr.msg) && readDb().players[P.id.steamid], 'forget refuses while the player has an open order, even with --force', fr);
+    fr = forgetPlayer({ dataDir, steamid: 'abc' });
+    ok(!fr.ok && /^usage: node server\/shop\.js --forget <steamid>/.test(fr.msg), 'forget with a bad steamid prints the usage', fr);
+    fr = forgetPlayer({ dataDir, steamid: P.lock.steamid });
+    ok(fr.ok && /has no record/.test(fr.msg), 'forget of a player with no record changes nothing', fr);
+    ok(ledger().length === ledN && JSON.stringify(readDb()) === JSON.stringify(dbF0), 'refused forgets change neither db.json nor the ledger');
+    const cli = spawnSync(process.execPath, [path.join(__dirname, '..', 'server', 'shop.js'), '--forget', P.ref2.steamid], { env: Object.assign({}, process.env, { SHOP_DATA: dataDir }), encoding: 'utf8' });
+    ok(cli.status === 1 && /^shop: player \d+ still has 500 gems/.test(cli.stderr), 'node server/shop.js --forget refuses with exit code 1', [cli.status, cli.stderr, cli.stdout]);
+    const refOrders = Object.keys(dbF0.orders).filter((k) => dbF0.orders[k].steamid === P.ref.steamid);
+    fr = forgetPlayer({ dataDir, steamid: P.ref.steamid, now: () => T });
+    db = readDb();
+    ok(fr.ok && !db.players[P.ref.steamid] && refOrders.length === 1 && refOrders.every((k) => !db.orders[k]), 'forget deletes a player with nothing left and their finished orders', [fr, refOrders]);
+    const cli2 = spawnSync(process.execPath, [path.join(__dirname, '..', 'server', 'shop.js'), '--forget', P.ref2.steamid, '--force'], { env: Object.assign({}, process.env, { SHOP_DATA: dataDir }), encoding: 'utf8' });
+    db = readDb();
+    const fl = ledger().filter((l) => l.kind === 'forget');
+    ok(cli2.status === 0 && /deleted/.test(cli2.stdout) && !db.players[P.ref2.steamid] && !Object.values(db.orders).some((x) => x.steamid === P.ref2.steamid), '--force deletes a player who still has gems', [cli2.status, cli2.stdout, cli2.stderr]);
+    ok(fl.length === 2 && fl[0].steamid === P.ref.steamid && fl[0].gems === 0 && fl[1].steamid === P.ref2.steamid && fl[1].gems === -500 && fl[1].force === true && fl[1].orders === 2,
+      'each forget writes one {kind:"forget"} ledger line (gems taken to 0)', fl);
+    ok(db.reportTime === dbF0.reportTime && Object.keys(db.players).length === Object.keys(dbF0.players).length - 2, 'forget touches nothing else');
+    shop = createServer(opts());
+    PORT = await shop.listen(0);
+    r = await sess(P.ref);
+    ok(r.status === 200 && r.body.wallet.gems === 0 && r.body.wallet.owned.length === 0 && !readDb().players[P.ref.steamid], 'a forgotten player who signs in again gets an empty wallet and no record', r.body && r.body.wallet);
+
     /* ---------------- live interface ---------------- */
     section('live interface');
     mock.sandbox = false;
@@ -757,7 +899,7 @@ async function main() {
     section('tls');
     let haveSsl = true;
     try { execFileSync('openssl', ['version'], { stdio: 'ignore' }); } catch (e) { haveSsl = false; }
-    if (!haveSsl) console.log('skipped: openssl not found');
+    if (!haveSsl) console.log('skipped: TLS checks (openssl is not on PATH, so no test certificate can be made)');
     else {
       const tdir = path.join(tmp, 'tls');
       fs.mkdirSync(tdir);
@@ -778,13 +920,60 @@ async function main() {
 
     /* ---------------- plain HTTP stays on 127.0.0.1 ---------------- */
     section('loopback only');
-    const lo = createServer(opts({ dataDir: path.join(tmp, 'data-lo'), host: '0.0.0.0' }));
-    const loPort = await lo.listen(0);
-    r = await req('GET', '/v1/wallet', { port: loPort });
-    let other = null;
-    try { other = await req('GET', '/v1/wallet', { port: loPort, host: '127.0.0.2' }); } catch (e) { other = e.code || 'error'; }
-    ok(r.status === 401 && typeof other === 'string', 'without TLS the server listens on 127.0.0.1 only (even if asked for 0.0.0.0)', other);
-    await lo.close();
+    if (!MULTI_LOOPBACK) console.log('skipped: loopback-only check (it connects to 127.0.0.2, which macOS does not have)');
+    else {
+      const lo = createServer(opts({ dataDir: path.join(tmp, 'data-lo'), host: '0.0.0.0' }));
+      const loPort = await lo.listen(0);
+      r = await req('GET', '/v1/wallet', { port: loPort });
+      let other = null;
+      try { other = await req('GET', '/v1/wallet', { port: loPort, host: '127.0.0.2' }); } catch (e) { other = e.code || 'error'; }
+      ok(r.status === 401 && typeof other === 'string', 'without TLS the server listens on 127.0.0.1 only (even if asked for 0.0.0.0)', other);
+      await lo.close();
+    }
+
+    /* ---------------- without STEAM_KEY / STEAM_APPID ---------------- */
+    section('unconfigured');
+    const nLogs = logs.length;
+    const unc = createServer(opts({ dataDir: path.join(tmp, 'data-unconf'), steamKey: '', appid: '' }));
+    const unPort = await unc.listen(0);
+    const nCalls = mock.calls.length;
+    for (const [m, p, body, token] of [['POST', '/v1/session', { ticket: P.gb.ticket, lang: 'en' }], ['GET', '/v1/session'], ['GET', '/v1/wallet'], ['GET', '/v1/wallet', undefined, '0'.repeat(64)],
+      ['POST', '/v1/buy', { pack: 'g500' }], ['POST', '/v1/confirm', { orderid: '1', authorized: true }], ['POST', '/v1/status', { orderid: '1' }], ['POST', '/v1/unlock', { skin: 'aurora' }]]) {
+      r = await req(m, p, { port: unPort, body, token });
+      ok(r.status === 503 && r.text === '{"error":"steam"}', 'unconfigured: ' + m + ' ' + p + (token ? ' (with a token)' : '') + ' -> 503 steam', r);
+    }
+    r = await req('GET', '/v1/nope', { port: unPort });
+    ok(r.status === 404 && r.body.error === 'notfound', 'unconfigured: unknown path is still notfound', r);
+    ok(mock.calls.length === nCalls, 'unconfigured: nothing reaches Steam');
+    ok(logs.slice(nLogs).some((l) => /^WARNING: STEAM_KEY or STEAM_APPID is not set/.test(l)), 'unconfigured: a warning is logged at start');
+    const us = await unc.runSweep(), ur = await unc.runReport();
+    ok(us.checked === 0 && ur.orders === 0 && mock.calls.length === nCalls, 'unconfigured: the sweep and the report do nothing', [us, ur]);
+    await unc.close();
+
+    /* ---------------- background timers (real, 100 ms) ---------------- */
+    section('timers');
+    const tdir = path.join(tmp, 'data-timers');
+    const tsrv = createServer(opts({ dataDir: tdir, timers: true, sweepMs: 100, reportMs: 100 }));
+    const tport = await tsrv.listen(0);
+    const ts1 = await req('POST', '/v1/session', { port: tport, body: { ticket: P.tm.ticket, lang: 'en' } });
+    const tb = await req('POST', '/v1/buy', { port: tport, token: ts1.body && ts1.body.token, body: { pack: 'g500' } });
+    const toid = tb.body && tb.body.orderid;
+    if (toid) approve(toid); // paid; the game never confirms
+    T += 61e3;               // older than the sweep's 1 minute
+    const nGr = calls('GetReport').length;
+    const tStart = Date.now();
+    let swept = false, reported = false;
+    while (Date.now() - tStart < 3000 && !(swept && reported)) {
+      await new Promise((res) => setTimeout(res, 50));
+      swept = !!(toid && JSON.parse(fs.readFileSync(path.join(tdir, 'db.json'), 'utf8')).orders[toid].status === 'done');
+      reported = calls('GetReport').length - nGr >= 4; // GAMESALES + CHARGEBACK, at least twice
+    }
+    ok(ts1.status === 200 && tb.status === 200 && swept && fin(toid) === 1 && mock.txns.get(toid).queries >= 1, 'the sweep timer finds and credits a paid order by itself', [ts1.status, tb.status, toid && mock.txns.get(toid)]);
+    ok(reported, 'the report timer polls GetReport by itself (every 100 ms here)', calls('GetReport').length - nGr);
+    await tsrv.close();
+    const afterClose = calls('GetReport').length;
+    await new Promise((res) => setTimeout(res, 300));
+    ok(calls('GetReport').length === afterClose, 'close() stops the timers');
 
     /* ---------------- secrets and files ---------------- */
     section('secrets');
@@ -796,9 +985,12 @@ async function main() {
     ok(tokens.length > 10 && tokens.every((t) => !all.includes(t) && !dbText.includes(t)), 'tokens are never logged or stored');
     ok(logs.some((l) => new RegExp('^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\dZ POST /v1/buy 200 \\d+ms ' + P.id.steamid + '$').test(l)), 'one log line per request: time method path status ms steamid');
     ok(logs.some((l) => / GET \/v1\/wallet 401 \d+ms -$/.test(l)), 'log line without a known steamid');
-    ok((fs.statSync(path.join(dataDir, 'sign_key.pem')).mode & 0o777) === 0o600, 'sign_key.pem is mode 0600');
-    ok((fs.statSync(path.join(tmp, 'data-live')).mode & 0o777) === 0o700, 'a new data folder is mode 0700');
-    ok((fs.statSync(path.join(dataDir, 'db.json')).mode & 0o077) === 0, 'db.json is private to the service user');
+    if (!POSIX_MODES) console.log('skipped: file mode checks (Windows has no POSIX file modes)');
+    else {
+      ok((fs.statSync(path.join(dataDir, 'sign_key.pem')).mode & 0o777) === 0o600, 'sign_key.pem is mode 0600');
+      ok((fs.statSync(path.join(tmp, 'data-live')).mode & 0o777) === 0o700, 'a new data folder is mode 0700');
+      ok((fs.statSync(path.join(dataDir, 'db.json')).mode & 0o077) === 0, 'db.json is private to the service user');
+    }
     ok(!fs.existsSync(path.join(dataDir, 'db.json.tmp')), 'no temp file left after atomic writes');
     db = readDb();
     const sums = {};
@@ -817,10 +1009,13 @@ async function main() {
 const guard = setTimeout(() => { console.log('FAIL: test run timed out'); process.exit(1); }, 120e3);
 guard.unref();
 main().then(() => {
+  // The names of failed checks go on the last lines, where tests/run_all.py shows them.
+  if (failed.length) console.log('FAILED: ' + failed.join(' | '));
   console.log(passes + ' checks passed, ' + fails + ' failed');
   if (fails) process.exit(1);
   console.log('NO ERRORS');
 }, (e) => {
   console.log('FAIL: ' + (e && e.stack || e));
+  if (failed.length) console.log('FAILED: ' + failed.join(' | '));
   process.exit(1);
 });

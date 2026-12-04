@@ -8,7 +8,9 @@
 #
 # Afterwards put STEAM_KEY and STEAM_APPID in /etc/burrowlight-shop.env and run
 #   systemctl restart burrowlight-shop
-# The last thing it prints is the content for the app's shop.json (url, cert, fingerprint, pub, identity).
+# (until then every endpoint answers 503). It also installs a daily backup timer
+# (/var/lib/burrowlight-shop-backup, 30 days). The last thing it prints is the content
+# for the app's shop.json (url, cert, fingerprint, pub, identity).
 set -euo pipefail
 
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -18,7 +20,9 @@ APP=/opt/burrowlight-shop
 ENVF=/etc/burrowlight-shop.env
 TLSDIR=/etc/burrowlight-shop
 UNIT=/etc/systemd/system/$SVC.service
-usage() { sed -n '2,11p' "$0"; exit 1; }
+BACKUP=/var/lib/burrowlight-shop-backup
+BACKUP_BIN=/usr/local/sbin/burrowlight-shop-backup
+usage() { sed -n '2,13p' "$0"; exit 1; }
 
 IP=""; IP_GIVEN=0
 while [ $# -gt 0 ]; do
@@ -35,23 +39,6 @@ done
 command -v systemctl >/dev/null || { echo "ERROR: this script needs systemd (Ubuntu 20.04 or newer)"; exit 1; }
 export DEBIAN_FRONTEND=noninteractive
 
-# 1) Node.js 22 or newer (NodeSource), openssl.
-node_major() { local v; v="$(node -p 'process.versions.node.split(".")[0]' 2>/dev/null)" || v=0; echo "${v:-0}"; }
-if ! command -v node >/dev/null || [ "$(node_major)" -lt 22 ]; then
-  echo "== Installing Node.js 22 (NodeSource)"
-  apt-get update -y
-  apt-get install -y ca-certificates curl gnupg
-  SETUP="$(mktemp)"
-  curl -fsSL https://deb.nodesource.com/setup_22.x -o "$SETUP"
-  bash "$SETUP"
-  rm -f "$SETUP"
-  apt-get install -y nodejs
-fi
-[ "$(node_major)" -ge 22 ] || { echo "ERROR: Node.js 22 or newer is needed (found $(node -v 2>/dev/null || echo none))"; exit 1; }
-NODE="$(command -v node)"
-command -v openssl >/dev/null || apt-get install -y openssl
-echo "OK: Node.js $("$NODE" -v) at $NODE"
-
 # 2) Settings file (only written when it does not exist yet; it holds the Steam key later).
 if [ ! -f "$ENVF" ]; then
   ( umask 077; cat > "$ENVF" <<EOF
@@ -60,7 +47,10 @@ if [ ! -f "$ENVF" ]; then
 STEAM_KEY=
 # STEAM_APPID: the game's App ID from Steamworks.
 STEAM_APPID=
-# 1 = Steam sandbox (no money moves). Set 0 before Valve's review.
+# 1 = Steam sandbox (no money moves). Before Valve's review set 0 AND a new SHOP_DATA folder
+# (e.g. /var/lib/burrowlight-shop-live), then re-run deploy/shop.sh: the server refuses to use
+# sandbox data for live. The new folder gets a new signing key, so put the newly printed
+# shop.json into the release build.
 SHOP_SANDBOX=1
 SHOP_PORT=8443
 SHOP_TLS_CERT=$TLSDIR/cert.pem
@@ -92,6 +82,34 @@ fi
 install -d -m 0700 -o "$USR" -g "$USR" "$DATA"
 chown -R "$USR:$USR" "$DATA"
 chmod 0700 "$DATA"
+
+# 3b) Node.js 22 or newer that the service user can run, openssl.
+#     A node from nvm (/root, /home) or snap cannot be started by the hardened service
+#     (ProtectHome, its own user): then NodeSource's /usr/bin/node is installed and used.
+node_major() { local v; v="$("$1" -p 'process.versions.node.split(".")[0]' 2>/dev/null)" || v=0; echo "${v:-0}"; }
+node_usable() {
+  [ -n "$1" ] && [ -x "$1" ] || return 1
+  case "$1" in /root/*|/home/*|/snap/*) return 1 ;; esac
+  [ "$(node_major "$1")" -ge 22 ] || return 1
+  (cd / && runuser -u "$USR" -- "$1" -e '') >/dev/null 2>&1
+}
+NODE="$(command -v node 2>/dev/null || true)"
+[ -n "$NODE" ] && NODE="$(readlink -f "$NODE")"
+if ! node_usable "$NODE"; then
+  [ -n "$NODE" ] && echo "NOTE: $NODE ($("$NODE" -v 2>/dev/null || echo '?')) cannot be used by the service (needs Node 22+, outside /root, /home and /snap, runnable by $USR)"
+  echo "== Installing Node.js 22 (NodeSource) to /usr/bin/node"
+  apt-get update -y
+  apt-get install -y ca-certificates curl gnupg
+  SETUP="$(mktemp)"
+  curl -fsSL https://deb.nodesource.com/setup_22.x -o "$SETUP"
+  bash "$SETUP"
+  rm -f "$SETUP"
+  apt-get install -y nodejs
+  NODE=/usr/bin/node
+  node_usable "$NODE" || { echo "ERROR: $NODE is not Node.js 22 or newer, or $USR cannot run it (found $("$NODE" -v 2>/dev/null || echo none))"; exit 1; }
+fi
+command -v openssl >/dev/null || apt-get install -y openssl
+echo "OK: Node.js $("$NODE" -v) at $NODE"
 
 # 4) The server code (copied, so the service never reads the repo folder).
 install -d -m 0755 -o root -g root "$APP"
@@ -214,10 +232,11 @@ if command -v curl >/dev/null; then
   CODE=000
   for _ in $(seq 1 15); do
     CODE="$(curl -s -o /dev/null -w '%{http_code}' --max-time 5 --cacert "$CERT" --connect-to "$IP:$PORT:127.0.0.1:$PORT" "https://$IP:$PORT/v1/wallet" || true)"
-    [ "$CODE" = 401 ] && break
+    # 401 = running (no token sent); 503 = running but STEAM_KEY / STEAM_APPID are not set yet
+    { [ "$CODE" = 401 ] || [ "$CODE" = 503 ]; } && break
     sleep 1
   done
-  if [ "$CODE" = 401 ]; then echo "OK: the shop answers on https://$IP:$PORT (TLS checked against the certificate)"
+  if [ "$CODE" = 401 ] || [ "$CODE" = 503 ]; then echo "OK: the shop answers on https://$IP:$PORT (TLS checked against the certificate)"
   else echo "WARNING: no answer from https://127.0.0.1:$PORT yet (HTTP $CODE). See: journalctl -u $SVC -n 50"; fi
 fi
 echo "OK: service $SVC is running"
@@ -225,6 +244,57 @@ if [ -z "$(envval STEAM_KEY)" ] || [ -z "$(envval STEAM_APPID)" ]; then
   echo
   echo "NEXT: put STEAM_KEY and STEAM_APPID in $ENVF, then run: systemctl restart $SVC"
 fi
+
+# 9b) Daily backup of the shop data (db.json, ledger.jsonl, sign_key.pem), kept 30 days.
+cat > "$BACKUP_BIN.new" <<EOF
+#!/bin/sh
+# Burrowlight shop backup (written by deploy/shop.sh, run daily by $SVC-backup.timer).
+set -eu
+umask 077
+install -d -m 0700 -o root -g root "$BACKUP"
+chmod 0700 "$BACKUP"
+cd "$DATA"
+FILES=""
+for f in db.json ledger.jsonl sign_key.pem; do if [ -f "\$f" ]; then FILES="\$FILES \$f"; fi; done
+[ -n "\$FILES" ] || { echo "nothing to back up in $DATA"; exit 0; }
+OUT="$BACKUP/shop-\$(date -u +%Y-%m-%d).tar.gz"
+# db.json is replaced by rename, so tar always reads one whole version of it.
+tar -czf "\$OUT.tmp" \$FILES
+mv -f "\$OUT.tmp" "\$OUT"
+find "$BACKUP" -maxdepth 1 -name 'shop-*.tar.gz' -mtime +30 -delete
+echo "backup written: \$OUT"
+EOF
+install -m 0700 -o root -g root "$BACKUP_BIN.new" "$BACKUP_BIN"
+rm -f "$BACKUP_BIN.new"
+cat > "/etc/systemd/system/$SVC-backup.service" <<EOF
+# Burrowlight shop backup (written by deploy/shop.sh)
+[Unit]
+Description=Burrowlight gems shop backup
+
+[Service]
+Type=oneshot
+ExecStart=$BACKUP_BIN
+EOF
+cat > "/etc/systemd/system/$SVC-backup.timer" <<EOF
+# Burrowlight shop backup, once a day (written by deploy/shop.sh)
+[Unit]
+Description=Daily backup of the Burrowlight gems shop data
+
+[Timer]
+OnCalendar=daily
+RandomizedDelaySec=30min
+Persistent=true
+
+[Install]
+WantedBy=timers.target
+EOF
+systemctl daemon-reload
+systemctl enable --now "$SVC-backup.timer" >/dev/null 2>&1
+"$BACKUP_BIN" >/dev/null && echo "OK: daily backup timer on (30 days kept in $BACKUP); first backup written"
+echo "REMINDER: $BACKUP is on this same VPS. Copy it off the server regularly, for example from your own computer:"
+echo "            scp -r root@$IP:$BACKUP ./burrowlight-shop-backup"
+echo "          Keep a copy of $DATA/sign_key.pem offline as well: without it no shipped app accepts new purchases."
+echo "          To delete a player's record: systemctl stop $SVC; runuser -u $USR -- env SHOP_DATA=$DATA $NODE $APP/shop.js --forget <steamid>; systemctl start $SVC"
 
 # 10) Values for the app's shop.json (also saved to $TLSDIR/shop.json; nothing in it is secret).
 SHOPJSON="$("$NODE" - "$CERT" "$DATA/sign_key.pem" "https://$IP:$PORT" "$IDENT" <<'JS'

@@ -1,7 +1,8 @@
 // Burrowlight — gems shop client (the desktop app side of docs/SHOP.md, section 2).
 // Signs in to the shop server with a Steam auth ticket, buys gem packs through the Steam overlay
 // (or the Steam web page on Steam Deck and macOS), unlocks paid skins, and keeps the last signed
-// entitlement in userData/saves/shop_ent.json so owned skins work offline.
+// entitlement in userData/saves/shop_ent.json so owned skins work offline. A player who already has a
+// cache gets one background refresh after start (refresh()), so a refund or charge-back reaches the game.
 //
 // Every request goes over pinned TLS: only the certificate in shop.json is trusted, and nothing is
 // written to the connection before the server's certificate has been checked against the pinned
@@ -91,7 +92,8 @@ function mapServer(status, code, where) {
  *   openExternal opens the Steam web purchase page in the player's browser (main.js passes shell.openExternal)
  *   now          clock in ms (tests pass a fake one); log(text) gets error lines (main.js: logError)
  * Test-only options: testHttp (allow http://127.0.0.1 or localhost), timing (shorter waits), platform.
- * Returns {info(), open(lang), buy(packId), unlock(skinId), dispose()}; every call resolves, never rejects.
+ * Returns {info(), open(lang), buy(packId), unlock(skinId), cancel(), onUpdate(cb), refresh(), dispose()};
+ * every call resolves, never rejects.
  */
 function createShop(opts) {
   const o = opts || {};
@@ -112,6 +114,10 @@ function createShop(opts) {
   let lastLang = 'en';
   let buying = false;     // one purchase at a time
   let pend = null;        // the purchase waiting for Steam's MicroTxnAuthorizationResponse
+  let job = null;         // the running purchase {canceled, wake}: cancel() sets canceled and calls wake()
+  let gaveUp = [];        // order ids whose wait ended (timeout, cancel): a late authorized answer is still confirmed
+  let refreshing = null;  // the one background refresh (refresh())
+  const listeners = [];   // onUpdate(cb)
   let memEnt = null;      // the newest verified entitlement {raw, data} seen in this process
   let cbHandle = null;
   const sleepers = new Set();
@@ -218,7 +224,15 @@ function createShop(opts) {
     where + ': http ' + r.status + (typeof r.data.error === 'string' ? ' ' + r.data.error.slice(0, 20) : ''), { status: r.status });
 
   /* ----- session ----- */
-  async function signIn(lang) {
+  // Sign-ins run one at a time: the server keeps one session per SteamID, so two at once (the background
+  // refresh and the Top up screen) would end each other's token. A call that then gets a 401 reuses the newer one.
+  let signQ = Promise.resolve();
+  function signIn(lang) {
+    const run = signQ.then(() => signInNow(lang));
+    signQ = run.catch(() => {});
+    return run;
+  }
+  async function signInNow(lang) {
     const me = localId();
     const { t, hex } = await getTicket();
     try {
@@ -328,22 +342,49 @@ function createShop(opts) {
   }
   function onTxn(p) {
     try {
-      if (!pend || !p || typeof p !== 'object') return;
-      if (pend.orderid === null) { if (pend.early.length < 16) pend.early.push(p); return; }   // /v1/buy has not answered yet
-      if (pend.answer || !matches(pend.orderid, p.order_id)) return;
-      pend.answer = p;
-      if (pend.wake) pend.wake();
+      if (!p || typeof p !== 'object' || disposed) return;
+      if (pend && pend.orderid === null) { if (pend.early.length < 16) pend.early.push(p); return; }   // /v1/buy has not answered yet
+      if (pend && !pend.answer && matches(pend.orderid, p.order_id)) {
+        pend.answer = p;
+        if (pend.wake) pend.wake();
+        return;
+      }
+      lateAnswer(p);
     } catch (e) { log('purchase answer: ' + ((e && e.message) || e)); }
   }
   const authorized = (p) => p.authorized === true || p.authorized === 1;
+  function gaveUpOn(oid) { gaveUp = gaveUp.filter((x) => x !== oid).concat(oid).slice(-8); }
+  // An authorized answer for an order whose wait already ended (timeout or cancel): confirm it in the background,
+  // and tell the game (onUpdate) when the gems arrive. A late 'not authorized' is left to the server's sweep.
+  function lateAnswer(p) {
+    if (!authorized(p) || !gaveUp.length) return;
+    let oid = null;
+    if (typeof p.order_id === 'number' && p.order_id > Number.MAX_SAFE_INTEGER) oid = gaveUp[gaveUp.length - 1];   // lost digits: the latest
+    else oid = gaveUp.find((x) => matches(x, p.order_id)) || null;
+    if (!oid) return;
+    gaveUp = gaveUp.filter((x) => x !== oid);
+    background('late confirm of order ' + oid, () => confirm(oid));
+  }
+  // Runs fn (which takes a wallet in) outside a game call; a newer verified entitlement -> onUpdate listeners.
+  async function background(what, fn) {
+    const before = memEnt;
+    try { await fn(); } catch (e) { log(what + ' failed: ' + ((e && e.code) || 'error') + (e && e.message && e.message !== e.code ? ' (' + String(e.message).slice(0, 200) + ')' : '')); }
+    if (!disposed && memEnt && memEnt !== before && memEnt.raw) { await emit(); return true; }
+    return false;
+  }
+  async function emit() {
+    const i = await publicInfo();
+    for (const cb of listeners.slice()) { try { cb({ enabled: i.enabled, owned: i.owned.slice(), gems: i.gems }); } catch (e) { log('onUpdate listener: ' + ((e && e.message) || e)); } }
+  }
   // Resolves with the answer, or null after waitMs (by now()) or on dispose().
   function waitAnswer(pd) {
     const start = now();
     return new Promise((resolve) => {
       let timer = null;
-      const end = (v) => { clearTimeout(timer); pd.wake = pd.stop = null; resolve(v); };
+      const end = (v) => { clearTimeout(timer); pd.wake = pd.stop = null; if (job) job.wake = null; resolve(v); };
       pd.wake = () => end(pd.answer);
       pd.stop = () => end(null);
+      if (job) job.wake = pd.stop;   // cancel() ends the wait
       const tick = () => {
         const left = T.waitMs - (now() - start);
         if (left <= 0) return end(null);
@@ -352,11 +393,13 @@ function createShop(opts) {
       tick();
     });
   }
-  function sleep(ms) {
+  // j: the purchase whose cancel() also ends this sleep.
+  function sleep(ms, j) {
     return new Promise((resolve) => {
-      const s = { done: () => { clearTimeout(s.timer); sleepers.delete(s); resolve(); } };
+      const s = { done: () => { clearTimeout(s.timer); sleepers.delete(s); if (j && j.wake === s.done) j.wake = null; resolve(); } };
       s.timer = setTimeout(s.done, ms);
       sleepers.add(s);
+      if (j) j.wake = s.done;
     });
   }
   async function withRetry(fn, retries) {
@@ -384,17 +427,32 @@ function createShop(opts) {
         if (d.status === 'canceled') return fail('canceled');
       } catch (e) { log('status after the wait: ' + e.message); }
     }
+    gaveUpOn(oid);
     return fail('timeout');
   }
-  async function buyOverlay(pack) {
+  // The player pressed Cancel (cancel()): ask the server once. Paid -> ok; otherwise 'canceled'. The order is never
+  // canceled on the server, so the sweep (or a late overlay answer) can still credit a late payment.
+  async function afterCancel(oid) {
+    if (!disposed) {
+      try {
+        const d = await api('POST', '/v1/status', { orderid: oid }, 'status');
+        if (d.status === 'done') return { ok: true, wallet: takeWallet(d.wallet) };
+        if (d.status === 'canceled') return fail('canceled');
+      } catch (e) { log('status after cancel: ' + e.message); }
+    }
+    gaveUpOn(oid);
+    return disposed ? fail('timeout') : fail('canceled');
+  }
+  const stopped = (j) => j.canceled && !disposed;
+  async function buyOverlay(pack, j) {
     const pd = pend = { orderid: null, early: [], answer: null, wake: null, stop: null };
     const r = await api('POST', '/v1/buy', { pack, web: false }, 'buy');
     const oid = orderIdOf(r);
     pd.orderid = oid;
     pd.answer = pd.early.find((p) => matches(oid, p.order_id)) || null;   // Steam may answer before /v1/buy does
     pd.early = [];
-    const ans = pd.answer || (disposed ? null : await waitAnswer(pd));
-    if (!ans) return afterTimeout(oid);
+    const ans = pd.answer || (disposed || j.canceled ? null : await waitAnswer(pd));
+    if (!ans) return stopped(j) ? afterCancel(oid) : afterTimeout(oid);
     if (!authorized(ans)) {
       try { await withRetry(() => api('POST', '/v1/confirm', { orderid: oid, authorized: false }, 'confirm'), 1); }
       catch (e) { log('confirm (canceled) order ' + oid + ': ' + e.message); }
@@ -403,14 +461,17 @@ function createShop(opts) {
     try { return await confirm(oid); }
     catch (e) { log('order ' + oid + ' paid but not confirmed yet; the shop server credits it later'); throw e; }
   }
+  // Steam Deck: steam://openurl/<url> asks the Steam client to show the page (in Game Mode too); the overlay's
+  // activateToWebPage is not used, it returns without an error even when nothing shows. If the steam:// link
+  // fails, the browser. macOS: the browser.
   async function openPage(url, deck) {
-    if (deck && platform !== 'darwin') {
-      try { steam.overlay.activateToWebPage(url); return; } catch (e) { log('Steam overlay web page: ' + ((e && e.message) || e)); }
-    }
     if (!openExternal) throw new ShopError('steam', 'no way to open the Steam purchase page');
+    if (deck && platform !== 'darwin') {
+      try { await openExternal('steam://openurl/' + url); return; } catch (e) { log('steam://openurl failed, opening the browser: ' + ((e && e.message) || e)); }
+    }
     try { await openExternal(url); } catch { throw new ShopError('steam', 'could not open the Steam purchase page'); }
   }
-  async function buyWeb(pack, deck) {
+  async function buyWeb(pack, deck, j) {
     const r = await api('POST', '/v1/buy', { pack, web: true }, 'buy');
     const oid = orderIdOf(r);
     const url = typeof r.steamurl === 'string' && r.steamurl.length <= 2048 && /^https:\/\/[^\s]+$/.test(r.steamurl) ? r.steamurl : null;
@@ -419,8 +480,10 @@ function createShop(opts) {
     const start = now();
     let last = null;
     while (!disposed) {
-      await sleep(T.pollMs);
+      if (j.canceled) return afterCancel(oid);
+      await sleep(T.pollMs, j);
       if (disposed) break;
+      if (j.canceled) return afterCancel(oid);
       try {
         const d = await api('POST', '/v1/status', { orderid: oid }, 'status');
         last = null;
@@ -432,7 +495,8 @@ function createShop(opts) {
       }
       if (now() - start >= T.waitMs) break;
     }
-    return fail(last ? last.code : 'timeout');
+    gaveUpOn(oid);
+    return fail(last && !disposed ? last.code : 'timeout');
   }
 
   /* ----- public API ----- */
@@ -452,14 +516,16 @@ function createShop(opts) {
     } catch (e) { log('can not hear Steam purchase answers: ' + ((e && e.message) || e)); }
   }
 
+  // Offline: the newest verified entitlement (cache file, verified again on every read, or this process's last one).
+  async function publicInfo() {
+    if (offCode()) return { enabled: false, owned: [], gems: 0 };
+    let best = readEnt();
+    if (memEnt && memEnt.raw) { const m = verifyEnt(memEnt.raw); if (m && (!best || m.t > best.t)) best = m; }
+    return { enabled: true, owned: best ? best.owned : [], gems: best ? best.gems : 0 };
+  }
+
   return {
-    // Offline: the newest verified entitlement (cache file, verified again on every read, or this process's last one).
-    async info() {
-      if (offCode()) return { enabled: false, owned: [], gems: 0 };
-      let best = readEnt();
-      if (memEnt && memEnt.raw) { const m = verifyEnt(memEnt.raw); if (m && (!best || m.t > best.t)) best = m; }
-      return { enabled: true, owned: best ? best.owned : [], gems: best ? best.gems : 0 };
-    },
+    info: publicInfo,
     // Signs in with a new auth ticket every time the Top up screen opens (fresh currency, canBuy and wallet).
     async open(lang) {
       if (lang === undefined) lang = 'en';
@@ -476,11 +542,36 @@ function createShop(opts) {
       const off = offCode(); if (off) return fail(off);
       if (buying) return fail('busy');
       buying = true;
+      const j = job = { canceled: false, wake: null };
       try {
         const deck = isDeck();
-        return deck || platform === 'darwin' ? await buyWeb(packId, deck) : await buyOverlay(packId);
-      } catch (e) { return failFrom('buy', e); }
-      finally { buying = false; pend = null; }
+        return deck || platform === 'darwin' ? await buyWeb(packId, deck, j) : await buyOverlay(packId, j);
+      } catch (e) { return disposed ? fail('timeout') : failFrom('buy', e); }   // dispose() can cut a request mid-way
+      finally { buying = false; pend = null; if (job === j) job = null; }
+    },
+    // Ends the wait of the running purchase (overlay or web page). buy() then asks /v1/status once and answers
+    // {ok:true, wallet} if it was paid, else 'canceled'. The order itself is never canceled on the server.
+    async cancel() {
+      const j = job;
+      if (j && !j.canceled) { j.canceled = true; const w = j.wake; j.wake = null; if (w) w(); }
+      return { ok: true };
+    },
+    // cb({enabled, owned, gems}) whenever a newer verified wallet arrives outside a game call
+    // (the background refresh, a late overlay answer confirmed after the wait ended).
+    onUpdate(cb) { if (typeof cb === 'function') listeners.push(cb); },
+    // Once per process, in the background: only when the shop is on and a verified cache exists (the player already
+    // uses the shop). Signs in, reads GET /v1/wallet, writes the newer entitlement and calls the onUpdate listeners.
+    // -> {ok:true, updated} or {ok:false, error}; never rejects.
+    refresh() {
+      if (refreshing) return refreshing;
+      const off = offCode();
+      if (off) return Promise.resolve(fail(off));
+      if (!readEnt()) return Promise.resolve(fail('nocache'));
+      let err = null;
+      refreshing = background('background refresh', async () => {
+        try { const d = await api('GET', '/v1/wallet', undefined, 'wallet'); takeWallet(d.wallet); } catch (e) { err = e; throw e; }
+      }).then((updated) => (err ? fail(err instanceof ShopError && ERRS.includes(err.code) ? err.code : 'bad') : { ok: true, updated }));
+      return refreshing;
     },
     async unlock(skinId) {
       if (!isId(skinId)) return fail('bad');
@@ -499,6 +590,8 @@ function createShop(opts) {
       cbHandle = null;
       if (pend && pend.stop) pend.stop();
       for (const s of [...sleepers]) s.done();
+      listeners.length = 0;
+      gaveUp = [];
       try { if (agent) agent.destroy(); } catch {}
     }
   };

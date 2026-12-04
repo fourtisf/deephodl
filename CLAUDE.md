@@ -27,6 +27,7 @@ Burrowlight (called DEEPHOLD until v1.3; ALFA chose the name in v1.4) is a 2D pi
 - **World code:** every world has a short code (`seedCode(WS)`, `parseSeed()`); the mode picker takes one to replay or share a world. A size suffix (`-S`, `-M`, `-L`) picks the world size (`worldCode()`, `parseSize()`); a code without one (old worlds, typed words) follows the size picker.
 - **World size** (v1.5): Small 180×160, Medium 240×160 (default), Large 320×160 (`WSIZES`, `setWorld()`, picker in the mode screen, `META.sel.size`, saved as `sz`). Saves from before v1.5 are 240×130 (`'o'`) and grow 30 rows deeper with the Rift Depths when loaded (`growWorld()`).
 - **v1.5 content:** the Rift Depths layer from depth 92 (Rift Rock, Rift Ore, the Rift Drill upgrade, the Rift Lance weapon) and the Rift Heart boss at the bottom; day events (meteor shower, Wandering Trader, glowing Crystal vein) and a Rift Storm night in every 6 nights; building styles (Brick, Wood, Glass, Platform, Door) picked with the weapon-switch key while the Block tool is held.
+- **v1.6 Gems shop (Steam app only):** players top up gems with real money (Steam Microtransactions) and buy 6 Gem Suits (+5% each, one worn at a time, off in Daily/Weekly). Server `server/shop.js` (publisher key lives only there), app side `shop_client.js`, bridge `steamBridge.shop`. Contract and launch steps: `docs/SHOP.md`. Off while `shop.json` has no `url`. Rift Shards are never sold; no loot boxes. Prices and the bonuses are ALFA's decisions.
 - **Languages:** English is the main language (default and fallback). Indonesian, Spanish and Simplified Chinese are selectable. Every string lives in `L.<lang>` (`L.en`, `L.id`, `L.es`, `L.zh`).
 
 ## Repo layout
@@ -36,7 +37,8 @@ Burrowlight (called DEEPHOLD until v1.3; ALFA chose the name in v1.4) is a 2D pi
 | `game/index.html` | **The whole game.** A single self-contained HTML file with no dependencies and procedurally generated art and audio. Open it in Chrome to play. |
 | `main.js`, `preload.js`, `package.json` | Electron shell plus Steam via steamworks.js (achievements, overlay, saves mirrored to a file for Auto-Cloud). |
 | `steam_appid.txt` | `480` = Valve's Spacewar test app. Replace it with the real App ID. |
-| `tests/` | Playwright regression tests (Python). `python tests/run_all.py`, add `--soak` for the long run. |
+| `tests/` | Playwright regression tests (Python) plus the Node shop tests. `python tests/run_all.py`, add `--soak` for the long run. |
+| `server/`, `shop_client.js`, `shop.json`, `deploy/shop.sh`, `docs/SHOP.md` | Gems shop (v1.6): server, app client, app config (empty url = off), VPS setup, contract. |
 | `docs/ACHIEVEMENTS.md` | The 36 achievement API names to create in Steamworks. |
 | `docs/STEAM_LAUNCH_KIT.md` | Name check, store copy, assets, trailer plan, Next Fest dates. |
 | `art/` | Capsules (all Steam sizes), library hero and logo, 6 screenshots at 1920×1080, and the 60 s trailer in `art/trailer/`. All rendered from the real game; the launch kit still suggests commissioned key art. |
@@ -51,14 +53,14 @@ npm install                 # electron, electron-builder, steamworks.js
 npm start                   # run in Electron
 npm run dist:win            # Windows build -> dist/
 pip install playwright && python -m playwright install chromium
-python tests/run_all.py     # fast suite (smoke, tutorial, cozy, gamepad, flowfield, i18n, save, touch, demo, content, extras, combat, padui, world, farm, curses, build) + Electron shell test
+python tests/run_all.py     # fast suite (smoke, tutorial, cozy, gamepad, flowfield, i18n, save, touch, demo, content, extras, combat, padui, world, farm, curses, build, shop) + Node shop tests (shop_server, shop_client, shop_e2e) + Electron shell test
 npm run test:electron       # Electron shell test only (saves, fullscreen, __DH hidden when packaged)
 python tests/run_all.py --soak   # + 13-night soak in both modes
 ```
 
 ## Rules
 1. **Keep tests green.** Run `python tests/run_all.py` after every change to `game/index.html`. If you change a flow the tests drive (start button, mode picker, tutorial), update the test in the same commit.
-2. **Do not change gameplay numbers** (costs, HP, damage, wave sizes, shard rewards) unless ALFA asks. They live in `TDEF`, `WDEF`, `EDEF`, `waveFor()`, `PERKS`, `UPS`, `PERM`, `QUESTS`, `NSV`, `DECO_DEF`, `MAST`, `FINDS`, `SKINS`, `CURSES` and, from v1.5, `HEART`, `EVT`, `TRADES`, `STORM_BONUS`, `CROPS`, `RECIPES`, `THP` (tile health) and `BSTYLES`.
+2. **Do not change gameplay numbers** (costs, HP, damage, wave sizes, shard rewards) unless ALFA asks. They live in `TDEF`, `WDEF`, `EDEF`, `waveFor()`, `PERKS`, `UPS`, `PERM`, `QUESTS`, `NSV`, `DECO_DEF`, `MAST`, `FINDS`, `SKINS`, `CURSES` and, from v1.5, `HEART`, `EVT`, `TRADES`, `STORM_BONUS`, `CROPS`, `RECIPES`, `THP` (tile health) and `BSTYLES`, and from v1.6 the paid `SKINS` entries (`gem`, `fx`) and `server/catalog.json` (pack prices and gem amounts; real money, ask ALFA).
    - New content is added by appending entries, never by editing existing ones. Perks with a `lock` price stay out of the pool until unlocked (`perkPool()`, `META.unl`). Elites (`ELITE_OK`, `ELITE_OPT`) merge two monsters into one so a wave's total health does not change.
 3. **Every new string goes in every language table** (`L.en`, `L.id`, `L.es`, `L.zh`). Use `T(key)` or `F(key,{vars})`. Never hard-code visible text in markup or code, and never branch on `LANG` (`tests/i18n.py` checks key parity, placeholders and left-over English).
    - English is the main language: it is the default for new players (no browser-language detection) and the fallback for a missing key. Do not change that without ALFA.
@@ -144,4 +146,5 @@ Sections are marked with `/* ===== NAME` or `/* ----- name ----- */` comments.
 | Rift Depths and Rift Heart | tiles `RIFTROCK`, `RIFTORE`, `HEARTWALL`, `RIFT_D`; `genRift()`, `hasRift()`, `riftSeen()`; `HEART`, `heartSpawn()`, `heartUpdate()`, `hurtHeart()`, `heartDie()` (pays once, saved in the same step), `drawHeart()`, `buildRiftArt()`; `S.drill`, `S.heart`, `S.hhp` |
 | Day events and Rift Storms (`/* ----- Events (v1.5) ----- */`) | `EVT`, `dayEventOf()` (from the world seed and the day), `dayEvent()` (called from `villageDawn()`), `launchMeteor()`/`meteorHit()`, `placeVein()`, the trader (`TRADES`, `traderOffers()`, `NSV.trader`, `npcN()`), `stormNight()`/`bossNight()`, `STORM_BONUS`, `updateEvents()`, `drawEvents()` |
 | Building styles | `WOOD`, `GLASS`, `PLAT`, `DOOR`, `BSTYLES`, `isBuilt()`, `cycleBlock()`, `placeBlock()`; `solid()` treats platforms as open, `moveBody(b,dt,k)` (`'p'` walks through doors and lands on platforms, `'e'` falls through them), `P.drop` (the `down` key) |
+| Gems shop (v1.6) | paid `SKINS` (`gem`, `fx`), `SHOP`, `shopInit()`/`applyWallet()`/`shopUpd()`, `wornSkin()`, `skinFx()`/`skinV()` (1 in Daily/Weekly), `skinFix()` + `S.skb` (saved as base values, bonus re-added on load), `renderGems()`, `openTopup()`/`renderTopup()`/`tuBuy()`/`gemLeft()`, `shopCall()`; paid suit ownership never comes from `META` |
 | Farming and cooking (`/* ----- farming and cooking ----- */`) | `CROPS`, `RECIPES`, `DECO_DEF.plot`, the `cz` flag, `FARM_Q`, `farmFix()`, `farmDawn()`/`farmGrow()`, `nearFarm()`/`talkPick()`, `openFarm()`/`renderFarm()`, `cook()`, `mealFx()`, `farmHud()`, `farmJournal()`, `drawFarm()`, `buildFarmArt()` |

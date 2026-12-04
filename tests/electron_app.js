@@ -63,7 +63,10 @@ async function closeSettings(win) { await win.click('#setClose'); await win.wait
   check('title', /Burrowlight/.test(await win.title()), await win.title());
   check('steamBridge exposed', await win.evaluate(() => typeof window.steamBridge === 'object'));
   // Gems shop bridge (docs/SHOP.md): exposed, and off in the test run (no Steam, shop.json url empty).
-  check('steamBridge.shop has info/open/buy/unlock', await win.evaluate(() => !!window.steamBridge.shop && ['info', 'open', 'buy', 'unlock'].every((k) => typeof window.steamBridge.shop[k] === 'function')));
+  check('steamBridge.shop has info/open/buy/unlock/cancel/onUpdate', await win.evaluate(() => !!window.steamBridge.shop && ['info', 'open', 'buy', 'unlock', 'cancel', 'onUpdate'].every((k) => typeof window.steamBridge.shop[k] === 'function')));
+  const shopCancel = await win.evaluate(() => window.steamBridge.shop.cancel());
+  check('steamBridge.shop.cancel() with no purchase -> {ok:true}', !!shopCancel && shopCancel.ok === true && Object.keys(shopCancel).length === 1, shopCancel);
+  check('steamBridge.shop.onUpdate(cb) accepts a callback', await win.evaluate(() => { try { window.steamBridge.shop.onUpdate(() => {}); return true; } catch (e) { return false; } }));
   const shopInfo = await win.evaluate(() => window.steamBridge.shop.info());
   check('steamBridge.shop.info() -> enabled:false', !!shopInfo && shopInfo.enabled === false && Array.isArray(shopInfo.owned) && shopInfo.owned.length === 0 && shopInfo.gems === 0, shopInfo);
   const shopOpen = await win.evaluate(() => window.steamBridge.shop.open('en'));
@@ -171,10 +174,19 @@ async function closeSettings(win) { await win.click('#setClose'); await win.wait
   const left = await win.evaluate(() => ({ probe: localStorage.getItem('deephold_probe'), save: localStorage.getItem('deephold_save'), set: !!localStorage.getItem('deephold_set') }));
   check('a save removed from the cloud file is removed on start', left.probe === null && left.save === null && left.set, left);
   check('no Continue button for the finished game', !(await win.isVisible('#contBtn')));
+  // The game never navigates: a navigation inside the window is blocked (another page would get the bridge).
+  // Last in the run: Playwright keeps waiting for the canceled navigation before its next click.
+  const navUrl = await win.evaluate(() => location.href);
+  const otherPage = path.join(userData, 'other.html');
+  fs.writeFileSync(otherPage, '<!doctype html><title>other</title><h1>other</h1>');
+  await win.evaluate((u) => { try { location.href = u; } catch (e) {} }, require('url').pathToFileURL(otherPage).href);
+  await new Promise((res) => setTimeout(res, 800));
+  const mainUrl = await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].webContents.getURL());
+  check('navigation away from the game is blocked', mainUrl === navUrl, mainUrl);
   await app.close().catch(() => {});
 
   fs.rmSync(userData, { recursive: true, force: true });
   if (errors.length) console.log(errors.join('\n'));
-  if (failures.length || errors.length) { console.log(`FAILED: ${failures.length} check(s), ${errors.length} page error(s)`); process.exit(1); }
+  if (failures.length || errors.length) { console.log(`FAILED: ${failures.length} check(s), ${errors.length} page error(s)` + (failures.length ? ': ' + failures.join(' | ') : '')); process.exit(1); }
   console.log('NO ERRORS');
 })().catch((e) => { console.error(e); process.exit(1); });

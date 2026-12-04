@@ -4,6 +4,7 @@
 const { app, BrowserWindow, ipcMain, Menu, shell } = require('electron');
 const path = require('path');
 const fs = require('fs');
+const { fileURLToPath } = require('url');
 
 // Automated tests point userData at a throwaway folder so they never touch real saves.
 if (process.env.DEEPHOLD_USER_DATA) app.setPath('userData', path.resolve(process.env.DEEPHOLD_USER_DATA));
@@ -109,14 +110,24 @@ try {
 } catch (err) { logError('shop: could not start: ' + (err && err.message)); }
 const SHOP_ID = /^[a-z0-9]{1,32}$/, SHOP_LANGS = ['en', 'id', 'es', 'zh'];
 const shopNone = () => ({ enabled: false, owned: [], gems: 0 });
+const GAME_FILE = path.join(__dirname, 'game', 'index.html');
+const samePath = (a, b) => (process.platform === 'win32' || process.platform === 'darwin' ? a.toLowerCase() === b.toLowerCase() : a === b);
+// The caller must be the top frame of the game window, showing game/index.html (any other page that ends up in
+// the window gets no shop answers).
+function isGameUrl(u) {
+  try {
+    const x = new URL(String(u));
+    return x.protocol === 'file:' && samePath(path.resolve(fileURLToPath(x)), path.resolve(GAME_FILE));
+  } catch { return false; }
+}
 function fromGame(e) {
   if (!gameWin || gameWin.isDestroyed() || e.sender !== gameWin.webContents) return false;
   const f = e.senderFrame, top = gameWin.webContents.mainFrame;
-  return !!(f && top && f.processId === top.processId && f.routingId === top.routingId);
+  return !!(f && top && f.processId === top.processId && f.routingId === top.routingId && isGameUrl(f.url));
 }
 // Each handler checks the caller and its argument, and always answers ({ok:false, error} instead of throwing).
 function shopHandle(name, argOk, run) {
-  const none = () => (name === 'info' ? shopNone() : { ok: false, error: 'off' });
+  const none = () => (name === 'info' ? shopNone() : name === 'cancel' ? { ok: true } : { ok: false, error: 'off' });
   ipcMain.handle('shop:' + name, async (e, arg) => {
     if (!fromGame(e)) return name === 'info' ? shopNone() : { ok: false, error: 'bad' };
     if (!argOk(arg)) return { ok: false, error: 'bad' };
@@ -129,6 +140,9 @@ shopHandle('info', () => true, () => shop.info());
 shopHandle('open', (lang) => typeof lang === 'string' && SHOP_LANGS.includes(lang), (lang) => shop.open(lang));
 shopHandle('buy', (id) => typeof id === 'string' && SHOP_ID.test(id), (id) => shop.buy(id));
 shopHandle('unlock', (id) => typeof id === 'string' && SHOP_ID.test(id), (id) => shop.unlock(id));
+shopHandle('cancel', (arg) => arg === undefined || arg === null, () => shop.cancel());
+// A newer verified wallet outside a game call (the background refresh, a late purchase answer) -> the game page.
+if (shop) shop.onUpdate((info) => { try { if (gameWin && !gameWin.isDestroyed()) gameWin.webContents.send('shop:update', info); } catch {} });
 app.on('will-quit', () => { try { if (shop) shop.dispose(); } catch {} });
 
 // ---------- Fullscreen (shared by F11, Alt+Enter and the in-game Settings toggle) ----------
@@ -163,6 +177,11 @@ function createWindow() {
   win.loadFile(path.join(__dirname, 'game', 'index.html'), DEBUG ? { query: { debug: '1' } } : undefined);
   // Links (Steam page, Discord) open in the player's browser, never in a game window.
   win.webContents.setWindowOpenHandler(({ url }) => { if (/^https:\/\//.test(url)) shell.openExternal(url); return { action: 'deny' }; });
+  // The game never navigates itself: a dropped file or a stray link must not replace it (and get the bridge).
+  win.webContents.on('will-navigate', (ev) => ev.preventDefault());
+  // Once the game has loaded: one background refresh of the gems wallet (only for a player who already has a
+  // verified cache), so a refund or charge-back reaches the game (docs/SHOP.md).
+  win.webContents.once('did-finish-load', () => { try { if (shop) shop.refresh(); } catch {} });
   // F11 or Alt+Enter toggles fullscreen
   win.webContents.on('before-input-event', (ev, input) => {
     if (input.type === 'keyDown' && (input.key === 'F11' || (input.alt && input.key === 'Enter'))) {

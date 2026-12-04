@@ -6,6 +6,8 @@
  *
  *   node server/shop.js            # reads STEAM_KEY, STEAM_APPID, SHOP_SANDBOX, SHOP_PORT,
  *                                  # SHOP_TLS_CERT, SHOP_TLS_KEY, SHOP_DATA, SHOP_STEAM_API, SHOP_IDENTITY
+ *   node server/shop.js --forget <steamid> [--force]
+ *                                  # admin, with the service stopped: deletes a player's record (reads SHOP_DATA)
  *
  * Money safety rules (do not weaken):
  *  - Gems are credited only for orders this server created, only after Steam says the
@@ -34,6 +36,10 @@ const RATE_MS = 60e3;
 const PENDING_MS = 60e3;          // the sweep looks at orders pending for longer than this
 const EXPIRE_MS = 24 * 3600e3;    // an order Steam still calls Init after this becomes expired
 const MAX_PENDING = 10;           // open orders per player (keeps the db and the sweep small)
+const MAX_DAY = 30;               // orders per player in 24 hours, whatever happened to them
+const PURGE_MS = 7 * 24 * 3600e3; // orders that ended without money are deleted after this
+// Refund reports: GAMESALES lists InitTxn transactions; CHARGEBACK also lists revoked ones. Each has its own cursor.
+const REPORTS = [['GAMESALES', 'reportTime'], ['CHARGEBACK', 'reportTimeCb']];
 const ERR_STATUS = { auth: 401, badreq: 400, pack: 400, skin: 400, gems: 409, steam: 502, locked: 403, rate: 429, notfound: 404 };
 
 class ApiError extends Error {
@@ -87,6 +93,36 @@ function readPem(v) {
   return s.includes('-----BEGIN') ? s : fs.readFileSync(s);
 }
 
+// Make a rename or a new file in dir survive a power loss (not possible on Windows, where it is skipped).
+function syncDir(dir) {
+  if (process.platform === 'win32') return;
+  const fd = fs.openSync(dir, 'r');
+  try { fs.fsyncSync(fd); } finally { fs.closeSync(fd); }
+}
+function writeFileSynced(file, data, mode, flag) {
+  const fd = fs.openSync(file, flag || 'w', mode);
+  try { fs.writeFileSync(fd, data); fs.fsyncSync(fd); } finally { fs.closeSync(fd); }
+}
+function writeJsonAtomic(file, obj) {
+  const tmp = file + '.tmp';
+  writeFileSynced(tmp, JSON.stringify(obj), 0o600);
+  fs.renameSync(tmp, file);
+  syncDir(path.dirname(file));
+}
+// Rate-limit key of an address: IPv4 as is, IPv6 by its /64 prefix (one customer usually gets a whole /64).
+function rateKeyOf(ip) {
+  if (!ip.includes(':')) return ip;
+  let a = ip.split('%')[0];
+  const dbl = a.indexOf('::');
+  let parts;
+  if (dbl >= 0) {
+    const head = a.slice(0, dbl) ? a.slice(0, dbl).split(':') : [];
+    const tail = a.slice(dbl + 2) ? a.slice(dbl + 2).split(':') : [];
+    parts = head.concat(Array(Math.max(0, 8 - head.length - tail.length)).fill('0'), tail);
+  } else parts = a.split(':');
+  return parts.slice(0, 4).map((x) => (parseInt(x, 16) || 0).toString(16)).join(':') + '::/64';
+}
+
 /* ----- server ----- */
 function createServer(opts = {}) {
   const env = process.env;
@@ -125,6 +161,8 @@ function createServer(opts = {}) {
   const log = (s) => { let t = String(s); if (steamKey.length >= 4) t = t.split(steamKey).join('[key]'); sink(t); };
 
   /* data folder, signing key, db */
+  // opts.failWrite (tests only): return true to make this db write fail like a full disk would.
+  const failWrite = typeof opts.failWrite === 'function' ? opts.failWrite : null;
   fs.mkdirSync(dataDir, { recursive: true, mode: 0o700 });
   const keyFile = path.join(dataDir, 'sign_key.pem');
   const dbFile = path.join(dataDir, 'db.json');
@@ -136,7 +174,7 @@ function createServer(opts = {}) {
       throw new Error('sign_key.pem is missing in ' + dataDir + ' but the shop has data; restore sign_key.pem from a backup');
     }
     const pem = crypto.generateKeyPairSync('ed25519').privateKey.export({ type: 'pkcs8', format: 'pem' });
-    try { fs.writeFileSync(keyFile, pem, { mode: 0o600, flag: 'wx' }); } catch (e) { if (e.code !== 'EEXIST') throw e; }
+    try { writeFileSynced(keyFile, pem, 0o600, 'wx'); syncDir(dataDir); } catch (e) { if (e.code !== 'EEXIST') throw e; }
   }
   privateKey = crypto.createPrivateKey(fs.readFileSync(keyFile));
   if (privateKey.asymmetricKeyType !== 'ed25519') throw new Error('sign_key.pem is not an Ed25519 key');
@@ -151,8 +189,15 @@ function createServer(opts = {}) {
     throw new Error('db.json is missing in ' + dataDir + ' but ledger.jsonl has entries; restore db.json (refusing to reset players)');
   }
   const fresh = !db;
+  // Sandbox and live never share a data folder: sandbox gems were never paid for.
+  if (!fresh && isObj(db) && typeof db.sandbox === 'boolean' && db.sandbox !== sandbox) {
+    const m = (b) => (b ? 'sandbox (SHOP_SANDBOX=1)' : 'live (SHOP_SANDBOX=0)');
+    throw new Error('db.json in ' + dataDir + ' belongs to the ' + m(db.sandbox) + ' shop, but this server is set to ' + m(sandbox) +
+      '. Sandbox and live must never share data: use a separate SHOP_DATA folder for live (it gets its own sign_key.pem; put its public key in shop.json)');
+  }
+  const unmarked = !fresh && !(isObj(db) && typeof db.sandbox === 'boolean');
   db = normalizeDb(db);
-  if (fresh) writeDb(db);
+  if (fresh || unmarked) writeDb(db);
   try { fs.unlinkSync(dbFile + '.tmp'); } catch (e) { /* none left over */ }
 
   function normalizeDb(d) {
@@ -167,13 +212,13 @@ function createServer(opts = {}) {
     }
     if (!isObj(d.orders)) d.orders = {};
     if (typeof d.reportTime !== 'string' || isNaN(Date.parse(d.reportTime))) d.reportTime = iso(now());
+    if (typeof d.reportTimeCb !== 'string' || isNaN(Date.parse(d.reportTimeCb))) d.reportTimeCb = d.reportTime;
+    if (typeof d.sandbox !== 'boolean') d.sandbox = sandbox;
     return d;
   }
   function writeDb(obj) {
-    const tmp = dbFile + '.tmp';
-    const fd = fs.openSync(tmp, 'w', 0o600);
-    try { fs.writeFileSync(fd, JSON.stringify(obj)); fs.fsyncSync(fd); } finally { fs.closeSync(fd); }
-    fs.renameSync(tmp, dbFile);
+    if (failWrite && failWrite(obj)) throw Object.assign(new Error('write failed (test)'), { code: 'EIO' });
+    writeJsonAtomic(dbFile, obj);
   }
 
   /* One queue for every db change. fn(draft, tx) edits a copy; it is saved (one atomic write)
@@ -363,14 +408,17 @@ function createServer(opts = {}) {
   }
 
   /* ----- sessions and rate limits (memory only) ----- */
-  const sessions = new Map();
-  const hits = new Map();
+  const sessions = new Map();     // token -> session
+  const bySteamId = new Map();    // steamid -> token: one live session per player
+  // Two maps swapped once a minute: a key not used for two minutes is dropped without scanning.
+  let hits = new Map(), oldHits = new Map(), swapAt = now();
   function limited(key, max) {
     const t = now();
+    if (t - swapAt >= RATE_MS || t < swapAt) { oldHits = t - swapAt >= 2 * RATE_MS || t < swapAt ? new Map() : hits; hits = new Map(); swapAt = t; }
     let h = hits.get(key);
+    if (!h) { h = oldHits.get(key); if (h) { oldHits.delete(key); hits.set(key, h); } }
     if (!h || t - h.start >= RATE_MS || t < h.start) { h = { start: t, n: 0 }; hits.set(key, h); }
     h.n++;
-    if (hits.size > 20000) for (const [k, v] of hits) if (t - v.start >= RATE_MS) hits.delete(k);
     return h.n > max;
   }
   function sessionOf(req) {
@@ -379,15 +427,24 @@ function createServer(opts = {}) {
     if (!m) return null;
     const s = sessions.get(m[1]);
     if (!s) return null;
-    if (now() >= s.exp) { sessions.delete(m[1]); return null; }
+    if (now() >= s.exp) { dropSession(m[1]); return null; }
     return s;
+  }
+  function dropSession(token) {
+    const s = sessions.get(token);
+    sessions.delete(token);
+    if (s && bySteamId.get(s.steamid) === token) bySteamId.delete(s.steamid);
   }
   function addSession(s) {
     const t = now();
-    if (sessions.size > 50000) for (const [k, v] of sessions) if (t >= v.exp) sessions.delete(k);
+    // A new sign-in replaces the player's old token, so the table is bounded by the number of players.
+    const old = bySteamId.get(s.steamid);
+    if (old) dropSession(old);
+    if (sessions.size > 50000) for (const [k, v] of sessions) if (t >= v.exp) dropSession(k);
     if (sessions.size > 100000) throw new ApiError('rate');
     const token = crypto.randomBytes(32).toString('hex');
     sessions.set(token, Object.assign(s, { token, exp: t + TOKEN_MS }));
+    bySteamId.set(s.steamid, token);
     return token;
   }
 
@@ -420,9 +477,7 @@ function createServer(opts = {}) {
       const u = await steam(micro, 'GetUserInfo', 2, { key: steamKey, steamid, appid }, false);
       const canBuy = u.kind === 'ok' && u.params.status !== 'Locked';
       const currency = currencyOf(u.kind === 'ok' ? u.params.currency : '');
-      if (!db.players[steamid]) {
-        await mutate((d, tx) => { if (!d.players[steamid]) { d.players[steamid] = { gems: 0, owned: [], since: now() }; tx.dirty = true; } });
-      }
+      // No player record yet: it is made on the first buy or unlock (looking at the shop leaves no trace).
       const token = addSession({ steamid, currency, canBuy, lang: body.lang || 'en', ip });
       return { steamid, body: { token, steamid, currency, canBuy, store: store(currency), wallet: wallet(steamid) } };
     } },
@@ -443,12 +498,18 @@ function createServer(opts = {}) {
       const amount = pack.prices[cur];
       // New order id: 63 random bits, never one the db has seen. Saved as pending before Steam hears of it.
       const oid = await mutate((d, tx) => {
-        let open = 0;
-        for (const k in d.orders) if (d.orders[k].steamid === sess.steamid && d.orders[k].status === 'pending') open++;
-        if (open >= MAX_PENDING) return null;
+        const t = now();
+        let open = 0, day = 0;
+        for (const k in d.orders) {
+          const x = d.orders[k];
+          if (x.steamid !== sess.steamid) continue;
+          if (x.status === 'pending') open++;
+          if (t - x.created < 24 * 3600e3) day++;
+        }
+        if (open >= MAX_PENDING || day >= MAX_DAY) return null;
         let id;
         do { id = (crypto.randomBytes(8).readBigUInt64BE() & 0x7fffffffffffffffn).toString(); } while (id === '0' || d.orders[id]);
-        const t = now();
+        if (!d.players[sess.steamid]) d.players[sess.steamid] = { gems: 0, owned: [], since: t };
         d.orders[id] = { steamid: sess.steamid, pack: pack.id, gems: pack.gems, currency: cur, amount, status: 'pending', transid: null, created: t, updated: t, web };
         tx.dirty = true;
         return id;
@@ -569,16 +630,19 @@ function createServer(opts = {}) {
     };
     try {
       const ip = ipOf(req);
-      if (limited('ip:' + ip, ipRateLimit)) return send(429, { error: 'rate' });
-      if (!route) return send(404, { error: 'notfound' });
-      if (route.method === req.method && !route.auth && limited('sip:' + ip, sessionRateLimit)) { req.resume(); return send(429, { error: 'rate' }); }
+      const rk = rateKeyOf(ip);
+      if (limited('ip:' + rk, ipRateLimit)) { req.resume(); return send(429, { error: 'rate' }); }
+      if (!route) { req.resume(); return send(404, { error: 'notfound' }); }
+      // Without the Steam key nothing can work: every endpoint says so (deploy/shop.sh leaves the service like this at first).
+      if (!configured) { req.resume(); return send(503, { error: 'steam' }); }
+      if (route.method === req.method && !route.auth && limited('sip:' + rk, sessionRateLimit)) { req.resume(); return send(429, { error: 'rate' }); }
       if (req.method !== route.method) { req.resume(); return send(405, { error: 'badreq' }); }
       let sess = null;
       if (route.auth) {
         sess = sessionOf(req);
         if (!sess) { req.resume(); return send(401, { error: 'auth' }); }
         steamid = sess.steamid;
-        if (limited('tok:' + sess.token, rateLimit)) { req.resume(); return send(429, { error: 'rate' }); }
+        if (limited('sid:' + sess.steamid, rateLimit)) { req.resume(); return send(429, { error: 'rate' }); }
       }
       let body = {};
       if (route.method === 'POST') body = await readJson(req); else req.resume();
@@ -615,6 +679,18 @@ function createServer(opts = {}) {
           const st = await withOrder(id, () => resolvePending(id, 'sweep'));
           if (out[st] !== undefined) out[st]++;
         } catch (e) { log('sweep error on ' + id + ': ' + (e && (e.code || e.name))); }
+      }
+      // Orders that ended without money (never finalized, never credited) are deleted after 7 days.
+      const stale = (o, t2) => (o.status === 'canceled' || o.status === 'expired') && !o.fin && !o.credited && t2 - (o.updated || o.created || 0) > PURGE_MS;
+      out.purged = 0;
+      if (Object.keys(db.orders).some((id) => stale(db.orders[id], now()))) {
+        out.purged = await mutate((d, tx) => {
+          const t2 = now();
+          let n = 0;
+          for (const id of Object.keys(d.orders)) if (stale(d.orders[id], t2) && !locks.has(id)) { delete d.orders[id]; n++; }
+          if (n) tx.dirty = true;
+          return n;
+        });
       }
       return out;
     })().finally(() => { sweeping = null; });
@@ -661,27 +737,35 @@ function createServer(opts = {}) {
     if (reporting) return reporting;
     reporting = (async () => {
       const out = { orders: 0, refunds: 0 };
-      let time = db.reportTime;
-      for (let page = 0; page < 50; page++) {
-        const r = await steam(micro, 'GetReport', 5, { key: steamKey, appid, type: 'GAMESALES', time, maxresults: 1000 }, false);
-        if (r.kind !== 'ok') break;
-        const list = Array.isArray(r.params.orders) ? r.params.orders : [];
-        let newest = Date.parse(time);
-        for (const ro of list) {
-          if (!isObj(ro)) continue;
-          out.orders++;
-          const t = Date.parse(ro.time);
-          if (Number.isFinite(t) && t > newest) newest = t;
-          const oid = ro.orderid === undefined || ro.orderid === null ? '' : String(ro.orderid);
-          if (!/^\d{1,20}$/.test(oid) || !db.orders[oid] || !REFUNDS.has(ro.status)) continue;
-          try { if (await refundOrder(oid, ro)) out.refunds++; } catch (e) { log('report error on ' + oid + ': ' + (e && (e.code || e.name))); }
+      for (const [type, field] of REPORTS) {
+        let time = db[field];
+        for (let page = 0; page < 50; page++) {
+          const r = await steam(micro, 'GetReport', 5, { key: steamKey, appid, type, time, maxresults: 1000 }, false);
+          if (r.kind !== 'ok') break;
+          const list = Array.isArray(r.params.orders) ? r.params.orders : [];
+          let newest = Date.parse(time);
+          let failedAt = null; // a refund that could not be saved: the cursor must not pass it
+          for (const ro of list) {
+            if (!isObj(ro)) continue;
+            out.orders++;
+            const t = Date.parse(ro.time);
+            if (Number.isFinite(t) && t > newest) newest = t;
+            const oid = ro.orderid === undefined || ro.orderid === null ? '' : String(ro.orderid);
+            if (!/^\d{1,20}$/.test(oid) || !db.orders[oid] || !REFUNDS.has(ro.status)) continue;
+            try { if (await refundOrder(oid, ro)) out.refunds++; } catch (e) {
+              log('report error on ' + oid + ': ' + (e && (e.code || e.name)));
+              const at = Number.isFinite(t) ? t : Date.parse(time);
+              failedAt = failedAt === null ? at : Math.min(failedAt, at);
+            }
+          }
+          // GetReport's time is inclusive: stopping at the failed line reads it again next time (refundOrder is idempotent).
+          const next = iso(failedAt === null ? newest : Math.min(newest, failedAt));
+          if (Date.parse(next) > Date.parse(db[field])) {
+            await mutate((d, tx) => { if (Date.parse(next) > Date.parse(d[field])) { d[field] = next; tx.dirty = true; } });
+          }
+          if (failedAt !== null || list.length < 1000 || next === time) break;
+          time = next;
         }
-        const next = iso(newest);
-        if (Date.parse(next) > Date.parse(db.reportTime)) {
-          await mutate((d, tx) => { if (Date.parse(next) > Date.parse(d.reportTime)) { d.reportTime = next; tx.dirty = true; } });
-        }
-        if (list.length < 1000 || next === time) break;
-        time = next;
       }
       return out;
     })().finally(() => { reporting = null; });
@@ -736,9 +820,47 @@ function createServer(opts = {}) {
   };
 }
 
-module.exports = { createServer, loadCatalog };
+/* ----- admin: forget a player (run with the service stopped) ----- */
+// Deletes the player's record and their finished orders from db.json and writes a {kind:'forget'} ledger line.
+// Refuses while the player has gems or skins (unless force) and always while they have an open order
+// (money may still move). The ledger keeps its earlier lines: it is the money record.
+// -> {ok:true, msg} | {ok:false, msg}
+function forgetPlayer({ dataDir, steamid, force = false, now = Date.now } = {}) {
+  const dir = path.resolve(String(dataDir || path.join(__dirname, 'data')));
+  const id = String(steamid || '');
+  if (!/^\d{1,20}$/.test(id)) return { ok: false, msg: 'usage: node server/shop.js --forget <steamid> [--force] (steamid is the 17-digit number)' };
+  const dbFile = path.join(dir, 'db.json');
+  if (!fs.existsSync(dbFile)) return { ok: false, msg: 'no db.json in ' + dir + ' (set SHOP_DATA to the shop data folder)' };
+  let db;
+  try { db = JSON.parse(fs.readFileSync(dbFile, 'utf8')); } catch (e) { return { ok: false, msg: 'db.json in ' + dir + ' is damaged; nothing changed' }; }
+  if (!isObj(db) || !isObj(db.players) || !isObj(db.orders)) return { ok: false, msg: 'db.json in ' + dir + ' is not a shop database; nothing changed' };
+  const p = isObj(db.players[id]) ? db.players[id] : null;
+  const mine = Object.keys(db.orders).filter((k) => isObj(db.orders[k]) && db.orders[k].steamid === id);
+  const open = mine.filter((k) => db.orders[k].status === 'pending');
+  if (!p && !mine.length) return { ok: true, msg: 'player ' + id + ' has no record; nothing to delete' };
+  if (open.length) return { ok: false, msg: 'player ' + id + ' has ' + open.length + ' open order(s) that may still be paid; try again after the sweep settles them (at most 24 hours). Nothing changed' };
+  const gems = p && Number.isSafeInteger(p.gems) ? p.gems : 0;
+  const owned = p && Array.isArray(p.owned) ? p.owned.slice() : [];
+  if ((gems > 0 || owned.length) && !force) {
+    return { ok: false, msg: 'player ' + id + ' still has ' + gems + ' gems and ' + owned.length + ' skin(s); they would lose them. Run again with --force to delete anyway. Nothing changed' };
+  }
+  delete db.players[id];
+  for (const k of mine) delete db.orders[k];
+  writeJsonAtomic(dbFile, db);
+  const line = { t: iso(now()), steamid: id, kind: 'forget', gems: -gems, skins: owned, orders: mine.length, force: !!force };
+  fs.appendFileSync(path.join(dir, 'ledger.jsonl'), JSON.stringify(line) + '\n', { mode: 0o600 });
+  return { ok: true, msg: 'player ' + id + ' deleted (' + mine.length + ' order(s), ' + gems + ' gems, ' + owned.length + ' skin(s)); start the service again' };
+}
 
-if (require.main === module) {
+module.exports = { createServer, loadCatalog, forgetPlayer, rateKeyOf };
+
+if (require.main === module && process.argv.includes('--forget')) {
+  const a = process.argv.slice(2);
+  const i = a.indexOf('--forget');
+  const r = forgetPlayer({ dataDir: process.env.SHOP_DATA || undefined, steamid: a[i + 1], force: a.includes('--force') });
+  (r.ok ? console.log : console.error)('shop: ' + r.msg);
+  process.exit(r.ok ? 0 : 1);
+} else if (require.main === module) {
   let shop;
   try { shop = createServer(); } catch (e) { console.error('shop: ' + e.message); process.exit(1); }
   shop.listen().catch((e) => { console.error('shop: cannot listen: ' + (e.code || e.name)); process.exit(1); });

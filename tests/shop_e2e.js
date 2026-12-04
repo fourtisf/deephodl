@@ -15,14 +15,17 @@
  * SteamID ignored), the web flow on macOS (openExternal), a lost overlay answer (/v1/status after the wait), a game
  * closed after paying (the server's pending sweep credits it), an expired session token (one new sign-in), and the
  * ledger adding up to every balance.
- * Needs openssl (the certificate command from docs/SHOP.md, with IP:127.0.0.1).
+ * v1.6 review additions: the Steam Deck page opens as steam://openurl/<steamurl>; after the refund, a restarted
+ * client's background refresh() writes the claw-back and calls onUpdate; cancel() during the overlay wait (one
+ * /v1/status, the order stays pending) and the late overlay answer confirmed in the background (onUpdate).
+ * Needs openssl (the certificate command from docs/SHOP.md, with IP:127.0.0.1); skipped with a reason without it.
  */
 const http = require('http');
 const crypto = require('crypto');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const { execFileSync } = require('child_process');
+const { execFileSync, spawnSync } = require('child_process');
 const { createServer } = require('../server/shop.js');
 const { createShop } = require('../shop_client.js');
 
@@ -53,6 +56,10 @@ const iso = (ms) => new Date(ms).toISOString().replace(/\.\d{3}Z$/, 'Z');
 // The server's clock (and Steam's): real time plus a skew the test moves forward (sweep after 1 minute, tokens after 2 hours).
 let skew = 0;
 const clock = () => Date.now() + skew;
+{
+  const v = spawnSync('openssl', ['version'], { stdio: 'ignore' });
+  if (v.error || v.status !== 0) { console.log('skipped: openssl not found (it makes the test certificates)'); console.log('NO ERRORS'); process.exit(0); }
+}
 const watchdog = setTimeout(() => { console.log('FAIL the end-to-end test did not finish within 120 s'); process.exit(1); }, 120e3);
 watchdog.unref();
 
@@ -74,7 +81,7 @@ const SPEC = {
   FinalizeTxn: ['micro', 'v2', 'POST'], QueryTxn: ['micro', 'v3', 'GET'], GetReport: ['micro', 'v5', 'GET'],
 };
 function startMock() {
-  const m = { calls: [], violations: [], tickets: new Map(), users: new Map(), txns: new Map(), report: [], onInit: null, nextTrans: 7100000000000000001n };
+  const m = { calls: [], violations: [], tickets: new Map(), users: new Map(), txns: new Map(), report: [], chargebacks: [], onInit: null, nextTrans: 7100000000000000001n };
   m.callsOf = (method, oid) => m.calls.filter((c) => c.method === method && (!oid || c.params.orderid === oid));
   function handle(req, res, body) {
     const u = new URL(req.url, 'http://127.0.0.1');
@@ -138,9 +145,10 @@ function startMock() {
         t.itemid + ',"qty":1,"amount":' + t.amount + ',"vat":0,"itemstatus":"' + t.status + '"}]}}}');
     }
     if (method === 'GetReport') {
-      if (params.type !== 'GAMESALES' || params.maxresults !== '1000' || !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/.test(params.time || '')) m.violations.push('GetReport params ' + show(params));
+      // GAMESALES lists the InitTxn transactions (refunds among them), CHARGEBACK the revoked ones.
+      if (!['GAMESALES', 'CHARGEBACK'].includes(params.type) || params.maxresults !== '1000' || !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/.test(params.time || '')) m.violations.push('GetReport params ' + show(params));
       const from = Date.parse(params.time);
-      const orders = m.report.filter((o) => Date.parse(o.time) >= from);
+      const orders = (params.type === 'CHARGEBACK' ? m.chargebacks : m.report).filter((o) => Date.parse(o.time) >= from);
       return okp({ count: orders.length, orders });
     }
     return send(404, '{}');
@@ -157,7 +165,7 @@ function startMock() {
 /* ----- fake Steam (steamworks.js shape) ----- */
 const allTickets = [];
 function fakeSteam(mock, steamid, o = {}) {
-  const s = { handlers: [], deck: !!o.deck, pages: [], issued: 0, canceled: 0 };
+  const s = { handlers: [], deck: !!o.deck, pages: [], issued: 0, canceled: 0, fired: 0 };
   s.auth = {
     getAuthTicketForWebApi: async (identity) => {
       const bytes = Buffer.concat([Buffer.from([0x14, 0, 0, 0]), crypto.randomBytes(28)]);
@@ -176,7 +184,7 @@ function fakeSteam(mock, steamid, o = {}) {
   s.utils = { isSteamRunningOnSteamDeck: () => s.deck };
   s.overlay = { activateToWebPage: (url) => { s.pages.push(url); } };
   // MicroTxnAuthorizationResponse, as steamworks.js hands it over (order_id as a bigint)
-  s.fire = (orderid, authorized) => { for (const h of s.handlers) if (h.kind === 9) h.fn({ app_id: Number(APPID), order_id: BigInt(orderid), authorized }); };
+  s.fire = (orderid, authorized) => { s.fired++; for (const h of s.handlers) if (h.kind === 9) h.fn({ app_id: Number(APPID), order_id: BigInt(orderid), authorized }); };
   return s;
 }
 
@@ -365,7 +373,7 @@ function fakeSteam(mock, steamid, o = {}) {
     const C = mkClient(steamC);
     r = await C.open('id');
     check('Steam Deck client: open() ok', r.ok === true && walletIs(r.wallet, 0, ['aurora', 'quartz']), r);
-    const nInit3 = mock.callsOf('InitTxn').length;
+    const nInit3 = mock.callsOf('InitTxn').length, nExt3 = external.length;
     const nStatus = reqLines().filter((l) => / POST \/v1\/status /.test(l)).length;
     mock.onInit = (t) => { t.approveAfter = 2; };   // Init for two QueryTxn calls, then Approved
     r = await C.buy('g500');
@@ -377,8 +385,8 @@ function fakeSteam(mock, steamid, o = {}) {
     check('web InitTxn: usersession=web and ipaddress of the request (127.0.0.1)', ip3.usersession === 'web' && ip3.ipaddress === '127.0.0.1'
       && keys(ip3) === 'amount[0],appid,currency,description[0],ipaddress,itemcount,itemid[0],key,language,orderid,qty[0],steamid,usersession', ip3);
     const t3 = oid3 && mock.txns.get(oid3);
-    check('web: the steamurl from InitTxn was opened in the Steam overlay (activateToWebPage)', t3 && same(steamC.pages, [t3.steamurl]) && external.length === 0, [steamC.pages, external]);
-    check('web: no overlay callback was needed', steamC.handlers.length === 1);
+    check('web: the steamurl from InitTxn was opened as steam://openurl/<steamurl> (not activateToWebPage)', t3 && same(external.slice(nExt3), ['steam://openurl/' + t3.steamurl]) && steamC.pages.length === 0, [steamC.pages, external]);
+    check('web: finished without any MicroTxnAuthorizationResponse callback', steamC.fired === 0 && steamC.handlers.length === 1, steamC.fired);
     const polls = reqLines().filter((l) => / POST \/v1\/status 200 /.test(l)).length - nStatus;
     check('web: /v1/status polled until Steam approved (>= 3 polls), QueryTxn each time', polls >= 3 && t3.queries === polls, [polls, t3 && t3.queries]);
     check('web: FinalizeTxn once after Approved, Steam says Succeeded', mock.callsOf('FinalizeTxn', oid3).length === 1 && t3.status === 'Succeeded');
@@ -397,7 +405,8 @@ function fakeSteam(mock, steamid, o = {}) {
     const rep = await server.runReport();
     check('runReport(): 2 orders read, 1 refund applied', rep && rep.orders === 2 && rep.refunds === 1, rep);
     const gr = mock.callsOf('GetReport');
-    check('GetReport v5: key, appid, type GAMESALES, time, maxresults 1000', gr.length >= 1 && keys(gr[0].params) === 'appid,key,maxresults,time,type', gr.map((c) => c.params));
+    check('GetReport v5: key, appid, type GAMESALES and CHARGEBACK, time, maxresults 1000', gr.length >= 2 && gr.every((c) => keys(c.params) === 'appid,key,maxresults,time,type')
+      && gr.some((c) => c.params.type === 'GAMESALES') && gr.some((c) => c.params.type === 'CHARGEBACK'), gr.map((c) => c.params));
     d = db();
     check('db: 500 - 1000 < 0 -> the last unlocked skin (quartz) is taken back, 0 gems, owns aurora', d.players[SID].gems === 0 && same(d.players[SID].owned, ['aurora']), d.players[SID]);
     check('db: the refunded order is marked, the web order is not', d.orders[oid1].status === 'refunded' && d.orders[oid1].refund && d.orders[oid3].status === 'done', [d.orders[oid1].status, d.orders[oid3].status]);
@@ -409,6 +418,17 @@ function fakeSteam(mock, steamid, o = {}) {
     check('next open(): wallet 0 gems, owned [aurora]', r.ok === true && walletIs(r.wallet, 0, ['aurora']), r.wallet);
     i = await C.info();
     check('info() after open(): the refund is in the cache', same(i, { enabled: true, owned: ['aurora'], gems: 0 }) && cacheIs(0, ['aurora']), i);
+    // A restarted game with the old cache: the background refresh at start writes the claw-back and tells the game.
+    {
+      const steamR = fakeSteam(mock, SID);
+      const R = mkClient(steamR);
+      const ups = [];
+      R.onUpdate((x) => ups.push(x));
+      r = await R.refresh();
+      check('background refresh(): GET /v1/wallet, onUpdate({enabled:true, owned:[aurora], gems:0})', r.ok === true && ups.length === 1
+        && same(ups[0], { enabled: true, owned: ['aurora'], gems: 0 }) && reqLines().some((l) => / GET \/v1\/wallet 200 /.test(l)), [r, ups]);
+      R.dispose();
+    }
     const rep2 = await server.runReport();
     check('runReport() again: the refund is applied only once', rep2 && rep2.refunds === 0 && db().players[SID].gems === 0 && same(db().players[SID].owned, ['aurora']), [rep2, db().players[SID]]);
 
@@ -515,6 +535,27 @@ function fakeSteam(mock, steamid, o = {}) {
     const seq = reqLines().slice(nLines).map((l) => l.split(' ').slice(1, 4).join(' '));
     check('expired token: unlock() still works {ok:true, wallet} 0 gems, 3 suits', r.ok === true && walletIs(r.wallet, 0, ['aurora', 'quartz', 'bastion'], SID2), r);
     check('expired token: 401, a new auth ticket and /v1/session, then the unlock again', same(seq, ['POST /v1/unlock 401', 'POST /v1/session 200', 'POST /v1/unlock 200']) && steamY.issued === issued + 1, seq);
+
+    /* ---------- 15. cancel() during the overlay wait, then the player pays late ---------- */
+    console.log('--- cancel, then a late overlay answer');
+    {
+      const ups = [];
+      Y.onUpdate((x) => ups.push(x));
+      const nInitC = mock.callsOf('InitTxn').length, nSt = reqLines().filter((l) => / POST \/v1\/status /.test(l)).length;
+      let txn = null;
+      mock.onInit = (t) => { txn = t; Y.cancel(); };   // the overlay never shows; the player presses Cancel
+      r = await Y.buy('g500');
+      mock.onInit = null;
+      const oidC = mock.callsOf('InitTxn').length === nInitC + 1 ? mock.callsOf('InitTxn')[nInitC].params.orderid : null;
+      check('cancel(): buy() {ok:false, error:"canceled"} after one /v1/status, order still pending on the server', same(r, { ok: false, error: 'canceled' })
+        && reqLines().filter((l) => / POST \/v1\/status /.test(l)).length - nSt === 1 && oidC && db().orders[oidC].status === 'pending', [r, oidC && db().orders[oidC]]);
+      txn.status = 'Approved';
+      steamY.fire(oidC, true);   // the overlay showed up late and the player paid
+      for (let k = 0; k < 200 && !ups.length; k++) await delay(10);
+      check('late answer: confirmed in the background, onUpdate({owned, gems:500})', ups.length === 1 && same(ups[0], { enabled: true, owned: ['aurora', 'quartz', 'bastion'], gems: 500 })
+        && db().orders[oidC].status === 'done' && db().players[SID2].gems === 500, [ups, db().orders[oidC]]);
+      check('cancel() with nothing running -> {ok:true}', same(await Y.cancel(), { ok: true }));
+    }
 
     /* ---------- contract hygiene ---------- */
     console.log('--- hygiene');

@@ -15,9 +15,12 @@
 // when edited, signed by another key or for another SteamID); unlock ok, gems error, unknown skin; a second purchase
 // while one runs -> busy; locked account; Steam ticket failure; another SteamID from the server; bad arguments;
 // dispose() during a purchase; a pluggable fetchImpl; no token or ticket ever in the log.
-// Needs openssl (the same command as deploy/shop.sh, with IP:127.0.0.1).
+// Also: cancel() during the overlay wait, the web wait and while /v1/buy is in flight (one /v1/status, the order stays
+// pending), cancel() of a purchase that was paid after all, a late overlay answer after the wait ended (confirmed in
+// the background, onUpdate), and refresh() (only with a verified cache, once, onUpdate with the server's wallet).
+// Needs openssl (the same command as deploy/shop.sh, with IP:127.0.0.1); skipped with a reason without it.
 'use strict';
-const { execFileSync } = require('child_process');
+const { execFileSync, spawnSync } = require('child_process');
 const crypto = require('crypto');
 const fs = require('fs');
 const os = require('os');
@@ -28,6 +31,13 @@ const tls = require('tls');
 const { createShop } = require('../shop_client');
 
 const root = path.resolve(__dirname, '..');
+// A hang (a wait that never ends) fails the test instead of blocking the suite.
+const watchdog = setTimeout(() => { console.log('FAILED: the shop client test did not finish within 120 s'); process.exit(1); }, 120e3);
+watchdog.unref();
+{
+  const v = spawnSync('openssl', ['version'], { stdio: 'ignore' });
+  if (v.error || v.status !== 0) { console.log('skipped: openssl not found (it makes the test certificates)'); console.log('NO ERRORS'); process.exit(0); }
+}
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'burrowlight-shopclient-'));
 const failures = [];
 function check(name, ok, detail) {
@@ -79,7 +89,8 @@ function fakeSteam(steamid, o = {}) {
   };
   s.localplayer = { getSteamId: () => ({ steamId64: BigInt(steamid), steamId32: 'STEAM_0:1:1', accountId: 1 }) };
   s.utils = { isSteamRunningOnSteamDeck: () => s.deck };
-  s.overlay = { activateToWebPage: (u) => { if (o.overlayThrows) throw new Error('overlay not available'); s.pages.push(u); } };
+  // Like steamworks.js: returns nothing and never throws, whether or not anything shows.
+  s.overlay = { activateToWebPage: (u) => { s.pages.push(u); } };
   s.fire = (p) => { if (s.handlers[9]) s.handlers[9](p); };
   return s;
 }
@@ -339,7 +350,8 @@ async function rawTls(opts) {
   oid = await srv.newOrder(n);
   await delay(80);
   check('still waiting while the clock stands still', !t.done);
-  clock += 10 * 60 * 1000 + 1;
+  // The wait takes its start time only after /v1/buy has answered: move the clock until it ends.
+  while (!t.done) { clock += 10 * 60 * 1000 + 1; await delay(20); }
   r = await t.p;
   check('no answer within 10 minutes -> one /v1/status -> timeout', r.ok === false && r.error === 'timeout' && srv.reqsTo('/v1/status', oid).length === 1 && srv.reqsTo('/v1/confirm', oid).length === 0, r);
   check('the order is not canceled on a timeout (the server sweep can still credit it)', srv.orders[oid].status === 'pending');
@@ -348,7 +360,7 @@ async function rawTls(opts) {
   oid = await srv.newOrder(n);
   srv.statusPlan[oid] = ['done'];
   await delay(30);
-  clock += 10 * 60 * 1000 + 1;
+  while (!t.done) { clock += 10 * 60 * 1000 + 1; await delay(20); }
   r = await t.p;
   check('missed overlay answer but the server says it was paid -> ok with the gems', r.ok === true && r.wallet.gems === 500, r);
   // a short configurable timeout works too
@@ -360,20 +372,32 @@ async function rawTls(opts) {
   // ---------- web flow (Steam Deck, macOS) ----------
   const opened = [];
   const openExternal = async (u) => { opened.push(u); };
-  const sW = mk({ steamOpts: { deck: true, overlayThrows: true }, openExternal });
+  // The overlay mock shows nothing and reports nothing (like activateToWebPage when the overlay does not work).
+  const sW = mk({ steamOpts: { deck: true }, openExternal });
   srv.onBuy = (id) => { srv.statusPlan[id] = ['pending', 'pending', 'done']; };
   n = srv.list.length;
   r = await sW.buy('g1000');
   oid = srv.list[n];
   check('Steam Deck: buy sends web:true', JSON.parse(srv.reqsTo('/v1/buy', '').pop().body).web === true);
-  check('Steam Deck, overlay fails: steamurl opened with openExternal', opened.length === 1 && opened[0] === srv.orders[oid].steamurl, opened);
+  check('Steam Deck: steamurl opened as steam://openurl/<steamurl> with openExternal, activateToWebPage not relied on', opened.length === 1
+    && opened[0] === 'steam://openurl/' + srv.orders[oid].steamurl && sW.steam.pages.length === 0, [opened, sW.steam.pages]);
   check('web flow: /v1/status polled until done -> wallet', r.ok === true && r.wallet.gems === 1000 && srv.reqsTo('/v1/status', oid).length === 3, [r, srv.reqsTo('/v1/status', oid).length]);
-  const sW2 = mk({ steamOpts: { deck: true }, openExternal });
-  r = await sW2.buy('g500');
-  check('Steam Deck, overlay works: page shown with activateToWebPage, not the browser', r.ok === true && sW2.steam.pages.length === 1 && opened.length === 1, [r, sW2.steam.pages, opened]);
+  for (const [name, bad] of [['rejects', async (u) => { if (u.startsWith('steam:')) throw new Error('no handler'); opened.push(u); }],
+    ['throws', (u) => { if (u.startsWith('steam:')) throw new Error('no handler'); opened.push(u); return Promise.resolve(); }]]) {
+    const n1 = opened.length;
+    const sW2 = mk({ steamOpts: { deck: true }, openExternal: bad });
+    n = srv.list.length;
+    r = await sW2.buy('g500');
+    oid = srv.list[n];
+    check(`Steam Deck, steam://openurl ${name}: the browser gets the steamurl itself`, r.ok === true && opened.length === n1 + 1 && opened[n1] === srv.orders[oid].steamurl && sW2.steam.pages.length === 0, [r, opened.slice(n1)]);
+  }
   const sW3 = mk({ platform: 'darwin', openExternal });
+  const n3 = opened.length;
   r = await sW3.buy('g500');
-  check('macOS: web flow, browser opened directly (overlay not tried)', r.ok === true && sW3.steam.pages.length === 0 && opened.length === 2, [r, opened]);
+  check('macOS: web flow, browser opened directly with the steamurl (overlay not tried)', r.ok === true && sW3.steam.pages.length === 0 && opened.length === n3 + 1 && /^https:/.test(opened[n3]), [r, opened]);
+  const sWx = mk({ platform: 'darwin', openExternal: async () => { throw new Error('no browser'); } });
+  r = await sWx.buy('g500');
+  check('macOS: the browser can not be opened -> steam', r.ok === false && r.error === 'steam', r);
   srv.onBuy = (id) => { srv.statusPlan[id] = ['pending', 'canceled']; };
   r = await sW3.buy('g500');
   check('web flow: canceled on Steam -> canceled', r.ok === false && r.error === 'canceled', r);
@@ -401,8 +425,83 @@ async function rawTls(opts) {
   oid = srv.list[n];
   srv.dropConfirm = 0;
   check('/v1/confirm keeps failing -> offline after 1 try + 3 retries', r.ok === false && r.error === 'offline' && srv.reqsTo('/v1/confirm', oid).length === 4, [r, srv.reqsTo('/v1/confirm', oid).length]);
-  check('... the order stays pending for the server sweep', srv.orders[oid].status === 'pending');
+  check('... the order stays pending for the server sweep, every confirm said authorized:true', srv.orders[oid].status === 'pending'
+    && srv.reqsTo('/v1/confirm', oid).every((x) => JSON.parse(x.body).authorized === true), srv.reqsTo('/v1/confirm', oid).map((x) => x.body));
   srv.onBuy = null;
+
+  // ---------- cancel() ----------
+  {
+    const sC = mk({ timing: { ...FAST, waitMs: 60000 } });
+    const ups = [];
+    sC.onUpdate((x) => ups.push(x));
+    r = await sC.cancel();
+    check('cancel() with no purchase running -> {ok:true}', r && r.ok === true && Object.keys(r).length === 1, r);
+    n = srv.list.length;
+    t = track(sC.buy('g500'));
+    oid = await srv.newOrder(n);
+    await delay(40);
+    check('overlay purchase waits for the answer', !t.done);
+    r = await sC.cancel();
+    check('cancel() during the overlay wait -> {ok:true}', r && r.ok === true, r);
+    r = await Promise.race([t.p, delay(2000).then(() => 'hang')]);
+    check('... buy() ends canceled after one /v1/status, no /v1/confirm', r !== 'hang' && r.ok === false && r.error === 'canceled'
+      && srv.reqsTo('/v1/status', oid).length === 1 && srv.reqsTo('/v1/confirm', oid).length === 0, r);
+    check('... the order is not canceled on the server (the sweep can still credit it)', srv.orders[oid].status === 'pending');
+    // The player paid after all: the overlay answer arrives after the wait ended -> confirmed in the background.
+    const g0 = srv.players[sC.steam.localplayer.getSteamId().steamId64.toString()].gems;
+    sC.steam.fire({ app_id: 480, order_id: BigInt(oid), authorized: true });
+    await waitFor(() => ups.length > 0, 3000);
+    check('a late authorized answer: /v1/confirm authorized:true, gems credited, onUpdate({enabled, owned, gems})', ups.length === 1 && ups[0].enabled === true && ups[0].gems === g0 + 500
+      && Array.isArray(ups[0].owned) && srv.orders[oid].status === 'done' && srv.reqsTo('/v1/confirm', oid).length === 1 && JSON.parse(srv.reqsTo('/v1/confirm', oid)[0].body).authorized === true, [ups, srv.orders[oid]]);
+    check('... and info() shows it', (await sC.info()).gems === g0 + 500);
+    sC.steam.fire({ app_id: 480, order_id: BigInt(oid), authorized: true });
+    await delay(60);
+    check('the same late answer again is ignored', srv.reqsTo('/v1/confirm', oid).length === 1 && ups.length === 1);
+    // cancel() while /v1/buy is still in flight
+    srv.onBuy = () => { sC.cancel(); };
+    n = srv.list.length;
+    r = await sC.buy('g500');
+    srv.onBuy = null;
+    oid = srv.list[n];
+    check('cancel() while /v1/buy is in flight: canceled after one /v1/status, no wait', r.ok === false && r.error === 'canceled' && srv.reqsTo('/v1/status', oid).length === 1 && srv.orders[oid].status === 'pending', r);
+    // canceled, but the server says it was paid
+    n = srv.list.length;
+    t = track(sC.buy('g500'));
+    oid = await srv.newOrder(n);
+    srv.statusPlan[oid] = ['done'];
+    await delay(30);
+    await sC.cancel();
+    r = await t.p;
+    check('cancel() of a purchase that was paid after all -> ok with the gems', r.ok === true && r.wallet.gems === g0 + 1000, r);
+    const notAuth = srv.reqsTo('/v1/confirm').length;
+    sC.steam.fire({ app_id: 480, order_id: BigInt(srv.list[n - 1]), authorized: false });
+    await delay(40);
+    check('a late answer "not authorized" sends nothing (left to the server sweep)', srv.reqsTo('/v1/confirm').length === notAuth);
+    // web flow (macOS): cancel while polling
+    const sCW = mk({ platform: 'darwin', openExternal: async () => {}, timing: { ...FAST, waitMs: 60000 } });
+    n = srv.list.length;
+    t = track(sCW.buy('g500'));
+    oid = await srv.newOrder(n);
+    await waitFor(() => srv.reqsTo('/v1/status', oid).length >= 2, 3000);
+    await sCW.cancel();
+    const polls = srv.reqsTo('/v1/status', oid).length;
+    r = await Promise.race([t.p, delay(2000).then(() => 'hang')]);
+    check('cancel() during the web wait: canceled at once, one more /v1/status, order pending', r !== 'hang' && r.ok === false && r.error === 'canceled'
+      && srv.reqsTo('/v1/status', oid).length <= polls + 2 && srv.orders[oid].status === 'pending', [r, polls, srv.reqsTo('/v1/status', oid).length]);
+    r = await sCW.buy('g9999');
+    check('after a cancel the next purchase is not busy', r.ok === false && r.error === 'bad', r);
+    // a purchase that timed out, then the late answer
+    const sTL = mk({ timing: { ...FAST, waitMs: 100 } });
+    const ups2 = [];
+    sTL.onUpdate((x) => ups2.push(x));
+    n = srv.list.length;
+    r = await sTL.buy('g500');
+    oid = srv.list[n];
+    check('a timed-out purchase -> timeout', r.ok === false && r.error === 'timeout', r);
+    sTL.steam.fire({ app_id: 480, order_id: BigInt(oid), authorized: true });
+    await waitFor(() => ups2.length > 0, 3000);
+    check('... its late authorized answer is confirmed in the background (onUpdate with 500 gems)', ups2.length === 1 && ups2[0].gems === 500 && srv.orders[oid].status === 'done', ups2);
+  }
 
   // ---------- 401 -> sign in again once ----------
   const issued0 = st1.issued;
@@ -457,6 +556,38 @@ async function rawTls(opts) {
   check('the original cache verifies again', fi.owned.join() === 'aurora');
   check('info() never touched the network', srv.reqs.length === n0, srv.reqs.length - n0);
 
+  // ---------- refresh() (background, at app start) ----------
+  {
+    const stN = fakeSteam(nextSid());
+    r = await fresh(stN, userDir()).refresh();
+    check('refresh() without a cache: nothing sent, no ticket', r.ok === false && srv.reqs.length === n0 && stN.issued === 0, r);
+    // the server took the suit back (refund / charge-back) while the game was closed
+    srv.players[SID].owned = [];
+    srv.players[SID].gems = 100;
+    const stR = fakeSteam(SID);
+    const sR = fresh(stR);
+    const ups = [];
+    sR.onUpdate((x) => ups.push(x));
+    check('before refresh(): info() is the old cache', (await sR.info()).owned.join() === 'aurora');
+    const p1 = sR.refresh(), p2 = sR.refresh();
+    r = await p1;
+    const r2 = await p2;
+    check('refresh(): signs in once and reads GET /v1/wallet', r.ok === true && r.updated === true && r2 === r && stR.issued === 1
+      && srv.reqs.slice(n0).filter((x) => x.path === '/v1/wallet' && x.method === 'GET').length === 1, [r, stR.issued]);
+    check('refresh(): onUpdate({enabled:true, owned:[], gems:100}) once', ups.length === 1 && JSON.stringify(ups[0]) === JSON.stringify({ enabled: true, owned: [], gems: 100 }), ups);
+    check('refresh(): the cache file now has the server wallet', (await fresh(fakeSteam(SID)).info()).gems === 100);
+    r = await sR.refresh();
+    check('refresh() runs once per process', stR.issued === 1, stR.issued);
+    const sO = createShop({ steam: fakeSteam(SID), config: { ...cfg, url: 'https://127.0.0.1:1' }, userData: ud1, log, timing: FAST });
+    shops.push(sO);
+    const upsO = [];
+    sO.onUpdate((x) => upsO.push(x));
+    r = await sO.refresh();
+    check('refresh() with the shop unreachable: {ok:false, error:"offline"}, no onUpdate, cache kept', r.ok === false && r.error === 'offline' && upsO.length === 0 && (await sO.info()).gems === 100, [r, upsO]);
+    srv.players[SID].owned = ['aurora'];
+    srv.players[SID].gems = 2000;
+  }
+
   // ---------- other errors ----------
   srv.canBuy = false;
   const sL = mk();
@@ -502,7 +633,7 @@ async function rawTls(opts) {
   await srv.close(); await plain.close();
   fs.rmSync(tmp, { recursive: true, force: true });
   if (failures.length || process.env.SHOP_LOG) console.log('client log:\n  ' + logs.join('\n  '));
-  if (failures.length) { console.log(`FAILED: ${failures.length} check(s)`); process.exit(1); }
+  if (failures.length) { console.log(`FAILED: ${failures.length} check(s): ` + failures.join(' | ')); process.exit(1); }
   console.log('NO ERRORS');
   process.exit(0);
 })().catch((e) => { console.error(e); try { fs.rmSync(tmp, { recursive: true, force: true }); } catch {} process.exit(1); });

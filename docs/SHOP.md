@@ -82,7 +82,11 @@ Node 22, no npm dependencies (built-in `http`/`https`, `crypto`, `fetch`, `fs`).
 - Orders belong to the session's SteamID: `/v1/confirm` and `/v1/status` on another player's order give `notfound`.
 - Pending sweep: every 2 minutes, every order still `pending` for more than 1 minute is checked with `QueryTxn/v3` (`Approved` → finalize and credit, `Succeeded` → credit, `Failed` or similar → `canceled`); an order still `Init` after 24 hours becomes `expired`. So a player who paid and then lost the connection or closed the game still gets the gems.
 - Steam Web API replies look like `{response:{result:'OK', params:{...}}}` or `{response:{result:'Failure', error:{errorcode, errordesc}}}`; `AuthenticateUserTicket` replies `{response:{params:{result:'OK', steamid, ownersteamid, publisherbanned}}}` or `{response:{error:{...}}}`. The sandbox uses the path `/ISteamMicroTxnSandbox/` instead of `/ISteamMicroTxn/`; `ISteamUserAuth` is the same in both.
-- Refunds: every 10 minutes `GetReport/v5` (key, appid, type `GAMESALES`, time = last report time, maxresults 1000). For orders reported as `Refunded`, `PartialRefund`, `Chargedback`, `RefundedSuspectedFraud` or `RefundedFriendlyFraud`, take the pack's gems back once; if that leaves the balance below 0, remove the most recently unlocked skins (each gives its price back) until it is 0 or more.
+- Sandbox and live never share data: `db.json` records the mode it was made in and the server refuses to start in the other mode. Live needs its own `SHOP_DATA` (and so its own signing key: put the new `pub` into shop.json).
+- Per player: one live session (a new sign-in ends the old token), at most 30 orders in 24 hours; the sweep deletes canceled/expired orders with no payment attempt after 7 days. A player record is created on the first purchase or unlock, not when someone only looks at the Top up screen.
+- Privacy: `node server/shop.js --forget STEAMID [--force]` (service stopped) deletes a player and their finished orders; it refuses while the player still has gems or suits unless `--force`, and always while an order is open.
+- Backups: deploy/shop.sh installs a daily timer that keeps 30 days of `db.json`, `ledger.jsonl` and `sign_key.pem` in `/var/lib/burrowlight-shop-backup`. That copy is on the same VPS: copy it off the server regularly and keep `sign_key.pem` offline.
+- Refunds: every 10 minutes `GetReport/v5` for type `GAMESALES` and type `CHARGEBACK`, each with its own cursor (key, appid, type, time = last report time, maxresults 1000). For orders reported as `Refunded`, `PartialRefund`, `Chargedback`, `RefundedSuspectedFraud` or `RefundedFriendlyFraud`, take the pack's gems back once; if that leaves the balance below 0, remove the most recently unlocked skins (each gives its price back) until it is 0 or more.
 - Logs: one line per request (method, path, status, ms, steamid if known). Never the key, tickets or tokens.
 
 ## 2. Desktop app (`shop_client.js`, `main.js`, `preload.js`, `shop.json`)
@@ -94,7 +98,7 @@ Node 22, no npm dependencies (built-in `http`/`https`, `crypto`, `fetch`, `fs`).
 - `shop_client.js` exports a factory `createShop({steam, config, userData, fetchImpl?})` so it can be tested without Electron or Steam (a fake `steam` object with `auth.getAuthTicketForWebApi` and `callback.register`).
 - Auth ticket: `steam.auth.getAuthTicketForWebApi(identity)` → `ticket.getBytes().toString('hex')`.
 - The `MicroTxnAuthorizationResponse` callback (`steam.callback.SteamCallback.MicroTxnAuthorizationResponse`, value 9; payload `{app_id, order_id: number|bigint, authorized}`) is registered once with `steam.callback.register`; `buy()` waits for the callback whose `order_id` matches (compare as strings), up to 10 minutes, then calls `/v1/confirm`.
-- Web fallback: the Steam overlay does not show in Electron on Steam Deck and macOS (steamworks.js issue #160). There (`steam.utils.isSteamRunningOnSteamDeck()` or `process.platform==='darwin'`), `buy()` sends `web:true`, opens the returned `steamurl` with `shell.openExternal` (Steam Deck: `steam.overlay.activateToWebPage` is tried first), and polls `/v1/status` every 3 s for up to 10 minutes.
+- Web fallback: the Steam overlay does not show in Electron on Steam Deck and macOS (steamworks.js issue #160). There (`steam.utils.isSteamRunningOnSteamDeck()` or `process.platform==='darwin'`), `buy()` sends `web:true`, opens the returned `steamurl` with `shell.openExternal` (Steam Deck: `shell.openExternal('steam://openurl/' + steamurl)`, falling back to the plain URL; `activateToWebPage` is not used because it returns without an error even when nothing shows; check on a real Deck before launch), and polls `/v1/status` every 3 s for up to 10 minutes.
 - The last verified `wallet.ent` is cached in `userData/saves/shop_ent.json` and verified with `pub` on every start, so owned skins work offline. A cache that fails verification or belongs to another SteamID is ignored.
 - IPC handlers in `main.js`: `shop:info`, `shop:open`, `shop:buy`, `shop:unlock`.
 - **Bridge API** for the game (`preload.js`, inside the existing `window.steamBridge`):
@@ -108,7 +112,16 @@ steamBridge.shop = {
 }
 ```
 
-  `error` is one of `off`, `nosteam`, `offline`, `auth`, `canceled`, `timeout`, `gems`, `locked`, `steam`, `bad`, `busy` (a purchase is already running, or the player has too many unfinished orders).
+  `error` is one of `off`, `nosteam`, `offline`, `auth`, `canceled`, `timeout`, `gems`, `locked`, `steam`, `bad`, `busy` (a purchase is already running, or the player has too many unfinished orders). The game adds `slow` for its own time limit on open/unlock.
+
+```js
+  cancel()        // -> Promise<{ok:true}>  ends the running purchase wait; buy() then asks /v1/status once: done -> {ok:true, wallet}, else 'canceled'. The order is never canceled on the server.
+  onUpdate(cb)    // cb({enabled, owned, gems}) when a newer verified wallet arrives outside a game call
+```
+
+- Background refresh: once the game window has loaded, and only if Steam is up, shop.json is valid and a verified cache for this SteamID exists, the app signs in once (`/v1/session`, `GET /v1/wallet`), stores the newer entitlement and calls `onUpdate`, so a refund or charge-back reaches the game. Sign-ins run one at a time (the server keeps one session per SteamID).
+- A late authorized overlay answer for an order whose wait already ended is confirmed in the background and reported through `onUpdate`.
+- The game window blocks every navigation, and the shop IPC answers only the top frame of the game window showing `game/index.html`.
 
 - No overlay answer within 10 minutes: the client asks `/v1/status` once (`done` → ok, `canceled` → `canceled`, else `timeout`) and never cancels the order, so the server's sweep can still credit it.
 - After the player approved, `/v1/confirm` is retried 3 times (1 s, 3 s, 8 s) on network errors, 5xx and 429; if it still fails the result is `offline` or `steam` and the order stays pending for the sweep.
@@ -116,11 +129,13 @@ steamBridge.shop = {
 
 ## 3. Game (`game/index.html`)
 
-- Paid skins in the Lab under their own heading "Steam Suits" after Costumes (the Costumes heading says "looks only"): name, colour preview, the bonus tag (e.g. "+5% damage"), and either "Owned"/"Wear" or the gem price. Unowned paid skin: if the player has enough gems, ask (`ask()`, Cancel default) "Unlock Aurora Suit for 500 gems?" then `shop.unlock`; otherwise open the Top up screen.
+- Paid skins in the Lab under their own heading "Gem Suits" (Indonesian "Kostum Gem", Spanish "Trajes de gema", Chinese "宝石套装"; not "Steam Suits", which uses Valve's trademark) after Costumes (the Costumes heading says "looks only"): name, colour preview, the bonus tag (e.g. "+5% damage"), and either "Owned"/"Wear" or the gem price. Unowned paid skin: if the player has enough gems, ask (`ask()`, Cancel default) "Unlock Aurora Suit for 500 gems?" then `shop.unlock`; otherwise open the Top up screen.
 - **Top up screen**: gem balance, the 3 packs (gems and the real price formatted with `Intl.NumberFormat` from `amount/100` and `currency`), a Buy button each, a line saying purchases go through Steam and that the shop server keeps the SteamID, gems and skins, and a status line while the Steam overlay is open ("Finish the purchase in the Steam overlay"). Results (success with the new balance, canceled, or an error message) show in a message line inside the screen, because the HUD toast is hidden there. Unlocking a paid suit does not count for the costume achievement, so no achievement can be bought.
 - Without `steamBridge.shop`, with `info().enabled===false`, in the demo (`DEMO`) or on the web: no Top up button; paid skins show "Steam version" and cannot be worn.
 - The owned list comes only from `steamBridge.shop.info()`/wallet results, never from `META` (so editing local saves cannot unlock paid skins). `META.sel.skin` may hold a paid skin id; if it is not owned, the game shows Classic.
 - Bonus: one function `skinFx(k)` returns `1 + fx[k]` for the worn, owned paid skin and `1` otherwise, and always `1` in the Daily and Weekly Challenges. Weapon damage (every weapon shot, not bombs), digging speed, move speed and turret damage multiply at the point of use. Max health and Core max health are applied so that loading a save, switching skins between sessions or replaying a night never adds up (a test must prove it).
+- Top up counts only suits not owned yet and the current balance; when nothing is left to buy it disables Buy and the Lab hides the Top up button. A Cancel button shows while a purchase waits. Inside the app with the shop off, the Lab says the shop is not available (or that Steam is not running), not "Steam version only".
+- Saves store max health and Core max health WITHOUT the suit bonus (`skb` saved as 0), and `skinFix()` adds it back after loading, so an older build loading the save never stacks it.
 - Every string in `L.en`, `L.id`, `L.es`, `L.zh`; gamepad focus keys (`PADK`) for the new buttons, `.sheet` for the new screen; check 844×390 touch layout.
 - Tests: `tests/shop.py` drives the UI with a fake `steamBridge.shop` (open the page with `?debug` so `__DH` stays available).
 
@@ -129,5 +144,7 @@ steamBridge.shop = {
 1. Create the app in Steamworks and set the real App ID.
 2. Steamworks > Users & Permissions > Manage Groups: create a group with a Web API key that has the Microtransactions permission; restrict it to the VPS IP.
 3. On the VPS: `bash deploy/shop.sh` (installs Node if needed, the service, a self-signed certificate and the signing key), then put `STEAM_KEY` and `STEAM_APPID` in `/etc/burrowlight-shop.env` and restart. The script prints the `fingerprint` and `pub` values for `shop.json`.
-4. Test with `SHOP_SANDBOX=1` (no money moves), then switch to `0` before Valve's review; Valve's reviewers make a real purchase.
+4. Test with `SHOP_SANDBOX=1` (sandbox data folder) (no money moves), then for live use a NEW `SHOP_DATA` folder with `SHOP_SANDBOX=0`, re-run `deploy/shop.sh`, and put the newly printed shop.json (new `pub`) into the release build before Valve's review; Valve's reviewers make a real purchase.
 5. Store page: tick "In-App Purchases" and mention the gems and skin bonuses in the description. Decide the refund policy for unused gems (recommended: 14 days).
+6. Write a privacy policy (what the shop server keeps: SteamID, gems, suits, purchase history; how to ask for deletion) and link it on the store page. Check Indonesian registration duties (PSE, game rating) with an advisor.
+7. Test a purchase on a real Steam Deck (Game Mode and Desktop Mode) and do one sandbox refund to confirm the claw-back.

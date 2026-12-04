@@ -27,6 +27,16 @@ setInterval(() => ipcRenderer.send('store:save', collect()), 10000);
 // Synchronous on quit: an async message can be dropped while the app is shutting down.
 window.addEventListener('beforeunload', () => { try { ipcRenderer.sendSync('store:saveSync', collect()); } catch (e) {} });
 
+// Gems shop updates from main.js (background refresh, late purchase answer). Listened to from the start, so an
+// update that arrives before the game calls onUpdate() is handed over when it does.
+let shopLast = null;
+const shopCbs = [];
+ipcRenderer.on('shop:update', (_e, info) => {
+  if (!info || typeof info !== 'object') return;
+  shopLast = { enabled: info.enabled === true, owned: Array.isArray(info.owned) ? info.owned.filter((x) => typeof x === 'string') : [], gems: Number.isSafeInteger(info.gems) ? info.gems : 0 };
+  for (const cb of shopCbs) { try { cb({ ...shopLast, owned: shopLast.owned.slice() }); } catch (e) {} }
+});
+
 // 3) The game calls window.steamBridge.achieve(id) whenever an achievement unlocks.
 //    Fullscreen goes through Electron's win.setFullScreen so it works in the packaged app.
 contextBridge.exposeInMainWorld('steamBridge', {
@@ -46,6 +56,14 @@ contextBridge.exposeInMainWorld('steamBridge', {
     info: () => ipcRenderer.invoke('shop:info'),
     open: (lang) => ipcRenderer.invoke('shop:open', lang),
     buy: (packId) => ipcRenderer.invoke('shop:buy', packId),
-    unlock: (skinId) => ipcRenderer.invoke('shop:unlock', skinId)
+    unlock: (skinId) => ipcRenderer.invoke('shop:unlock', skinId),
+    // Ends the wait of a running purchase; buy() then answers (ok if it was paid after all, else 'canceled').
+    cancel: () => ipcRenderer.invoke('shop:cancel'),
+    // cb({enabled, owned, gems}) when a newer verified wallet arrives outside a game call.
+    onUpdate: (cb) => {
+      if (typeof cb !== 'function') return;
+      shopCbs.push(cb);
+      if (shopLast) { try { cb({ ...shopLast, owned: shopLast.owned.slice() }); } catch (e) {} }
+    }
   }
 });

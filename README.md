@@ -1,4 +1,4 @@
-# Burrowlight v1.5
+# Burrowlight v1.6
 
 *Called DEEPHOLD until v1.3.*
 
@@ -43,6 +43,7 @@ cd /opt/deephold && bash deploy/web.sh --port 8080
 | Saves | `preload.js` | Restores the `deephold_*` localStorage keys from `userData/saves/deephold.json` at startup and writes them back every 10 seconds, on quit, and whenever the game asks (`steamBridge.flush()` right after a pause / leave / quit save). Writes go to a temp file first, then replace the save. |
 | Quit and error log | `main.js` + `preload.js` | `steamBridge.quit()` closes the app. `steamBridge.logError(text)` appends to `userData/logs/errors.log` (main-process crashes are logged there too). |
 | Fullscreen | `main.js` + `preload.js` | F11, Alt+Enter and the in-game Settings toggle all use `win.setFullScreen` (the toggle goes through `window.steamBridge.setFullscreen`). The choice is remembered per machine in `userData/window.json`, outside the cloud-synced `saves` folder. |
+| Gems shop | `shop_client.js` + `main.js` + `preload.js` → `window.steamBridge.shop` | Top up and Gem Suits through `server/shop.js`; see `docs/SHOP.md`. Off while `shop.json` has no `url`. |
 | Test hook | `main.js` | `window.__DH` is only exposed in dev runs (`npm start`) or when the packaged game is launched with `--dh-debug`. |
 
 **Steam Auto-Cloud:** set the root to the app's `userData` folder (on Windows: `%APPDATA%/Burrowlight`; saves from the old `%APPDATA%/DEEPHOLD` folder are copied over once), subdirectory `saves`, pattern `*.json`.
@@ -61,6 +62,16 @@ cd /opt/deephold && bash deploy/web.sh --port 8080
 | `deephold_best` | Best run |
 | `deephold_won` | Whether the game has been beaten |
 | `deephold_tut` | Tutorial completed |
+
+## What's new in v1.6
+
+- **Gems and Gem Suits (Steam app only).** Players can top up gems with real money through Steam and spend them on 6 Gem Suits in the Rift Lab. Each suit gives a small bonus while it is worn: Aurora +5% weapon damage, Quartz +5% digging speed, Bastion +5% max health, Comet +5% move speed, Circuit +5% turret damage, Aegis +5% Core max health. Only one suit is worn at a time, the bonus never stacks and is off in the Daily and Weekly Challenges. Rift Shards are never sold; no loot boxes, no timed offers. Unlocking a suit does not count for the costume achievement.
+- **Prices** (from market research, `docs/SHOP.md`): 500 gems USD 4.99 / Rp44.999, 1000 gems USD 9.99 / Rp89.999, 3000 gems USD 24.99 / Rp206.999 (EUR like USD; other currencies pay the USD price, converted by Steam). Every suit costs 500 gems.
+- **How it works:** `server/shop.js` (a small Node server on the VPS, the only place with the Steam publisher key) talks to Steam's Microtransactions Web API, keeps gems, suits and orders, and signs the player's suits so they work offline. `shop_client.js` in the app talks to it over TLS pinned to the server's own certificate. The game reads everything through `window.steamBridge.shop` (`info`, `open`, `buy`, `unlock`, `cancel`, `onUpdate`). Setup for ALFA: `docs/SHOP.md` "Setup for launch" and `bash deploy/shop.sh` on the VPS.
+- **Off until configured:** `shop.json` ships with an empty `url`, so builds made before the server is set up show "The gem shop is not available right now". The web version and the demo show the suits as Steam-only.
+- **Safety:** gems are credited once per order (also after crashes, retries and lost connections; a sweep credits players who paid and closed the game), refunds and charge-backs take gems and suits back, sandbox and live data are kept apart, daily backups, and an admin command to delete a player's data.
+
+New numbers introduced in v1.6, for review: the pack prices and gem amounts (`server/catalog.json`), the suit price (500 gems) and the +5% suit bonuses (`SKINS` entries with `gem` and `fx`). No existing number was changed.
 
 ## What's new in v1.5
 
@@ -275,12 +286,13 @@ No gameplay numbers changed.
 | World size, Rift, events, building (v1.5) | `WSIZES`/`setWorld()`/`growWorld()`; `genRift()`, `HEART`, `heartUpdate()`, `drawHeart()`; `/* ----- Events (v1.5) ----- */` (`dayEvent()`, `TRADES`, `stormNight()`); `BSTYLES`, `cycleBlock()`, `moveBody(b,dt,k)` |
 | `/* ----- farming and cooking ----- */` | `CROPS`, `RECIPES`, plots, meals (`cook()`, `mealFx()`) |
 | `/* ----- curses and weekly ----- */` | `CURSES`, `curseV()`, `weekKey()`, `weekCurses()` |
+| Gems shop (v1.6) | paid `SKINS` (`gem`, `fx`), `SHOP` state (`shopInit()`, `applyWallet()`, `shopUpd()`), `wornSkin()`, `skinFx()`/`skinV()`, `skinFix()` + `S.skb` (max-health bonus, saved without it), `renderGems()`, Top up (`openTopup()`, `renderTopup()`, `tuBuy()`, `gemLeft()`), `shopCall()` |
 
 `window.__DH` exposes state and actions for automated tests. It exists when the page is opened directly in a browser or with `?debug`, and is hidden in the packaged Electron build unless it is launched with `--dh-debug`.
 
 ## Tests
 
-Run `python tests/run_all.py` (smoke, tutorial, cozy, gamepad, flowfield, i18n, save, touch, demo, content, extras, combat, padui, world, farm, curses, build). Add `--soak` for 13 nights in both modes. `tests/extras.py` covers the v1.3 features and the save audit, `tests/combat.py` the combat audit, blood, the death animation, hit-stop and the monster sounds, `tests/padui.py` the gamepad menus and controller prompts, `tests/world.py` the world sizes, the Rift Depths, the Rift Heart, the day events and Rift Storms, `tests/farm.py` farming and cooking (plots, seeds, growth, rain, harvest, the four meals and their effects, the HUD chip, pantry, quests, save and reload, gamepad, touch, Peaceful and Challenge) `tests/curses.py` the curses and the Weekly Challenge (effects, shard bonus and cap, saves, ISO weeks, save slot, best score, gamepad and phone layout) and `tests/build.py` the building styles (switching, placing, platforms, doors, saves).
+Run `python tests/run_all.py` (smoke, tutorial, cozy, gamepad, flowfield, i18n, save, touch, demo, content, extras, combat, padui, world, farm, curses, build, shop, plus the Node shop tests). Add `--soak` for 13 nights in both modes. `tests/extras.py` covers the v1.3 features and the save audit, `tests/combat.py` the combat audit, blood, the death animation, hit-stop and the monster sounds, `tests/padui.py` the gamepad menus and controller prompts, `tests/world.py` the world sizes, the Rift Depths, the Rift Heart, the day events and Rift Storms, `tests/farm.py` farming and cooking (plots, seeds, growth, rain, harvest, the four meals and their effects, the HUD chip, pantry, quests, save and reload, gamepad, touch, Peaceful and Challenge) `tests/curses.py` the curses and the Weekly Challenge (effects, shard bonus and cap, saves, ISO weeks, save slot, best score, gamepad and phone layout) and `tests/build.py` the building styles (switching, placing, platforms, doors, saves) and `tests/shop.py` the Gem Suits and Top up screen with a fake Steam bridge. The shop's Node tests need no npm packages: `tests/shop_server.js` (server against a mock Steam API), `tests/shop_client.js` (app side, pinned TLS) and `tests/shop_e2e.js` (both together).
 
 After `npm install`, `run_all.py` also runs `tests/electron_app.js` (or run `npm run test:electron`). It starts the real Electron app three times with a throwaway save folder and checks: the game loads, saves survive a restart and a "fresh machine" restore from `saves/deephold.json`, and the Settings fullscreen toggle. To check a packaged build, run `node tests/electron_app.js --exe dist/linux-unpacked/deephold` (`__DH` must be hidden) or add `--dh-debug`.
 
