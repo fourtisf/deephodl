@@ -96,7 +96,7 @@ Placeholders rendered from the real game are in `art/`, made by `python tools/ca
 | 14–22s | Building: placing turrets, walls and a Tesla Coil around the Core. |
 | 22–30s | Nightfall transition. Crawlers and Brutes charge from both sides and turrets open fire. |
 | 30–40s | **The hook:** a Burrower bursts into the player's tunnel and gets shredded by Spike Traps and the Flame Turret. Text: "Your tunnels are their roads." |
-| 40–48s | Biomes: Frost Caves, then lava in the Magma Depths, then a chest and a relic. |
+| 40–48s | Biomes: Frost Caves, then lava in the Magma Depths, then the Rift Heart at the bottom of the world. |
 | 48–55s | Bosses: Burrow Queen and Rift Colossus. |
 | 55–60s | Logo, "Wishlist now", platform and date. |
 

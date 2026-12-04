@@ -168,12 +168,16 @@ SHOTS = [
         return {x:(I.fx-3.5)*20,y:(I.fy-1.6)*20}}""",
          mode='cozy', seed=30117, day=8),
 
-    # 8. A chest deep down, then a relic treasure.
-    Shot('chest', 3.2, 3, r"""()=>{const D=__DH,{c,s,L,R}=CC(),x0=R(24),y=s+28;carve(x0,y-3,x0+22,y);fill(x0,y+1,x0+22,y+1,3);revealAll(x0-30,y-20,x0+40,y+20);
-        for(const [dx,dy] of [[3,-4],[4,-4],[9,1],[10,1],[15,-4],[16,-4],[20,1],[6,1],[13,-4]])fill(x0+dx,y+dy,x0+dx,y+dy,6);
-        for(let x=x0+1;x<=x0+22;x+=3)torch(x,y-2);D.chests.push({tx:x0+11,ty:y,open:false,tier:3,mark:true});
-        const f=D.finds[0];f.tx=x0+17;f.ty=y;f.got=false;goTo((x0+4)*20,y*20-14);D.P.face=1;calm();return {x0,y}}""",
-         r"""(k,t,I)=>{const D=__DH,p=pc();calm();D.keys.d=(k>=8&&k<30)||(k>=48&&k<70);return follow(p.x+40,I.y*20-20,k===0?1:.12)}"""),
+    # 8. The end goal (v1.5): the Rift Heart at the bottom of the world, fought with the Rift Lance while it fires bolts and calls helpers.
+    Shot('heart', 3.2, 3, r"""()=>{const D=__DH,cx=D.W>>1,fy=D.H-7;D.S.weapons.push('lance');D.S.wi=D.S.weapons.indexOf('lance');D.P.tool=0;D.S.drill=3;D.S.maxD=D.H-8;
+        Object.assign(D.S.ore,{c:212,i:96,x:41,b:36,r:18});revealAll(cx-30,fy-20,cx+30,fy+3);for(let x=cx-11;x<=cx+11;x+=5)torch(x,fy-2);
+        goTo((cx-8)*20,fy*20-35);D.P.face=1;calm();D.HRT.hp=D.HRT.maxHp*.46;D.S.hhp=Math.round(D.HRT.hp);
+        for(let k=0;k<8;k++){D.P.fireCd=9;D.tick(2);calm()}
+        for(const [tp,dx,dy] of [['cinder',150,-70],['frostbat',-70,-110]]){const e=D.spawnAt(tp,D.HRT.x+30+dx,D.HRT.y+30+dy);e.cave=true;e.hsum=true}
+        return {cx,fy}}""",
+         r"""(k,t,I)=>{const D=__DH,h=D.HRT;calm();if(h&&!h.dead){aimAt(h.x+30,h.y+30+Math.sin(k*.7)*6);D.mouse.l=k>=8}else D.mouse.l=false;
+        return {x:(I.cx-3.5)*20+lerp(-20,20,ease(t/3.2)),y:(I.fy-4)*20}}""",
+         mode='cozy', seed=30117, day=9),
 
     # 9. Boss: the Burrow Queen digs up under the base.
     Shot('queen', 3.8, 3, r"""()=>{const D=__DH,{c,s,L,R}=CC();D.S.weather='clear';revealAll(c-60,s-30,c+60,s+30);ringBase();nightNow();goTo(R(1)*20+3,s*20-35);calm();

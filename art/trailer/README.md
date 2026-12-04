@@ -35,7 +35,7 @@ Each shot cross-fades into the next over 0.4 s.
 | 28.0–38.0 | `hook` | Burrowers dig up from underground into the player's tunnel and race along it, through Spike Traps into a Flame Turret. Card: "Your tunnels are their roads." |
 | 37.6–40.8 | `frost` | Frost Caves: walking through an ice cave and shooting Frostwings. |
 | 40.4–43.6 | `magma` | Magma Depths: lava, a Cinder Shade, and a bomb blowing the rock apart next to a glowing treasure. |
-| 43.2–46.4 | `chest` | A deep chamber: opening a chest, then picking up a relic. |
+| 43.2–46.4 | `heart` | The end goal (v1.5): at the bottom of the world the miner fires the Rift Lance at the Rift Heart while it shoots bolts and its helpers swoop in. |
 | 46.0–49.8 | `queen` | The Burrow Queen breaks out of the ground beside the base wall under turret fire. |
 | 49.4–53.2 | `colossus` | The Rift Colossus marches over the wall while the Tesla Coil and turrets hit it. |
 | 52.8–59.8 | `outro` | The key-art scene from the capsules (full base, tunnels, Burrowers). Card: logo, tagline, "WISHLIST NOW ON STEAM", "COMING SOON TO PC". |
