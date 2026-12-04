@@ -61,6 +61,15 @@ cd /opt/deephold && bash deploy/web.sh --port 8080
 | `deephold_won` | Whether the game has been beaten |
 | `deephold_tut` | Tutorial completed |
 
+## What's new in v1.5
+
+- **Farming.** Cozy and Peaceful games can build up to 4 **Farm Plots** (Shop > Village, 12 Copper + 2 Iron each; all plots together count as 1 comfort). They sit left of the Core, next to the Campfire. Walk up to a plot and press the talk key (`F`, L3 on a controller, the `F` button on a phone) to plant or harvest. Three crops: **Sunroot** (ripe after 2 mornings, harvest 2; Pip gives 2 seeds free once a day, and the first plot comes with 2 seeds while Pip has not moved in), **Glowcap** (3 mornings, harvest 2; Mira sells 2 seeds for 4 Copper) and **Rift Berry** (4 mornings, harvest 1; Mira sells 1 seed for 1 Crystal). Crops grow one step each morning and one more when the morning brings rain. Challenge and the Daily have no farming (the Village keeps its 8 decorations there).
+- **Cooking.** With a Campfire built, press the talk key at the fire to cook one meal; it lasts until the next morning, and cooking another asks first. **Miner's Stew** (2 Sunroot): dig 20% faster. **Glow Soup** (2 Glowcap): your light reaches 40% farther. **Ember Pie** (1 Sunroot + 1 Glowcap + 3 Copper): +25 max health (also heals 25). **Rift Jam** (2 Rift Berries): turrets deal 15% more damage. The meal shows as a chip under the perks in the HUD. A meal eaten before a night is kept when that night is replayed.
+- **Journal > Pantry** lists the crops, seeds and meals cooked. **3 new quests** at the end of the Cozy chain (38 in all): harvest 5 crops (+15 Copper), cook 3 meals (+8 Iron), harvest a Rift Berry (+4 Crystal). Challenge skips them.
+- Code: `CROPS`, `RECIPES`, `DECO_DEF.plot`, the `cz` flag on decorations and villager services (Cozy only), `farmFix()` (save defaults), `farmDawn()` / `farmGrow()` (called from `villageDawn()`), `nearFarm()` / `talkPick()` (talk key picks the nearest plot, fire or villager), `openFarm()` / `renderFarm()` (the plot and Cook window), `cook()`, `mealFx()`, `farmHud()`, `farmJournal()`, `drawFarm()`, art in `buildFarmArt()`. Save fields `farm`, `seeds`, `crops`, `meal`, `fmLog`; old saves load with empty defaults. Test: `tests/farm.py`.
+
+New numbers introduced here, for review: plot price and limit, crop growth times and harvest sizes, seed prices and Pip's daily seeds, the rain growth bonus, the four recipes and their effects, and the rewards of quests 36 to 38. No existing number was changed.
+
 ## What's new in v1.4.2
 
 - **Death animation.** A killed monster flashes white, is knocked away from the hit, tips over, lands and fades into a puff; flying monsters spin as they fall, bosses shake and flash in place. It is only a picture (`addCorpse()`, `updateCorpses()`, `drawCorpses()`), not a monster, so waves and the night's end are unchanged. Bombers still explode.
@@ -120,7 +129,7 @@ New numbers introduced in v1.3, for review: costume prices (15-30 shards), bomb 
 - **Cozy long game.** 14 more quests (35 in all) that run up to night 30, two more villagers (Tova the scout, Rook the tinkerer) with their own services, and three more decorations (Stone Well, Windmill, Hero Statue). Rain now makes digging 10% faster.
 - **Story.** "How to play" explains the Rift in one paragraph and the win screen has a short ending.
 - **Options.** Interface size (Small / Normal / Large). Resource icons now differ by shape as well as colour.
-- Not done on purpose: co-op (needs its own project and a decision between shared-screen and online), farming and cooking, and free placement of decorations.
+- Not done on purpose: co-op (needs its own project and a decision between shared-screen and online) and free placement of decorations. Farming and cooking came in v1.5.
 
 New numbers introduced here, for review: perk values and shard prices (`PERKS` entries with `lock`), elite chance `min(18%, 3% × (night − 3))` and bonus drop, quest rewards for quests 22 to 35, villager service prices (`NSV.tova`, `NSV.rook`), decoration prices and effects (`DECO_DEF.well/mill/statue`, `villageDawn()`), and the rain bonus. No existing number was changed.
 
@@ -137,7 +146,7 @@ The web version is playable on a touch screen in landscape. The controls appear 
 
 - A finger on the world acts like the left mouse button: touch and hold to dig, tap to place a block, a torch or a bought turret.
 - Bottom left: move left / right (slide between them). Bottom right: jump / jetpack, `R` return to the Core, `Q` switch weapon when you own more than one.
-- Tap a turret to select it: `E` upgrade and `X` sell appear. `F` appears next to a villager. The pause button is beside the health panel; it also cancels a turret placement.
+- Tap a turret to select it: `E` upgrade and `X` sell appear. `F` appears next to a villager, a Farm Plot or the Campfire (cooking). The pause button is beside the health panel; it also cancels a turret placement.
 - The buttons press the same keys as the keyboard, so they carry the same letters that the tutorial, tips and tooltips mention. A phone held upright is asked to rotate.
 - Tested with Chromium's phone emulation (`tests/touch.py`), not yet on real phones.
 
@@ -229,7 +238,7 @@ No gameplay numbers changed.
 
 ## Tests
 
-Run `python tests/run_all.py` (smoke, tutorial, cozy, gamepad, flowfield, i18n, save, touch, demo, content, extras, combat, padui). Add `--soak` for 13 nights in both modes. `tests/extras.py` covers the v1.3 features and the save audit, `tests/combat.py` the combat audit, blood, the death animation, hit-stop and the monster sounds and `tests/padui.py` the gamepad menus and controller prompts.
+Run `python tests/run_all.py` (smoke, tutorial, cozy, gamepad, flowfield, i18n, save, touch, demo, content, extras, combat, padui, farm). Add `--soak` for 13 nights in both modes. `tests/extras.py` covers the v1.3 features and the save audit, `tests/combat.py` the combat audit, blood, the death animation, hit-stop and the monster sounds, `tests/padui.py` the gamepad menus and controller prompts and `tests/farm.py` farming and cooking (plots, seeds, growth, rain, harvest, the four meals and their effects, the HUD chip, pantry, quests, save and reload, gamepad, touch, Peaceful and Challenge).
 
 After `npm install`, `run_all.py` also runs `tests/electron_app.js` (or run `npm run test:electron`). It starts the real Electron app three times with a throwaway save folder and checks: the game loads, saves survive a restart and a "fresh machine" restore from `saves/deephold.json`, and the Settings fullscreen toggle. To check a packaged build, run `node tests/electron_app.js --exe dist/linux-unpacked/deephold` (`__DH` must be hidden) or add `--dh-debug`.
 
