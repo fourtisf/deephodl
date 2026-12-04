@@ -17,14 +17,16 @@ Burrowlight (called DEEPHOLD until v1.3; ALFA chose the name in v1.4) is a 2D pi
 - By day you mine and build. By night you defend the glowing Core from monsters.
 - **The hook:** Burrowers tunnel up from underground and race through the tunnels the player dug.
 - **Modes:**
-  - **Cozy** (default): no timer, the Core goes dormant instead of game over, adaptive difficulty, a village with NPCs, quests and a journal.
+  - **Cozy** (default): no timer, the Core goes dormant instead of game over, adaptive difficulty, a village with NPCs, quests and a journal, farming and cooking (Farm Plots, crops, meals; Cozy and Peaceful only, the `cz` flag).
   - **Challenge**: the original 10-night roguelite. Optional **curses** (`CURSES`, toggles under the Challenge card, remembered in `META.sel.curses`, saved with the game in `S.curses`) make it harder and add a Rift Shard bonus (sum capped at +100%, `curseBonus()`). Challenge and Weekly only.
-  - **Daily Challenge**: Challenge rules on normal difficulty in a world seeded from the UTC date (`dayKey()`, `daySeed()`), best score per day in `META.daily`.
+  - **Daily Challenge**: Challenge rules on normal difficulty in a world seeded from the UTC date (`dayKey()`, `daySeed()`), best score per day in `META.daily`. Always a Medium world.
   - **Weekly Challenge**: like the Daily, but the world is seeded from the UTC ISO week (`weekKey()` like "2026-W49", `weekSeed()`) and it adds 2 curses picked from the week's seed (`weekCurses()`). Own save `deephold_save_wk`, best score per week in `META.weekly`.
   - **Peaceful** (`S.peace`, Cozy rules): no monsters and no nights (`peaceDawn()`), quests about fighting skipped (`PEACE_SKIP`), no shards and no achievements, not in the demo.
   - **Demo build** (`DEMO`): any mode, but it stops after `DEMO_NIGHTS` (3) nights. See `deploy/web.sh --demo` and the app's `--demo` option.
-- **Meta-progression:** Rift Shards, 4 characters, 5 costumes (`SKINS`), permanent upgrades, 6 difficulty levels, 34 achievements, lifetime records (`META.st`).
-- **World code:** every world has a short code (`seedCode(WS)`, `parseSeed()`); the mode picker takes one to replay or share a world.
+- **Meta-progression:** Rift Shards, 4 characters, 5 costumes (`SKINS`), permanent upgrades, 6 difficulty levels, 36 achievements, lifetime records (`META.st`).
+- **World code:** every world has a short code (`seedCode(WS)`, `parseSeed()`); the mode picker takes one to replay or share a world. A size suffix (`-S`, `-L`) picks the world size (`worldCode()`, `parseSize()`).
+- **World size** (v1.5): Small 180×160, Medium 240×160 (default), Large 320×160 (`WSIZES`, `setWorld()`, picker in the mode screen, `META.sel.size`, saved as `sz`). Saves from before v1.5 are 240×130 (`'o'`) and grow 30 rows deeper with the Rift Depths when loaded (`growWorld()`).
+- **v1.5 content:** the Rift Depths layer from depth 92 (Rift Rock, Rift Ore, the Rift Drill upgrade, the Rift Lance weapon) and the Rift Heart boss at the bottom; day events (meteor shower, Wandering Trader, glowing Crystal vein) and a Rift Storm night in every 6 nights; building styles (Brick, Wood, Glass, Platform, Door) picked with the weapon-switch key while the Block tool is held.
 - **Languages:** English is the main language (default and fallback). Indonesian, Spanish and Simplified Chinese are selectable. Every string lives in `L.<lang>` (`L.en`, `L.id`, `L.es`, `L.zh`).
 
 ## Repo layout
@@ -35,7 +37,7 @@ Burrowlight (called DEEPHOLD until v1.3; ALFA chose the name in v1.4) is a 2D pi
 | `main.js`, `preload.js`, `package.json` | Electron shell plus Steam via steamworks.js (achievements, overlay, saves mirrored to a file for Auto-Cloud). |
 | `steam_appid.txt` | `480` = Valve's Spacewar test app. Replace it with the real App ID. |
 | `tests/` | Playwright regression tests (Python). `python tests/run_all.py`, add `--soak` for the long run. |
-| `docs/ACHIEVEMENTS.md` | The 34 achievement API names to create in Steamworks. |
+| `docs/ACHIEVEMENTS.md` | The 36 achievement API names to create in Steamworks. |
 | `docs/STEAM_LAUNCH_KIT.md` | Name check, store copy, assets, trailer plan, Next Fest dates. |
 | `art/` | Capsules (all Steam sizes), library hero and logo, 6 screenshots at 1920×1080, and the 60 s trailer in `art/trailer/`. All rendered from the real game; the launch kit still suggests commissioned key art. |
 | `tools/steam_screenshots.py` | Renders the store screenshots from the real game (`python tools/steam_screenshots.py [lang]`). Re-run after UI changes. |
@@ -49,14 +51,14 @@ npm install                 # electron, electron-builder, steamworks.js
 npm start                   # run in Electron
 npm run dist:win            # Windows build -> dist/
 pip install playwright && python -m playwright install chromium
-python tests/run_all.py     # fast suite (smoke, tutorial, cozy, gamepad, flowfield, i18n, save, touch, demo, content, extras, combat, padui, curses) + Electron shell test
+python tests/run_all.py     # fast suite (smoke, tutorial, cozy, gamepad, flowfield, i18n, save, touch, demo, content, extras, combat, padui, world, farm, curses, build) + Electron shell test
 npm run test:electron       # Electron shell test only (saves, fullscreen, __DH hidden when packaged)
 python tests/run_all.py --soak   # + 13-night soak in both modes
 ```
 
 ## Rules
 1. **Keep tests green.** Run `python tests/run_all.py` after every change to `game/index.html`. If you change a flow the tests drive (start button, mode picker, tutorial), update the test in the same commit.
-2. **Do not change gameplay numbers** (costs, HP, damage, wave sizes, shard rewards) unless ALFA asks. They live in `TDEF`, `WDEF`, `EDEF`, `waveFor()`, `PERKS`, `UPS`, `PERM`, `QUESTS`, `NSV`, `DECO_DEF`, `MAST`, `FINDS`, `SKINS` and `CURSES`.
+2. **Do not change gameplay numbers** (costs, HP, damage, wave sizes, shard rewards) unless ALFA asks. They live in `TDEF`, `WDEF`, `EDEF`, `waveFor()`, `PERKS`, `UPS`, `PERM`, `QUESTS`, `NSV`, `DECO_DEF`, `MAST`, `FINDS`, `SKINS`, `CURSES` and, from v1.5, `HEART`, `EVT`, `TRADES`, `STORM_BONUS`, `CROPS`, `RECIPES`, `THP` (tile health) and `BSTYLES`.
    - New content is added by appending entries, never by editing existing ones. Perks with a `lock` price stay out of the pool until unlocked (`perkPool()`, `META.unl`). Elites (`ELITE_OK`, `ELITE_OPT`) merge two monsters into one so a wave's total health does not change.
 3. **Every new string goes in every language table** (`L.en`, `L.id`, `L.es`, `L.zh`). Use `T(key)` or `F(key,{vars})`. Never hard-code visible text in markup or code, and never branch on `LANG` (`tests/i18n.py` checks key parity, placeholders and left-over English).
    - English is the main language: it is the default for new players (no browser-language detection) and the fallback for a missing key. Do not change that without ALFA.
@@ -101,7 +103,7 @@ python tests/run_all.py --soak   # + 13-night soak in both modes
    - The exe has an icon (`build/icon.png`, a placeholder made from the Core sprite) and the company name from `author` in `package.json`. ALFA chose the game name as the publisher name, so `author` is "Burrowlight" (app id `com.burrowlight.game`).
 3. **Steam integration** (once ALFA has created the app in Steamworks):
    - Set the App ID.
-   - Create the 34 achievements from `docs/ACHIEVEMENTS.md`.
+   - Create the 36 achievements from `docs/ACHIEVEMENTS.md`.
    - Configure Auto-Cloud (root `%APPDATA%/Burrowlight`, subdirectory `saves`, `*.json`).
    - Add the Steamworks redistributable binaries to the build.
    - Upload with SteamPipe to a private branch.
@@ -138,3 +140,8 @@ Sections are marked with `/* ===== NAME` or `/* ----- name ----- */` comments.
 | Render | chunk-cached tiles, lighting, glow, overlay. `GZ` scales the world with resolution. Blood is visual only: `bleed()`, `addStain()`, `drawStains()`, colours in `BLD`, off with `SET.blood=false` (Settings > Blood). |
 | Hit feel | death animation `addCorpse()`/`updateCorpses()`/`drawCorpses()` (visual only, not in `enemies`), `hitStop()` (in `frame()`, so `__DH.tick` ignores it), monster sounds `EVOICE`/`VOICE`/`VVOL`/`vsfx()` (recipes take an audio context so tests render them offline) |
 | Credits | `openCredits()`, mode `cred`, `CREDIT_BY` |
+| World size | `WSIZES`, `setWorld()`, `sizeOf()`, `sizeUI()`, `worldCode()`/`parseSize()`; old saves: `growWorld()` (keeps the dug rows, regenerates the rest) |
+| Rift Depths and Rift Heart | tiles `RIFTROCK`, `RIFTORE`, `HEARTWALL`, `RIFT_D`; `genRift()`, `hasRift()`, `riftSeen()`; `HEART`, `heartSpawn()`, `heartUpdate()`, `hurtHeart()`, `heartDie()` (pays once, saved in the same step), `drawHeart()`, `buildRiftArt()`; `S.drill`, `S.heart`, `S.hhp` |
+| Day events and Rift Storms (`/* ----- Events (v1.5) ----- */`) | `EVT`, `dayEventOf()` (from the world seed and the day), `dayEvent()` (called from `villageDawn()`), `launchMeteor()`/`meteorHit()`, `placeVein()`, the trader (`TRADES`, `traderOffers()`, `NSV.trader`, `npcN()`), `stormNight()`/`bossNight()`, `STORM_BONUS`, `updateEvents()`, `drawEvents()` |
+| Building styles | `WOOD`, `GLASS`, `PLAT`, `DOOR`, `BSTYLES`, `isBuilt()`, `cycleBlock()`, `placeBlock()`; `solid()` treats platforms as open, `moveBody(b,dt,k)` (`'p'` walks through doors and lands on platforms, `'e'` falls through them), `P.drop` (the `down` key) |
+| Farming and cooking (`/* ----- farming and cooking ----- */`) | `CROPS`, `RECIPES`, `DECO_DEF.plot`, the `cz` flag, `FARM_Q`, `farmFix()`, `farmDawn()`/`farmGrow()`, `nearFarm()`/`talkPick()`, `openFarm()`/`renderFarm()`, `cook()`, `mealFx()`, `farmHud()`, `farmJournal()`, `drawFarm()`, `buildFarmArt()` |

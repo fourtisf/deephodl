@@ -1,4 +1,4 @@
-# Burrowlight v1.4
+# Burrowlight v1.5
 
 *Called DEEPHOLD until v1.3.*
 
@@ -64,9 +64,16 @@ cd /opt/deephold && bash deploy/web.sh --port 8080
 
 ## What's new in v1.5
 
+Version 1.5 adds things to do for many more hours: a deeper world with an end goal, events that change the day, more ways to build, farming and cooking, curses and a weekly challenge. No existing gameplay number was changed; the new numbers are listed at the end of this section for review.
+
+- **World size.** The mode picker has a World size row: Small (180×160 tiles), Medium (240×160, the default) or Large (320×160). Ore, chests and caves scale with the width. The size is remembered, saved with the game and part of the world code (`K3J9A-L`); the Daily and Weekly Challenges always use Medium so every player gets the same world. Saves from before v1.5 (240×130) still load: the rows already dug are kept and the world grows 30 rows deeper with the new layer.
+- **Rift Depths and the Rift Heart.** Below depth 92 (in 160-row worlds) lies a violet layer of Rift Rock with **Rift Ore**, a new resource shown in the HUD once found. Rift Rock needs the **Rift Drill** (Shop upgrade, 3 levels, each also digs 20% faster). At the bottom, in a sealed room, sits the **Rift Heart**: a boss that wakes when you come near, fires bolts, calls cave monsters and gets angrier below half health. It can only be hurt by day (a shield covers it at night) and slowly heals when nobody is near. Destroying it is the end goal of a world: it pays Rift Ore and Rift Shards once (saved at once), and the world stays free of it after a reload. New weapon **Rift Lance** (fast, piercing) is paid with Rift Ore. 4 new quests (Buy the Rift Drill, Reach the Rift Depths, Mine 10 Rift Ore, Destroy the Rift Heart), journal and map entries, and 2 achievements (Into the Rift, Heartbreaker).
+- **Day events.** From day 2 a morning may bring an event, picked from the world seed and the day (a reload keeps it): a **meteor shower** (5 meteors land away from the base and leave Crystal and Iron in a small crater), the **Wandering Trader** (visits the village for the day with 3 one-time trades; Rift Ore trades once the Rift has been found) or a **glowing Crystal vein** (a vein of Crystal hidden underground, marked on the map with its depth and side).
+- **Rift Storms.** One night in every 6 from night 3 is a Rift Storm (never a boss night or the final Challenge night): a purple sky with lightning, monsters 20% faster, and bonus ore at dawn. The day panel warns the day before. Not in Peaceful.
+- **Building styles.** With the Block tool held, the weapon-switch key (`Q`, `X` on a controller, the swap button on a phone) or a click on the Block slot cycles **Brick, Wood, Glass, Platform and Door**. Every style costs 1 Block and has the Brick's health. Platforms: you land on them, jump up through them and drop down with the new **Down** key (`S`, left stick down); monsters, bullets and the flow field pass through them. Doors: you walk through, monsters must break them. Glass and platforms show the cave wall behind them.
 - **Farming.** Cozy and Peaceful games can build up to 4 **Farm Plots** (Shop > Village, 12 Copper + 2 Iron each; all plots together count as 1 comfort). They sit left of the Core, next to the Campfire. Walk up to a plot and press the talk key (`F`, L3 on a controller, the `F` button on a phone) to plant or harvest. Three crops: **Sunroot** (ripe after 2 mornings, harvest 2; Pip gives 2 seeds free once a day, and the first plot comes with 2 seeds while Pip has not moved in), **Glowcap** (3 mornings, harvest 2; Mira sells 2 seeds for 4 Copper) and **Rift Berry** (4 mornings, harvest 1; Mira sells 1 seed for 1 Crystal). Crops grow one step each morning and one more when the morning brings rain. Challenge and the Daily have no farming (the Village keeps its 8 decorations there).
 - **Cooking.** With a Campfire built, press the talk key at the fire to cook one meal; it lasts until the next morning, and cooking another asks first. **Miner's Stew** (2 Sunroot): dig 20% faster. **Glow Soup** (2 Glowcap): your light reaches 40% farther. **Ember Pie** (1 Sunroot + 1 Glowcap + 3 Copper): +25 max health (also heals 25). **Rift Jam** (2 Rift Berries): turrets deal 15% more damage. The meal shows as a chip under the perks in the HUD. A meal eaten before a night is kept when that night is replayed.
-- **Journal > Pantry** lists the crops, seeds and meals cooked. **3 new quests** at the end of the Cozy chain (38 in all): harvest 5 crops (+15 Copper), cook 3 meals (+8 Iron), harvest a Rift Berry (+4 Crystal). Challenge skips them.
+- **Journal > Pantry** lists the crops, seeds and meals cooked. **3 new quests** after quest 35 (42 quests in all, with the 4 Rift quests): harvest 5 crops (+15 Copper), cook 3 meals (+8 Iron), harvest a Rift Berry (+4 Crystal). Challenge skips them.
 - Code: `CROPS`, `RECIPES`, `DECO_DEF.plot`, the `cz` flag on decorations and villager services (Cozy only), `farmFix()` (save defaults), `farmDawn()` / `farmGrow()` (called from `villageDawn()`), `nearFarm()` / `talkPick()` (talk key picks the nearest plot, fire or villager), `openFarm()` / `renderFarm()` (the plot and Cook window), `cook()`, `mealFx()`, `farmHud()`, `farmJournal()`, `drawFarm()`, art in `buildFarmArt()`. Save fields `farm`, `seeds`, `crops`, `meal`, `fmLog`; old saves load with empty defaults. Test: `tests/farm.py`.
 
 New numbers introduced here, for review: plot price and limit, crop growth times and harvest sizes, seed prices and Pip's daily seeds, the rain growth bonus, the four recipes and their effects, and the rewards of quests 36 to 38. No existing number was changed.
@@ -82,9 +89,24 @@ New numbers introduced here, for review: plot price and limit, crop growth times
   The choice is remembered for the next Challenge game (`META.sel.curses`) and saved with the game (`S.curses`). The HUD shows a small "CURSES ×n" badge on the day/night panel, the pause screen lists the curses and the bonus, and the Game Over and Win screens show the bonus next to the shards. The bonus is part of `calcShards()`, so it is paid (and saved) wherever Challenge pays. Curses are never used in Cozy, Peaceful or the Daily Challenge; the demo allows them. Code: `/* ----- curses and weekly ----- */` (`CURSES`, `curseV()`, `curseBonus()`, `applyCurses()`, `curseWave()`).
 - **Weekly Challenge.** A fifth mode card: Challenge rules on normal difficulty in a world seeded from the UTC ISO week (`weekKey()`, e.g. "2026-W49"), plus 2 curses picked from the week's seed (`weekCurses()`), the same for every player that week. The card shows the two curses, their bonus and the best score of the week (`META.weekly`, also in Records). It has its own save (`deephold_save_wk`); "Start over" asks first; a game from an earlier week is paid once and closed, like the Daily. Like the Daily, it is not in the demo and a typed world code is ignored.
 - **Mode picker layout.** Five cards in three columns: Cozy and Peaceful, Challenge with its curses, Daily and Weekly. The demo keeps two columns. Long badges wrap instead of running under the icon.
-- **2 more achievements** (34 in all, see `docs/ACHIEVEMENTS.md`): Curse Breaker (win a Challenge game with 3 or more curses) and Weekly Warrior (survive 10 nights in a Weekly Challenge).
+- **2 more achievements** (36 in all with the 2 Rift achievements, see `docs/ACHIEVEMENTS.md`): Curse Breaker (win a Challenge game with 3 or more curses) and Weekly Warrior (survive 10 nights in a Weekly Challenge).
 
 New numbers introduced in v1.5, for review: the six curse effects and shard bonuses above, the +100% cap (`CURSES`, `CURSE_CAP`), and which 2 curses a week gets (`weekCurses()`). No existing number was changed.
+
+New numbers from the world, Rift, event and building parts, for review (no existing number was changed):
+
+| What | Numbers | Where |
+|---|---|---|
+| World sizes | Small 180×160, Medium 240×160, Large 320×160 | `WSIZES` |
+| Rift Depths | from depth 92; Rift Rock health 95, Rift Ore 130 | `RIFT_D`, `THP` |
+| Rift Drill | 3 levels: 24 Iron + 12 Crystal, then 14 Crystal + 10 Rift Ore, then 20 Crystal + 15 Rift Ore; +20% digging each | `UPS` (`rdrill`) |
+| Rift Lance | 12 Crystal + 14 Rift Ore; 3 shots/s, 30 damage, pierces 3 | `WDEF.lance` |
+| Rift Heart | 4200 health, wakes within 12 tiles, bolts every 2.4 s (1.6 s angry) for 10 damage, up to 5 helpers every 9 s (6.5 s angry), heals 3% of its health per second when nobody is within 24 tiles; pays 60 Copper, 40 Iron, 24 Crystal, 20 Rift Ore and 40 Rift Shards (×0.5 on easy, +30% per difficulty level above normal) | `HEART` |
+| Rift quests | Rift Drill +8 Iron, Rift Depths +6 Crystal, 10 Rift Ore +8 Crystal, Rift Heart +20 Crystal | `QUESTS` 38-41 |
+| Events | meteor shower, trader and vein 15% each of mornings from day 2; 5 meteors, 7-13 s apart; trades 20 Copper→6 Iron, 10 Iron→4 Crystal, 30 Copper→4 Crystal, 5 Crystal→40 Copper, 12 Copper→30 Blocks, 10 Crystal→3 Rift Ore, 2 Rift Ore→8 Crystal | `EVT`, `TRADES` |
+| Rift Storm | 1 night in 6 from night 3; monsters ×1.2 speed; dawn bonus 10+2×night Copper and 3+night/3 Crystal | `EVT`, `STORM_BONUS` |
+| Building styles | 1 Block each, health of a Brick | `BSTYLES`, `THP` |
+
 
 ## What's new in v1.4.2
 
@@ -249,12 +271,15 @@ No gameplay numbers changed.
 | `ENEMIES` | `groundAI`, `flyAI`, `burrowAI` + `buildFF` |
 | `TURRETS & PROJECTILES` | `updateTurrets` (all 7 defenses), bullets, shells, rockets |
 | `RENDER` | Chunk-cached tiles, lighting, glow, overlay |
+| World size, Rift, events, building (v1.5) | `WSIZES`/`setWorld()`/`growWorld()`; `genRift()`, `HEART`, `heartUpdate()`, `drawHeart()`; `/* ----- Events (v1.5) ----- */` (`dayEvent()`, `TRADES`, `stormNight()`); `BSTYLES`, `cycleBlock()`, `moveBody(b,dt,k)` |
+| `/* ----- farming and cooking ----- */` | `CROPS`, `RECIPES`, plots, meals (`cook()`, `mealFx()`) |
+| `/* ----- curses and weekly ----- */` | `CURSES`, `curseV()`, `weekKey()`, `weekCurses()` |
 
 `window.__DH` exposes state and actions for automated tests. It exists when the page is opened directly in a browser or with `?debug`, and is hidden in the packaged Electron build unless it is launched with `--dh-debug`.
 
 ## Tests
 
-Run `python tests/run_all.py` (smoke, tutorial, cozy, gamepad, flowfield, i18n, save, touch, demo, content, extras, combat, padui, world, farm, curses). Add `--soak` for 13 nights in both modes. `tests/extras.py` covers the v1.3 features and the save audit, `tests/combat.py` the combat audit, blood, the death animation, hit-stop and the monster sounds, `tests/padui.py` the gamepad menus and controller prompts, `tests/world.py` the world sizes, the Rift Depths, the Rift Heart, the day events and Rift Storms, `tests/farm.py` farming and cooking (plots, seeds, growth, rain, harvest, the four meals and their effects, the HUD chip, pantry, quests, save and reload, gamepad, touch, Peaceful and Challenge) and `tests/curses.py` the curses and the Weekly Challenge (effects, shard bonus and cap, saves, ISO weeks, save slot, best score, gamepad and phone layout).
+Run `python tests/run_all.py` (smoke, tutorial, cozy, gamepad, flowfield, i18n, save, touch, demo, content, extras, combat, padui, world, farm, curses, build). Add `--soak` for 13 nights in both modes. `tests/extras.py` covers the v1.3 features and the save audit, `tests/combat.py` the combat audit, blood, the death animation, hit-stop and the monster sounds, `tests/padui.py` the gamepad menus and controller prompts, `tests/world.py` the world sizes, the Rift Depths, the Rift Heart, the day events and Rift Storms, `tests/farm.py` farming and cooking (plots, seeds, growth, rain, harvest, the four meals and their effects, the HUD chip, pantry, quests, save and reload, gamepad, touch, Peaceful and Challenge) `tests/curses.py` the curses and the Weekly Challenge (effects, shard bonus and cap, saves, ISO weeks, save slot, best score, gamepad and phone layout) and `tests/build.py` the building styles (switching, placing, platforms, doors, saves).
 
 After `npm install`, `run_all.py` also runs `tests/electron_app.js` (or run `npm run test:electron`). It starts the real Electron app three times with a throwaway save folder and checks: the game loads, saves survive a restart and a "fresh machine" restore from `saves/deephold.json`, and the Settings fullscreen toggle. To check a packaged build, run `node tests/electron_app.js --exe dist/linux-unpacked/deephold` (`__DH` must be hidden) or add `--dh-debug`.
 

@@ -32,22 +32,26 @@ Renaming is a one-string change in the game plus regenerating the capsules.
 >
 > **Dig by day.** Carve through dirt, stone, Frost Caves and the Magma Depths for copper, iron and crystal — or blast through with bombs. Find chests, relics and 8 hidden treasures, dodge lava, and race back before nightfall.
 >
-> **Hold by night.** Build Bolt Turrets, Frost Pylons, Flame Turrets, Tesla Coils and Rift Mortars around the Core, then give your best ones a mastery. Stack walls. Fight alongside your defenses with five weapons.
+> **Hold by night.** Build Bolt Turrets, Frost Pylons, Flame Turrets, Tesla Coils and Rift Mortars around the Core, then give your best ones a mastery. Stack walls. Fight alongside your defenses with six weapons.
 >
 > **Your tunnels are their roads.** Burrowers dig up from below and race through every tunnel you've carved toward the Core. Turn tunnel mouths into kill zones with Spike Traps, Proximity Mines and flame — or seal them off.
 >
-> **Every game is different.** Procedural worlds you can share with a world code, 24 perks, relics, elite monsters, five bosses (Titan, Burrow Queen, Rift Colossus, and in endless mode the Frost Warden and Magma Tyrant) and an endless mode after night 10. A new Daily Challenge world every day.
+> **Every game is different.** Procedural worlds you can share with a world code, 24 perks, relics, elite monsters, five bosses (Titan, Burrow Queen, Rift Colossus, and in endless mode the Frost Warden and Magma Tyrant) and an endless mode after night 10. Meteor showers, a wandering trader and Rift Storm nights keep the days surprising. A new Daily Challenge world every day and a Weekly Challenge with curses.
+>
+> **Dig to the bottom.** Far below the magma lie the Rift Depths, and at the very bottom the Rift Heart waits. Destroy it to free your world for good.
 >
 > **Grow stronger between games.** Earn Rift Shards to unlock new characters (Miner, Engineer, Gunner, Scout), costumes, new perks, permanent upgrades and five Depth difficulty levels.
 
 **Features (short list)**
 - Five ways to play: Cozy (no timer, you never lose your world), Peaceful (no monsters at all), Challenge (classic 10-night roguelite, with optional curses for more Rift Shards), the Daily Challenge and the Weekly Challenge.
-- A village that grows: 5 villagers with services, 8 decorations, a pet fox, 35 quests and a journal with treasures to collect.
+- A village that grows: 5 villagers with services, 9 decorations, a pet fox, farming and cooking, 42 quests and a journal with treasures to collect.
+- Three world sizes, a deep Rift layer with a final boss, day events and Rift Storm nights.
+- Build your way: brick, wood, glass, platforms and doors.
 - Simple controls: smart tool and auto-shoot. Easy to pick up, great with a controller.
 - Dig-and-defend loop: mining by day, tower defense plus action by night.
 - Smart Burrower AI that uses your own tunnels against you.
-- 7 defenses with masteries, 5 weapons, bombs, 24 perks, 13 monsters including 5 bosses, 3 underground biomes.
-- 4 characters, 5 costumes, permanent upgrades, 6 difficulty levels, 34 achievements, lifetime records.
+- 7 defenses with masteries, 6 weapons, bombs, 24 perks, 13 monsters including 5 bosses plus the Rift Heart, 4 underground layers.
+- 4 characters, 5 costumes, permanent upgrades, 6 difficulty levels, 36 achievements, lifetime records.
 - Full controller support, touch controls, rebindable keys, photo mode, low-graphics option.
 - Languages: English, Indonesian, Spanish, Simplified Chinese.
 
