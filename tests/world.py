@@ -77,7 +77,7 @@ async def main():
         check('the old part of the world is unchanged',await ev("()=>{let s=0;const T=__DH.tiles;for(let i=0;i<240*127;i++)s=(s*31+T[i])|0;return s}")==top)
         check('the grown world has the Rift Depths and the Rift Heart',await ev("()=>{const T=__DH.tiles;let r=0,w=0;for(let i=0;i<T.length;i++){if(T[i]===12||T[i]===13)r++;if(T[i]===14)w++}return r>1500&&w>40&&!!__DH.HRT}"))
         check('old save gets the new fields',await ev("()=>__DH.S.ore.r===0&&__DH.S.drill===0&&__DH.S.heart===0"))
-        check('old world code has no suffix',await ev("()=>/^[0-9A-Z]+$/.test(__DH.worldCode())"))
+        check('a grown old world is a Medium world, and its code says so (-M)',await ev("()=>/^[0-9A-Z]+-M$/.test(__DH.worldCode())"),await ev("()=>__DH.worldCode()"))
         await ev("()=>__DH.setModeRaw('play')")
         await ev("()=>{__DH.buildFF();__DH.tick(90)}")
         check('grown world plays (flow field 240x160)',await ev("()=>__DH.FF.length")==240*160)
@@ -202,6 +202,92 @@ async def main():
         await ev("()=>__DH.setModeRaw('menu')")
         await ev("()=>{__DH.META.sel.mode='peace';__DH.start(undefined,'s')}");await pg.wait_for_timeout(300)
         check('Peaceful has no Rift Storms',await ev("()=>{for(let n=1;n<80;n++)if(__DH.stormNight(n))return false;return true}"))
+
+        # ---- v1.5 review fixes
+        # a save loads at its own size even when the last picked mode is Daily or Weekly
+        await fresh()
+        await ev("()=>{__DH.META.sel.mode='cozy';__DH.start(777,'s');__DH.S.day=5;__DH.save()}");await pg.wait_for_timeout(200)
+        await ev("()=>{__DH.setModeRaw('menu');__DH.META.sel.mode='weekly';__DH.start(undefined,'s');__DH.save();__DH.setModeRaw('menu')}");await pg.wait_for_timeout(200)
+        await ev("()=>__DH.cont('cz')");await pg.wait_for_timeout(300)
+        r=await ev("()=>[__DH.mode,__DH.W,__DH.H,__DH.WSZ,__DH.S.day,__DH.META.sel.mode]")
+        check('after a Weekly Challenge, Continue loads the Small Cozy game at 180x160',r==['play',180,160,'s',5,'cozy'],r)
+        await ev("()=>{const D=__DH;D.setModeRaw('menu');D.META.sel.mode='challenge';D.start(778,'l');D.S.day=3;D.save();D.setModeRaw('menu');D.META.sel.mode='daily';D.newRun()}")
+        r=await ev("()=>[__DH.load('ch'),__DH.W,__DH.H,__DH.WSZ,__DH.S.day]")
+        check('with Daily as the last picked mode, a Large Challenge save loads at 320x160',r==[True,320,160,'l',3],r)
+        await ev("""()=>{const D=__DH;D.setModeRaw('menu');D.META.sel.mode='cozy';D.newRun(4321,'o');D.S.day=4;D.save();
+          const d=JSON.parse(localStorage.getItem('deephold_save'));delete d.sz;delete d.S.drill;delete d.S.heart;delete d.S.hhp;delete d.S.ore.r;localStorage.setItem('deephold_save',JSON.stringify(d));
+          D.META.sel.mode='daily';D.newRun()}""")
+        r=await ev("()=>[__DH.load('cz'),__DH.W,__DH.H,__DH.tiles.length,__DH.S.day]")
+        check('with Daily as the last picked mode, a save from before v1.5 loads and grows to 240x160',r==[True,240,160,240*160,4],r)
+
+        # the Rift Heart can only be hurt from where it fights back (HEART.far, 24 tiles)
+        await fresh()
+        await ev("()=>{__DH.META.sel.mode='cozy';__DH.start(777,'m')}");await pg.wait_for_timeout(300)
+        HB="""(far)=>{const D=__DH,h=D.HRT,hx=h.x+h.w/2,hy=h.y+h.h/2;D.S.phase='day';D.enemies.length=0;h.awake=false;h.hp=h.maxHp;
+          D.P.x=hx-D.P.w/2;D.P.y=hy-far*20-D.P.h/2;D.P.vx=0;D.P.vy=0;D.P.dead=false;D.bombs.push({x:hx,y:hy,vy:0,t:0,st:false});D.tick(1);
+          return {far,hp:Math.round(h.hp),bombs:D.bombs.length}}"""
+        a=await ev(HB,26);a2=await ev(HB,20)
+        check('a bomb on the sleeping Rift Heart hurts it only when the player is within 24 tiles',a['hp']==4200 and a2['hp']<4200 and a['bombs']==0 and a2['bombs']==0,[a,a2])
+
+        # every v1.5 world code carries its size, Medium too
+        await fresh()
+        await pg.click('#startBtn');await pg.wait_for_timeout(400)
+        await pg.click('#sizeSeg [data-sz="m"]');await pg.fill('#seedIn','');await pg.click('#mdChal');await pg.wait_for_timeout(600)
+        a=await ev("()=>({code:__DH.worldCode(),W:__DH.W,ws:__DH.WS})")
+        check('world code of a Medium world ends in -M',a['code'].endswith('-M'),a)
+        await fresh()
+        await pg.click('#startBtn');await pg.wait_for_timeout(400)
+        await pg.click('#sizeSeg [data-sz="l"]');await pg.fill('#seedIn',a['code']);await pg.click('#mdChal');await pg.wait_for_timeout(600)
+        a2=await ev("()=>({code:__DH.worldCode(),W:__DH.W,H:__DH.H,ws:__DH.WS,pick:__DH.META.sel.size})")
+        check('a friend with Large picked who types a Medium code gets the same Medium world',a2['W']==240 and a2['H']==160 and a2['ws']==a['ws'] and a2['code']==a['code'] and a2['pick']=='l',[a,a2])
+
+        # growing an old save keeps old lava out of a tunnel along its old bottom row, and keeps that row explored
+        await ev("()=>__DH.setModeRaw('menu')")
+        r=await ev("""()=>{const D=__DH,out=[];for(const seed of [1234,99]){D.setModeRaw('menu');D.META.sel.mode='cozy';D.newRun(seed,'o');const W=D.W,T=D.tiles,dug=[];
+            for(let y=120;y<=127;y++)for(let x=30;x<60;x++){const i=y*W+x;if(T[i]!==7){T[i]=0;D.explored[i]=1;D.lava[i]=0;if(y>=126)dug.push(i)}}
+            D.S.day=4;D.save();const d=JSON.parse(localStorage.getItem('deephold_save'));delete d.sz;localStorage.setItem('deephold_save',JSON.stringify(d));
+            D.newRun();const ok=D.load('cz');out.push({seed,ok,H:D.H,dug:dug.length,lava:dug.filter(i=>D.lava[i]).length,fog:dug.filter(i=>!D.explored[i]).length})}return out}""")
+        check('an old save grows with no lava in a tunnel dug along its old bottom row, and the tunnel stays explored',all(x['ok'] and x['H']==160 and x['dug']>=20 and x['lava']==0 and x['fog']==0 for x in r),r)
+
+        # the Wandering Trader's offers stay the same for the whole visit
+        await fresh()
+        await ev("()=>{__DH.META.sel.mode='cozy';__DH.start(777,'m')}");await pg.wait_for_timeout(300)
+        tr=await ev("""()=>{const D=__DH,ids=()=>[...document.querySelectorAll('#npcSv [data-sv]')].map(b=>D.TRADES[+b.dataset.sv].id),open=()=>[...document.querySelectorAll('#npcSv [data-sv]')].filter(b=>!b.disabled);
+          let d=2;for(;d<300;d++){if(D.dayEventOf(d)!=='trader')continue;D.S.day=d;D.S.ev=null;D.S.maxD=0;const a=D.traderOffers().map(t=>t.id).join();D.S.maxD=90;if(a!==D.traderOffers().map(t=>t.id).join())break}
+          D.S.day=d;D.S.maxD=0;D.S.phase='day';D.dayEvent();D.tick(3);Object.assign(D.S.ore,{c:500,i:500,x:500,b:500,r:0});D.openNpc('trader');
+          const before=ids();for(let k=0;k<5&&open().length;k++)open()[0].click();
+          D.setModeRaw('play');D.S.maxD=90;D.tick(3);D.openNpc('trader');const after=ids(),free=open().length;
+          const used=Object.keys(D.S.npcUse).filter(k=>k.startsWith('trader_')).length;D.setModeRaw('play');return {d,rift:D.S.maxD,before,after,free,used}}""")
+        check('after reaching the Rift mid-visit the Trader still shows the same 3 trades, with no 4th to buy',len(tr['before'])==3 and tr['after']==tr['before'] and tr['free']==0 and tr['used']==3,tr)
+        r=await ev("()=>{const D=__DH;D.save();D.setModeRaw('menu');D.newRun();const ok=D.load('cz');return {ok,o:D.traderOffers().map(t=>t.id)}}")
+        check('a save made during the visit keeps the same trades',r['ok'] and sorted(r['o'])==sorted(tr['before']),[r,tr['before']])
+
+        # a meteor launched near the world edge falls into the map and lands at its target column
+        await ev("()=>__DH.setModeRaw('play')")
+        MET="""([col,dir])=>{const D=__DH,W=D.W;D.S.phase='day';D.S.ev=null;D.METS.length=0;const seq=[(col-6+.5)/(W-12),dir<0?.1:.9],R=Math.random;let i=0;Math.random=()=>i<seq.length?seq[i++]:R();
+          try{D.launchMeteor()}finally{Math.random=R}const m=D.METS[0];if(!m)return null;const x0=Math.round(m.x);let t=0,inMap=false;
+          while(D.METS.length&&t<3){if(m.x>=0&&m.x<W*20&&m.y>=0)inMap=true;D.tick(1);t+=1/30}
+          return {col:m.col,x0,t:+t.toFixed(2),inMap,dx:Math.round(Math.abs(m.x-(col*20+10)))}}"""
+        r=[await ev(MET,[7,1]),await ev(MET,[232,-1])]
+        check('a meteor near the world edge falls into view and lands at its target after about 1.5 s',all(x and 1.3<=x['t']<=1.7 and x['inMap'] and x['dx']<=20 for x in r) and [x and x['col'] for x in r]==[7,232],r)
+
+        # the trader stands on natural ground, so walls and roofs built at its spot do not hide it
+        tw=await ev("""()=>{const D=__DH,W=D.W,TS=20;let d=2;while(D.dayEventOf(d)!=='trader')d++;D.S.day=d;D.S.phase='day';D.S.ev=null;D.dayEvent();D.tick(3);
+          const n=D.NPCS.trader,cc=Math.floor((D.core.x+D.core.w/2)/TS),hx=(cc+8)*TS+10,gr=c=>{let y=0;while(!D.tiles[y*W+c])y++;return y},g=gr(cc+6);
+          const flat=[5,6,7,8,9,10].every(k=>gr(cc+k)===g),set=(c,y,t)=>{D.tiles[y*W+c]=t;D.markDirty(c,y)};
+          const talk=pc=>{n.x=hx;n.tx=hx;n.wait=99;D.P.x=pc*TS+10-D.P.w/2;D.P.y=g*TS-D.P.h-1;D.P.vx=0;D.P.vy=0;D.P.dead=false;D.tick(5);return D.nearNpc()};
+          for(const c of [cc+8,cc+9])for(let k=1;k<=4;k++)set(c,g-k,8);const wall=talk(cc+6);
+          for(const c of [cc+8,cc+9])for(let k=1;k<=4;k++)set(c,g-k,0);for(let c=cc+5;c<=cc+12;c++)set(c,g-6,8);const roof=talk(cc+7);
+          return {flat,wall,roof}}""")
+        check("with a 4-high brick wall at the Trader's spot, the player beside it can still talk to the Trader",tw['flat'] and tw['wall']=='trader',tw)
+        check("under a roof built over the Trader's spot, the player can still talk to the Trader",tw['flat'] and tw['roof']=='trader',tw)
+        # ...but it does stand on a floor or a hatch built at ground level over a pit
+        th=await ev("""()=>{const D=__DH,W=D.W,TS=20,n=D.NPCS.trader,cc=Math.floor((D.core.x+D.core.w/2)/TS),hx=(cc+8)*TS+10,set=(c,y,t)=>{D.tiles[y*W+c]=t;D.markDirty(c,y)};
+          for(let c=cc+5;c<=cc+12;c++)set(c,D.surf[cc+6]-6,0);const g=D.surf[cc+6],out={};
+          for(const [k,t] of [['brick',8],['platform',17]]){for(let c=cc+5;c<=cc+11;c++){for(let y=g;y<g+10;y++)set(c,y,0);set(c,g,t)}
+            n.x=hx;n.tx=hx;n.wait=99;D.P.x=(cc+7)*TS+10-D.P.w/2;D.P.y=g*TS-D.P.h-1;D.P.vx=0;D.P.vy=0;D.tick(5);out[k]=D.nearNpc()}
+          return out}""")
+        check("over a pit at the Trader's spot, the player on a brick or platform hatch can still talk to the Trader",th=={'brick':'trader','platform':'trader'},th)
 
         await b.close()
         print('\nERRORS:',errs if errs else 'NO ERRORS' if not fails else '')

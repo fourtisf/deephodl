@@ -590,8 +590,8 @@ body.touch #savedTag.show{transform:none}
 <div id="touch" class="hidden">
   <div class="tmove" id="tMove"><span class="tb" id="tbL">◀</span><span class="tb" id="tbRt">▶</span></div>
   <div class="tact">
-    <div class="trow"><button class="tb sm hidden" id="tbUp" data-a="up"></button><button class="tb sm hidden" id="tbSell" data-a="sell"></button><button class="tb sm hidden" id="tbTalk" data-a="talk"></button></div>
-    <div class="trow"><button class="tb sm" id="tbRecall" data-a="recall"></button><button class="tb sm hidden" id="tbSwap" data-a="swap"></button><button class="tb sm hidden" id="tbDown">▼</button><button class="tb big" id="tbJump">▲</button></div>
+    <div class="trow"><button class="tb sm hidden" id="tbUp" data-a="up"></button><button class="tb sm hidden" id="tbSell" data-a="sell"></button><button class="tb sm hidden" id="tbTalk" data-a="talk"></button><button class="tb sm hidden" id="tbDown">▼</button></div>
+    <div class="trow"><button class="tb sm" id="tbRecall" data-a="recall"></button><button class="tb sm hidden" id="tbSwap" data-a="swap"></button><button class="tb big" id="tbJump">▲</button></div>
   </div>
   <button class="tb sm" id="tbEsc" data-a="esc">II</button>
 </div>
@@ -1770,7 +1770,7 @@ function blobs(type,count,minD,maxD,minL,maxL,x0,x1){
 }
 function reveal(tx0,ty0,r){for(let y=Math.max(0,ty0-r);y<=Math.min(H-1,ty0+r);y++)for(let x=Math.max(0,tx0-r);x<=Math.min(W-1,tx0+r);x++){const dx=x-tx0,dy=y-ty0;if(dx*dx+dy*dy<=r*r)explored[y*W+x]=1}}
 function solid(tx,ty){if(tx<0||tx>=W||ty>=H)return true;if(ty<0)return false;const t=tiles[ty*W+tx];return t!==AIR&&t!==PLAT}
-// A door the player stands in does not block the player's own rays (mining, bombs, aim, shots).
+// A door the player stands in is open both ways: it blocks neither the player's mining, bombs, aim and shots nor monsters' shots at the player.
 function pDoor(tx,ty){return tx>=0&&tx<W&&ty>=0&&ty<H&&tiles[ty*W+tx]===DOOR&&ov({x:tx*TS,y:ty*TS,w:TS,h:TS},P)}
 function solidP(tx,ty){return solid(tx,ty)&&!pDoor(tx,ty)}
 function isPlat(tx,ty){return tx>=0&&tx<W&&ty>=0&&ty<H&&tiles[ty*W+tx]===PLAT}
@@ -2283,7 +2283,7 @@ function arrive(id){const cc=Math.floor(cxOf(core)/TS),col=clamp(cc+VIL[id].dx,8
 function villageDawn(){farmDawn();if(S.tut>=0){farmGrow();return}for(const id in VIL){if(S.vil[id])continue;if(VIL[id].cond()){arrive(id);qtoast(F('t_arrive',{n:VIL[id].n,r:T('vr_'+id)}));break}}
  if(S.deco.farm){S.ore.c+=5;qtoast(F('t_farm',{n:5}))}if(S.deco.mill){S.ore.b+=6;qtoast(F('t_mill',{n:6}))}if(S.deco.well&&!P.dead)P.hp=P.maxHp;
  const r=Math.random();S.weather=r<.25?'rain':r<.45?'cloud':'clear';if(S.weather==='rain')qtoast(T('t_rain'));farmGrow();dayEvent()}
-function npcGroundY(x,nb){const c=clamp(Math.floor(x/TS),0,W-1);if(!nb)return topSolid(c)*TS;for(let y=0;y<H;y++){const t=tiles[y*W+c];if(t&&!isBuilt(t))return y*TS}return(H-1)*TS}
+function npcGroundY(x,nb){const c=clamp(Math.floor(x/TS),0,W-1);if(!nb)return topSolid(c)*TS;for(let y=0;y<H;y++){const t=tiles[y*W+c];if(t&&(!isBuilt(t)||y>=surf[c]))return y*TS}return(H-1)*TS}
 function updateVillage(dt){const night=S.phase==='night';
  for(const id in S.vil){let n=NPCS[id];const hx=S.vil[id].col*TS+10;if(!n)n=NPCS[id]={x:hx,tx:hx,wait:1+Math.random()*2,face:1,anim:0,moving:false};
   if(night){n.x=hx;continue}if(n.wait>0){n.wait-=dt;n.moving=false}else{const d=n.tx-n.x;if(Math.abs(d)<2){n.wait=1.5+Math.random()*3.5;n.tx=hx+(Math.random()*2-1)*70}else{n.x+=Math.sign(d)*Math.min(Math.abs(d),32*dt);n.face=Math.sign(d);n.moving=true;n.anim+=dt*6}}}
@@ -3173,7 +3173,7 @@ function burrow(e){const c0=Math.floor((e.x+1)/TS),c1=Math.floor((e.x+e.w-1)/TS)
 function los(x0,y0,x1,y1,pl){const n=Math.ceil(Math.hypot(x1-x0,y1-y0)/10),sf=pl?solidP:solid;for(let k=1;k<n;k++){const x=x0+(x1-x0)*k/n,y=y0+(y1-y0)*k/n;if(sf(Math.floor(x/TS),Math.floor(y/TS)))return false}return true}
 function rangedTarget(e){const R=e.range*TS,ex=cxOf(e),ey=e.y+4;let best=null,bd=R;
  for(const t of turrets){if(TDEF[t.type].trap)continue;const d=Math.hypot(t.x+10-ex,t.y+10-ey);if(d<bd&&los(ex,ey,t.x+10,t.y+6)){bd=d;best=t}}
- if(!best&&!P.dead&&Math.hypot(cxOf(P)-ex,cyOf(P)-ey)<R&&los(ex,ey,cxOf(P),P.y+8))best=P;
+ if(!best&&!P.dead&&Math.hypot(cxOf(P)-ex,cyOf(P)-ey)<R&&los(ex,ey,cxOf(P),P.y+8,1))best=P;
  if(!best&&Math.hypot(cxOf(core)-ex,cyOf(core)-ey)<R&&los(ex,ey,cxOf(core),core.y+20))best=core;return best}
 function spit(e,t){const sx=cxOf(e),sy=e.y+4,tx=cxOf(t),ty=cyOf(t),T=Math.max(.35,Math.hypot(tx-sx,ty-sy)/380),g=420;
  eshots.push({x:sx,y:sy,vx:(tx-sx)/T,vy:(ty-sy)/T-.5*g*T,g,dmg:e.dmg,life:T+1,age:0});sfx('spit')}
@@ -3245,7 +3245,7 @@ function lobFire(e){const R=10*TS,x=cxOf(e),y=e.y+8;let best=null,bd=R;for(const
 function flyAI(e,dt){
  let tgt=core;if(!P.dead&&(e.cave||Math.hypot(P.x-e.x,P.y-e.y)<7*TS))tgt=P;
  if(e.cave&&P.dead){e.vx*=.95;e.vy=Math.sin(S.time*3+e.seed)*30;e.x+=e.vx*dt;e.y+=e.vy*dt;return}
- if(e.shoot&&tgt===P){const dd=Math.hypot(cxOf(P)-cxOf(e),cyOf(P)-cyOf(e));if(dd<e.range*TS&&dd>2*TS&&los(cxOf(e),cyOf(e),cxOf(P),P.y+8)){if(e.atk<=0){spit(e,P);e.atk=e.cd}
+ if(e.shoot&&tgt===P){const dd=Math.hypot(cxOf(P)-cxOf(e),cyOf(P)-cyOf(e));if(dd<e.range*TS&&dd>2*TS&&los(cxOf(e),cyOf(e),cxOf(P),P.y+8,1)){if(e.atk<=0){spit(e,P);e.atk=e.cd}
    e.vx=e.kb;e.vy=Math.sin(S.time*5+e.seed)*45;e.kb*=Math.pow(.002,dt);e.x+=e.vx*dt;e.y+=e.vy*dt;e.dir=cxOf(P)>cxOf(e)?1:-1;return}}
  const a=Math.atan2(cyOf(tgt)-cyOf(e),cxOf(tgt)-cxOf(e)),sp=e.spd*(e.slow>0?.45:1);
  e.vx=Math.cos(a)*sp+e.kb;e.vy=Math.sin(a)*sp+Math.sin(S.time*5+e.seed)*45;e.kb*=Math.pow(.002,dt);e.x+=e.vx*dt;e.y+=e.vy*dt;e.dir=e.vx>0?1:-1;
@@ -3351,7 +3351,7 @@ function heartUpdate(dt){const h=HRT;if(!h||h.dead)return;h.flash-=dt;h.t+=dt;
  if(!h.awake){if(dist<HEART.wake)heartWake(h);else if(day&&dist>HEART.far&&h.hp<h.maxHp){h.hp=Math.min(h.maxHp,h.hp+h.maxHp*HEART.regen*dt);S.hhp=Math.round(h.hp)}return}
  if(!day||P.dead||dist>HEART.far){h.awake=false;return}
  const rage=h.hp<h.maxHp*.5;
- h.boltT-=dt;if(h.boltT<=0){h.boltT=rage?HEART.boltR:HEART.bolt;if(los(cxOf(h),cyOf(h),cxOf(P),cyOf(P)))heartBolts(h,rage?5:3)}
+ h.boltT-=dt;if(h.boltT<=0){h.boltT=rage?HEART.boltR:HEART.bolt;if(los(cxOf(h),cyOf(h),cxOf(P),cyOf(P),1))heartBolts(h,rage?5:3)}
  h.sumT-=dt;if(h.sumT<=0){h.sumT=rage?HEART.sumR:HEART.sum;if(enemies.filter(e=>e.hsum&&!e.dead).length<HEART.maxSum)for(let k=0;k<2;k++){const tp=(h.t*7+k)%2<1?'cinder':'frostbat',e=spawnAt(tp,cxOf(h)+(k?40:-40),cyOf(h)+10);e.cave=true;e.hsum=true;burst(cxOf(e),cyOf(e),'#e07bff',10,120)}}}
 function drawHeart(){const h=HRT;if(!h||h.dead)return;const t=S.time,x0=cxOf(h),y0=cyOf(h);if(x0<cam.x-120||x0>cam.x+VW+120||y0<cam.y-120||y0>cam.y+VH+120)return;
  const bob=Math.round(Math.sin(t*1.6)*3),y=y0+bob,sp=h.awake?1.7:.6;
@@ -3400,7 +3400,7 @@ function updateProjectiles(dt){const tg=hitList();
   if(bm){s.dead=true;explode(s.x,s.y,s.R,s.dmg,s.air)}}
  shells=shells.filter(s=>!s.dead);
  for(const s of eshots){s.age+=dt;s.life-=dt;s.vy+=s.g*dt;s.x+=s.vx*dt;s.y+=s.vy*dt;let hit=false;
-  if(s.age>.05&&solid(Math.floor(s.x/TS),Math.floor(s.y/TS)))hit=true;
+  if(s.age>.05&&solidP(Math.floor(s.x/TS),Math.floor(s.y/TS)))hit=true;
   if(!hit&&!P.dead&&s.x>P.x-3&&s.x<P.x+P.w+3&&s.y>P.y-3&&s.y<P.y+P.h+3){hurtPlayer(s.dmg,Math.sign(s.vx)||1);hit=true}
   if(!hit)for(const t of turrets)if(s.x>t.x-2&&s.x<t.x+TS+2&&s.y>t.y-6&&s.y<t.y+TS){t.hp-=s.dmg;t.flash=.12;if(t.hp<=0)destroyTurret(t);hit=true;break}
   if(!hit&&s.x>core.x&&s.x<core.x+core.w&&s.y>core.y&&s.y<core.y+core.h){damageCore(s.dmg);hit=true}

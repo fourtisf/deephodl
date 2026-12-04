@@ -180,6 +180,35 @@ async def main():
           D.S.quest=35;D.tick(12);o.quest=D.S.quest;D.openJournal();o.pantry=document.getElementById('jP').classList.contains('hidden');D.setModeRaw('play');return o}""")
         check('Challenge: no Farm Plot in the Shop and buying it does nothing',not ch['card'] and ch['cards']==8 and ch['farm']==0 and ch['deco']==0,ch)
         check('Challenge: no cooking, no seed services, no farming quests, no pantry',ch['cook']==False and ch['near']=='null' and ch['pip']==2 and ch['mira']==3 and ch['quest']==38 and ch['pantry'],ch)
+        # ---- a whole night: start it, clear the monsters and tick to the morning (the weather roll is pinned to a clear morning)
+        NIGHT="""()=>{const D=__DH;D.setModeRaw('play');D.startNight(false);const r=Math.random;let k=0;Math.random=()=>.9;
+          try{while(D.S.phase==='night'&&k<60){D.enemies.length=0;D.S.spawnQ=[];D.tick(1);k++}}finally{Math.random=r}
+          const o={day:D.S.day,tut:D.S.tut,weather:D.S.weather,farm:D.S.farm.map(p=>p.c+':'+p.g).join(' ')};if(D.mode==='perk')D.pickPerk(0);D.setModeRaw('play');return o}"""
+        # crops planted during the first-day tutorial grow at the first dawn (the dawn comes while the tutorial is still on);
+        # after the tutorial and in a game without it, a crop grows one step per clear dawn, never two
+        await ev("()=>{__DH.setModeRaw('menu');localStorage.removeItem('deephold_tut')}")
+        tu=await ev("""()=>{const D=__DH;D.META.sel.mode='cozy';D.start(777,'m');const o={tut:D.S.tut};D.setModeRaw('play');D.S.tip=null;D.TQ.length=0;
+          D.S.ore.c+=60;D.S.ore.i+=10;D.buy('v:plot');D.buy('v:plot');D.S.seeds.berry=1;D.plantCrop(0,'sun');D.plantCrop(1,'berry');o.farm=D.S.farm.map(p=>p.c+':'+p.g).join(' ');return o}""")
+        t1=await ev(NIGHT);t1['after']=await ev("()=>{__DH.tick(2);return __DH.S.tut}");t2=await ev(NIGHT)
+        await ev("()=>{__DH.setModeRaw('menu');localStorage.setItem('deephold_tut','1')}")
+        await ev(SETUP,'cozy');n0=await ev("()=>{const D=__DH;D.buy('v:plot');D.S.seeds.berry=1;D.plantCrop(0,'berry');return {tut:D.S.tut,farm:D.S.farm.map(p=>p.c+':'+p.g).join(' ')}}")
+        n1=await ev(NIGHT);n2=await ev(NIGHT)
+        check('crops planted in the first-day tutorial grow at the first dawn; every crop grows one step per clear dawn, never two',
+              tu['tut']==0 and tu['farm']=='sun:0 berry:0' and t1['tut']>=0 and t1['day']==2 and t1['farm']=='sun:1 berry:1' and t1['after']==-1 and t2['farm']=='sun:2 berry:2'
+              and n0['tut']==-1 and n0['farm']=='berry:0' and n1['farm']=='berry:1' and n2['farm']=='berry:2' and n2['day']==3,[tu,t1,t2,n0,n1,n2])
+        # the Core marker (deep straight below the Core by day) is drawn below the day/night panel, not under it;
+        # the marker reads the panel's box about three times a second, so let a few frames run before recording
+        await ev(SETUP,'cozy')
+        await ev("()=>{const D=__DH,c=Math.floor((D.core.x+D.core.w/2)/20);D.P.x=c*20+3;D.P.y=(D.H-20)*20;D.P.vx=D.P.vy=0;D.tick(3)}");await pg.wait_for_timeout(500)
+        mk=await ev("""()=>new Promise(res=>{const C=CanvasRenderingContext2D.prototype,o=C.fillText,rec=[];
+          C.fillText=function(t,x,y){if(this.canvas.id==='game'&&/^\\d+m$/.test(String(t))){const m=this.getTransform();rec.push({t:String(t),x:m.e+x*m.a,y:m.f+y*m.d,s:m.d})}return o.apply(this,arguments)};
+          requestAnimationFrame(()=>requestAnimationFrame(()=>{C.fillText=o;const D=__DH,cv=document.getElementById('game'),c=cv.getBoundingClientRect(),kx=c.width/cv.width,ky=c.height/cv.height,ph=document.getElementById('phase').getBoundingClientRect();
+            res({phase:D.S.phase,mode:D.mode,panel:{l:Math.round(ph.left),r:Math.round(ph.right),b:Math.round(ph.bottom)},
+              marks:rec.map(r=>({t:r.t,x:Math.round(c.left+r.x*kx),top:Math.round(c.top+(r.y-11*r.s)*ky),base:Math.round(c.top+r.y*ky)}))})}))})""")
+        pn=mk['panel'];ms=mk['marks']
+        check('deep below the Core by day, the Core marker sits below the day/night panel, not under it',
+              mk['phase']=='day' and mk['mode']=='play' and len(ms)>0 and all(pn['l']<=m['x']<=pn['r'] and m['top']>pn['b'] for m in ms),mk)
+        await ev("()=>__DH.setModeRaw('menu')")  # leave the game, so this page stops playing while the touch page runs
         # ---- touch (phone, landscape): the talk button opens the plot window and Plant is tappable
         ctx=await b.new_context(viewport={'width':844,'height':390},has_touch=True,is_mobile=True,device_scale_factor=2)
         tp=await ctx.new_page();tp.on('pageerror',lambda e: errs.append('PAGEERROR (touch): '+str(e)))
