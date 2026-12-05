@@ -95,6 +95,13 @@ async def main():
         check('night 14 brings one Rift Wyrm; it tunnels (under) and is a boss',wr['inQ']==1 and wr['under'] and wr['boss'] and wr['alive'],wr)
         check('Rift Wyrm pays 20 Copper, 12 Iron, 6 Crystal (as the other endless bosses) and is counted',wr['ore'][0]>=20 and wr['ore'][1]>=12 and wr['ore'][2]>=6 and wr['k']==1,wr)
         check('the Rift Wyrm death animation uses its own sprite at its size',wr['corpse']==['wyrm',44],wr)
+        # the day panel lists tonight's monsters as icon chips with counts, the boss first
+        await ev(SETUP,[631,'cozy'])
+        await ev("()=>{const D=__DH;D.S.day=14;D.S.nextWave=D.waveFor(14)}");await pg.wait_for_timeout(400)
+        ch=await ev("""()=>{const D=__DH;const w=D.S.nextWave,box=document.getElementById('phW');
+          return {boss:[...box.querySelectorAll('.wv')].map(e=>e.classList.contains('boss'))[0],chips:[...box.querySelectorAll('.wv[data-wv]')].map(e=>[e.dataset.wv,e.querySelector('b').textContent,!!e.querySelector('img'),e.title]),
+          label:box.querySelector('.wvh span').textContent,names:Object.fromEntries(Object.keys(w).map(k=>[k,D.EDEF[k].name]))}}""")
+        check('day panel: TONIGHT label, the Wyrm chip first, then one icon chip with count per monster (name as tooltip)',ch['label']=='TONIGHT' and ch['boss']==True and len(ch['chips'])>=9 and all(c[2] and c[1].startswith('×') and c[3]==ch['names'][c[0]] for c in ch['chips']),ch)
         # art, icons, journal, book
         art=await ev("()=>{const D=__DH;return ['splitter','mite','driller','mender','wyrm','wseg'].every(k=>D.ESPR[k]&&D.ESPR[k].length===2&&D.ESPR[k][0].width>0)&&['splitter','mite','driller','mender','wyrm'].every(k=>D.ICON['e_'+k])}")
         check('pixel art (2 frames) and icons for every new monster',art)

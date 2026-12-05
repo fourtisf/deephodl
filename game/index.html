@@ -40,6 +40,16 @@ canvas{display:block}
 .moon{background:radial-gradient(circle at 35% 35%,#eef1ff,#8f7bff);box-shadow:0 0 14px rgba(143,123,255,.8)}
 .sub{font-size:11.5px;color:var(--muted);margin-top:3px;font-variant-numeric:tabular-nums}
 .wave{font-size:10.5px;color:#ffb3bf;margin-top:6px;letter-spacing:.04em;line-height:1.4}
+.wave:empty{display:none}
+.wvh{display:flex;align-items:center;justify-content:center;gap:6px;font-size:9.5px;font-weight:700;letter-spacing:.16em;color:#ff9fae;margin:8px 0 5px}
+.wvh em{font-style:normal;color:#e6dcff;background:rgba(143,123,255,.22);border:1px solid rgba(143,123,255,.5);border-radius:6px;padding:1px 6px;letter-spacing:.1em}
+.wvc{display:flex;flex-wrap:wrap;justify-content:center;gap:4px}
+.wv{display:inline-flex;align-items:center;gap:3px;padding:2px 6px 2px 3px;border-radius:7px;background:rgba(255,93,115,.08);border:1px solid rgba(255,93,115,.22);color:#ffd6dc;font-size:11px;letter-spacing:0}
+.wv img{width:16px;height:16px;image-rendering:pixelated}
+.wv b{font-weight:700;font-variant-numeric:tabular-nums}
+.wv.boss{background:rgba(255,61,110,.2);border-color:rgba(255,93,115,.6);color:#fff}
+.wv.boss b{letter-spacing:.08em;font-size:10.5px}
+@media (max-height:520px){.wvh{margin:5px 0 3px}.wvc{gap:3px}.wv{padding:1px 5px 1px 2px;font-size:10px}.wv img{width:13px;height:13px}}
 .hint{font-size:10.5px;color:var(--teal);margin-top:6px;letter-spacing:.06em;opacity:.9}
 .tc.warn{border-color:rgba(255,93,115,.6);box-shadow:0 0 0 1px rgba(255,93,115,.25),0 0 28px rgba(255,93,115,.25)}
 .tc.night b{color:#ffd6dd}
@@ -2244,6 +2254,13 @@ function waveFor(n){const w={crawler:5+n*3,brute:n>=2?Math.floor(n*.9):0,flyer:n
  if(n>FINAL_NIGHT){if(n%10===3)w.warden=1;else if(n%10===8)w.tyrant=1;else if(n%10===4)w.wyrm=1}
  // v1.7 monsters come on top of the wave above (ALFA's choice: nights get harder)
  w.splitter=n>=4?Math.ceil((n-3)*.6):0;w.driller=n>=5?Math.ceil((n-4)*.5):0;w.mender=n>=6?Math.ceil((n-5)*.4):0;return w}
+// Day panel "tonight" preview: a label (plus the Rift Storm badge) over a row of chips, one per monster: its icon and the count
+// (the name is the tooltip), bosses as a red chip with the name. The text of the label keeps its old wording.
+function waveHTML(w,storm){const esc=v=>String(v).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]),lab=s=>esc(s.replace(/^[\s·]+|[\s·]+$/g,''));let h='<div class="wvh"><span>'+lab(T('ph_tonight'))+'</span>'+(storm?'<em>'+lab(T('ph_storm'))+'</em>':'')+'</div><div class="wvc">';
+ for(const k of Object.keys(w).sort((a,b)=>(EDEF[b]&&EDEF[b].boss?1:0)-(EDEF[a]&&EDEF[a].boss?1:0))){if(!(w[k]>0)||!EDEF[k])continue;const n=esc(eName(k)),ic=ICON['e_'+k]?'<img class="pix" src="'+ICON['e_'+k]+'" alt="">':'';
+  h+=EDEF[k].boss?'<span class="wv boss" title="'+n+'">'+ic+'<b>'+n.toUpperCase()+'</b></span>':'<span class="wv" title="'+n+'" data-wv="'+k+'">'+ic+'<b>×'+w[k]+'</b></span>'}
+ return h+'</div>'}
+function setHTML(id,v){if(hc[id]!==v){hc[id]=v;$(id).innerHTML=v}}
 function waveTxt(w){return Object.keys(w).filter(k=>w[k]>0).map(k=>(EDEF[k].boss?eName(k).toUpperCase():eName(k)+' ×'+w[k])).join(' · ')}
 
 let NST={};// lifetime records from the night in progress (see stAdd)
@@ -4231,7 +4248,7 @@ function hud(){{const ms=$('msn'),q=QUESTS[S.quest],show=mode==='play'&&S.tut<0&
  $('chip-r').classList.toggle('hidden',!riftSeen());for(const k of ['c','i','x','r','b']){const v=S.ore[k]||0,o=hc['o'+k];if(o!==undefined&&o!==v)rekick($('chip-'+k),v>o?'gain':'spend');hc['o'+k]=v}
  setTxt('rc',String(S.ore.c));setTxt('ri',String(S.ore.i));setTxt('rx',String(S.ore.x));setTxt('rr',String(S.ore.r||0));setTxt('rb',String(S.ore.b));setTxt('blkCnt',String(S.ore.b));setTxt('bmbCnt',String(S.bombs||0));
  const ph=$('phase');hudCurses();
- if(S.phase==='day'){setTxt('phT',F('day_n',{n:S.day}));setTxt('phS',S.tut>=0&&S.tut<4?T('ph_paused'):S.peace?T('ph_peace'):S.cozy?T('ph_ready'):F('ph_until',{s:Math.ceil(S.t)}));setW('phBar',S.cozy?1:S.t/DAY_LEN);setTxt('phW',S.peace?'':T('ph_tonight')+waveTxt(S.cozy?cozyWave(S.nextWave):curseWave(S.nextWave))+(stormNight(S.day)?T('ph_storm'):''));setTxt('phH',S.tut>=0&&S.tut<4||S.cozy?'':F('ph_n',{n:Math.floor(S.t/5)}));
+ if(S.phase==='day'){setTxt('phT',F('day_n',{n:S.day}));setTxt('phS',S.tut>=0&&S.tut<4?T('ph_paused'):S.peace?T('ph_peace'):S.cozy?T('ph_ready'):F('ph_until',{s:Math.ceil(S.t)}));setW('phBar',S.cozy?1:S.t/DAY_LEN);setHTML('phW',S.peace?'':waveHTML(S.cozy?cozyWave(S.nextWave):curseWave(S.nextWave),stormNight(S.day)));setTxt('phH',S.tut>=0&&S.tut<4||S.cozy?'':F('ph_n',{n:Math.floor(S.t/5)}));
   $('phIco').className='ico sun';ph.classList.toggle('warn',S.t<10);ph.classList.remove('night')}
  else{const left=S.spawnQ.length+enemies.filter(e=>!e.cave).length;setTxt('phT',F('night_n',{n:S.day})+(S.endless?T('ph_endless'):S.day===FINAL_NIGHT?T('ph_final'):''));setTxt('phS',F('ph_left',{n:left}));setW('phBar',S.nightTotal?left/S.nightTotal:0);setTxt('phW','');setTxt('phH',T('ph_hold'));
   $('phIco').className='ico moon';ph.classList.remove('warn');ph.classList.add('night')}
