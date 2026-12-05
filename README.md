@@ -72,6 +72,7 @@ cd /opt/deephold && bash deploy/web.sh --port 8080
 - **Off until configured:** `shop.json` ships with an empty `url`, so builds made before the server is set up show "The gem shop is not available right now". The web version and the demo show the suits as Steam-only.
 - **Gem Shop on the main menu (every build):** next to Rift Lab. In the Steam app with the shop on it opens Top up; on the web, in the demo or with the shop off it opens a preview (the 2 packs in USD, the 6 Gem Suits and their bonus, "Get it on Steam") with no Buy button (`openGemShop()`, `openPreview()`, `SHOP_PV`).
 - **Safety:** gems are credited once per order (also after crashes, retries and lost connections; a sweep credits players who paid and closed the game), refunds and charge-backs take gems and suits back, sandbox and live data are kept apart, daily backups, and an admin command to delete a player's data.
+- **Shop card stats:** every turret card shows DAMAGE, SPEED (hits per second, or "Once" for the mine) and RANGE (tiles, "Touch" for the spike trap), and every weapon card DAMAGE (×pellets), SPEED and DPS. The numbers include the player's current upgrades, perks, character and Gem Suit (`tStat()`, `wStat()`; weapon base numbers moved unchanged into `WFIRE`).
 
 New numbers introduced in v1.6, for review: the pack prices and gem amounts (`server/catalog.json`), the suit price (500 gems) and the +5% suit bonuses (`SKINS` entries with `gem` and `fx`). No existing number was changed.
 

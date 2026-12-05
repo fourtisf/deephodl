@@ -93,6 +93,20 @@ async def main():
           for(let c=0;c<2;c++){const x=b.getChannelData(c);for(let i=0;i<x.length;i++)pk=Math.max(pk,Math.abs(x[i]))}out[k]=+pk.toFixed(3)}
           out.types=Object.values(D.EVOICE).every(v=>v in D.VOICE);return out}""")
         check('monster voices all sound and stay below the old loudest effects',vo.pop('types') and all(.003<v<.15 for v in vo.values()),vo)
+        # Shop cards show the real numbers: damage, speed and range of a new turret (with the player's bonuses) and of each weapon
+        await ev(SETUP,4242)
+        sc=await ev("""()=>{const D=__DH;D.S.mods.tdmg*=1.2;D.S.mods.dmg*=1.25;D.S.blaster=4;D.openShop();
+          const card=k=>Object.fromEntries([...document.querySelector('[data-buy="'+k+'"]').closest('.card').querySelectorAll('.tstats span')].map(s=>[s.dataset.st,s.querySelector('b').textContent]));
+          const out={t:{},w:{}};for(const k of Object.keys(D.TDEF)){const st=D.tStat({type:k,lvl:1});out.t[k]={card:card('t:'+k),dmg:st.dmg,rate:st.rate,range:st.range}}
+          for(const k of Object.keys(D.WDEF)){D.S.weapons=[k];D.S.wi=0;D.P.fireCd=0;D.bullets.length=0;D.shells.length=0;D.fire();const sh=D.bullets[0]||D.shells[0],w=D.wStat(k);
+            out.w[k]={card:card('w:'+k),dmg:w.dmg,rate:w.rate,n:w.n,shot:sh?sh.dmg:null,cd:D.P.fireCd,count:D.bullets.length+D.shells.length}}
+          D.setModeRaw('play');return out}""")
+        f=lambda n:str(round(n)) if n>=10 else ('%.1f'%n).rstrip('0').rstrip('.')
+        tb=[k for k,v in sc['t'].items() if v['card']['dmg']!=f(v['dmg']) or v['card']['rng']!=(f(v['range']) if k!='spike' else 'Touch') or v['card']['spd']!=('Once' if k=='mine' else f(v['rate'])+'/s')]
+        check('turret cards: damage, speed and range match tStat() with the bonuses (Bolt 9 x 1.2 = 10.8 -> 11)',not tb and sc['t']['bolt']['card']['dmg']=='11',[tb,{k:v['card'] for k,v in sc['t'].items()}])
+        wb=[k for k,v in sc['w'].items() if v['shot'] is None or abs(v['shot']-v['dmg'])>1e-9 or abs(v['cd']-1/v['rate'])>1e-9 or v['count']!=v['n'] or v['card']['dmg']!=f(v['dmg'])+(' ×%d'%v['n'] if v['n']>1 else '') or v['card']['spd']!=f(v['rate'])+'/s' or v['card']['dps']!=f(v['dmg']*v['n']*v['rate'])]
+        check('weapon cards: damage per shot, shots per second and DPS are what fire() really does (Blaster level 4: 3 shots)',not wb and sc['w']['blaster']['n']==3,[wb,sc['w']])
+        check('weapon numbers unchanged by the WFIRE table',await ev("()=>JSON.stringify(__DH.WFIRE)")=='{"blaster":[11,5.5,1],"scatter":[7.5,1.5,6],"arc":[24,2,1],"rail":[75,0.8,1],"rocket":[48,1.1,1],"lance":[30,3,1]}')
         await ev("()=>__DH.setModeRaw('menu')")
         print(len(errs),'page error(s)');[print(e) for e in errs[:10]]
         await b.close()
