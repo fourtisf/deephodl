@@ -66,6 +66,14 @@ async def main():
         check('reduce flashes dims the hurt vignette',r2<r1*.5 and r2>0,(r1,r2))
         r=await ev("()=>{const D=__DH;let e=null;try{D.boom(D.P.x+400,D.P.y,40,null,false);D.render();return {ok:true,cls:document.documentElement.classList.contains('rflash')}}catch(x){return {ok:false,e:String(x)}}}")
         check('reduce flashes renders explosions',r['ok'] and r['cls'],r)
+        # storm lightning overlay: alpha read from the fill used over the whole screen
+        LT="""(on)=>{const D=__DH;D.SET.rflash=on;const S=D.S,ph=S.phase,st=S.storm;S.storm=true;S.phase='night';D.LTN=.35;let a=-1;const P=CanvasRenderingContext2D.prototype,o=P.fillRect;P.fillRect=function(...q){const m=String(this.fillStyle).match(/^rgba\\(225, ?200, ?255, ?([\\d.]+)\\)/);if(m)a=Math.max(a,+m[1]);return o.apply(this,q)};try{D.drawSky(D.cam.x,D.cam.y)}finally{P.fillRect=o;S.phase=ph;S.storm=st;D.LTN=0}return a}"""
+        a0=await ev(LT,False);a1=await ev(LT,True)
+        check('reduce flashes dims the storm lightning overlay',a0>.4 and 0<a1<=.1,(a0,a1))
+        # white hit sprites: never drawn for monsters or burrowers with reduce flashes on
+        WH="""(on)=>{const D=__DH;D.SET.rflash=on;const W=new Set();for(const k in D.ESPW)for(const c of D.ESPW[k])W.add(c);let n=0;const P=CanvasRenderingContext2D.prototype,o=P.drawImage;P.drawImage=function(img,...q){if(W.has(img))n++;return o.call(this,img,...q)};try{for(const t of ['crawler','burrower','queen','wyrm']){const e=D.spawnAt(t,D.P.x+80,D.P.y);e.flash=.08;if(t!=='crawler'){e.under=true;e.trail=e.trail&&e.trail.length?e.trail:[{x:e.x-10,y:e.y},{x:e.x-20,y:e.y},{x:e.x-30,y:e.y}]}D.drawEnemy(e);D.enemies.splice(D.enemies.indexOf(e),1)}}finally{P.drawImage=o}return n}"""
+        w0=await ev(WH,False);w1=await ev(WH,True)
+        check('reduce flashes: no white hit sprites (monsters, burrowers, Queen, Wyrm)',w0>0 and w1==0,(w0,w1))
         # --- high contrast HUD
         await ev("()=>{__DH.SET.hc=true;__DH.applyA11y()}")
         r=await ev("()=>({bw:getComputedStyle(document.getElementById('tl')).borderTopWidth,bg:getComputedStyle(document.getElementById('tl')).backgroundColor})")
