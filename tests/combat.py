@@ -107,6 +107,24 @@ async def main():
         wb=[k for k,v in sc['w'].items() if v['shot'] is None or abs(v['shot']-v['dmg'])>1e-9 or abs(v['cd']-1/v['rate'])>1e-9 or v['count']!=v['n'] or v['card']['dmg']!=f(v['dmg'])+(' ×%d'%v['n'] if v['n']>1 else '') or v['card']['spd']!=f(v['rate'])+'/s' or v['card']['dps']!=f(v['dmg']*v['n']*v['rate'])]
         check('weapon cards: damage per shot, shots per second and DPS are what fire() really does (Blaster level 4: 3 shots)',not wb and sc['w']['blaster']['n']==3,[wb,sc['w']])
         check('weapon numbers unchanged by the WFIRE table',await ev("()=>JSON.stringify(__DH.WFIRE)")=='{"blaster":[11,5.5,1],"scatter":[7.5,1.5,6],"arc":[24,2,1],"rail":[75,0.8,1],"rocket":[48,1.1,1],"lance":[30,3,1]}')
+        # Shop cards stay tidy in every language, on a desktop and on a phone: nothing cut off or outside the card, and the
+        # stat rows of the cards in one grid row line up
+        CHK="""()=>{const bad=[];for(const tab of ['def','arm']){document.querySelector('#shopTabs [data-stab='+tab+']').click();
+          const cards=[...document.querySelectorAll('#shop [data-pane='+tab+'] .card.sc')];if(!cards.length)bad.push(tab+' no cards');
+          for(const c of cards){const C=c.getBoundingClientRect();for(const e of c.querySelectorAll('.tstats span,.tstats i,.tstats b,.cf,.buy,.cost span')){const r=e.getBoundingClientRect();if(r.left<C.left-1||r.right>C.right+1)bad.push(tab+' outside: '+e.tagName+' '+e.textContent);if(e.scrollWidth>e.clientWidth+1)bad.push(tab+' cut off: '+e.tagName+' '+e.textContent)}}
+          const rows={};for(const c of cards){const y=Math.round(c.getBoundingClientRect().top);(rows[y]=rows[y]||[]).push(Math.round(c.querySelector('.tstats').getBoundingClientRect().top))}
+          for(const y in rows)if(new Set(rows[y]).size>1)bad.push(tab+' stat rows not aligned '+rows[y])}return bad}"""
+        lay={}
+        for vw,vh in [(1280,720),(844,390)]:
+            for lg in ['en','id','es','zh']:
+                q=await b.new_page(viewport={'width':vw,'height':vh});q.on('pageerror',lambda e: errs.append('PAGEERROR: '+str(e)))
+                await q.goto(GAME);await q.wait_for_function("()=>!!window.__DH")
+                await q.evaluate("(lg)=>{__DH.setModeRaw('menu');localStorage.clear();localStorage.setItem('deephold_tut','1');localStorage.setItem('deephold_set',JSON.stringify({lang:lg}))}",lg);await q.reload();await q.wait_for_function("()=>!!window.__DH")
+                await q.evaluate("()=>{const D=__DH;D.META.sel.mode='challenge';D.start(4242);D.setModeRaw('play');D.S.tut=-1;D.S.blaster=6;D.S.mods.dmg*=3;D.openShop()}");await q.wait_for_timeout(500)
+                r=await q.evaluate(CHK)
+                if r: lay[f'{lg} {vw}x{vh}']=r
+                await q.evaluate("()=>__DH.setModeRaw('menu')");await q.close()
+        check('Shop cards: stats and prices fit and line up in 4 languages at 1280x720 and 844x390 (strong Blaster x3)',not lay,lay)
         await ev("()=>__DH.setModeRaw('menu')")
         print(len(errs),'page error(s)');[print(e) for e in errs[:10]]
         await b.close()

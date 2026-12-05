@@ -278,11 +278,15 @@ canvas{display:block}
 .ct em{white-space:nowrap}
 .tags{display:flex;flex-wrap:wrap;gap:4px;margin-top:7px}
 .tags span{font-size:10px;font-weight:700;letter-spacing:.02em;padding:2px 8px;border-radius:99px;background:rgba(143,123,255,.14);border:1px solid rgba(143,123,255,.3);color:#cfc6ff;white-space:nowrap}
-.tstats{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px}
-.tstats span{flex:1 1 auto;display:flex;flex-direction:column;gap:1px;padding:4px 8px;border-radius:8px;background:rgba(62,240,195,.06);border:1px solid rgba(62,240,195,.18)}
-.tstats i{font-style:normal;font-size:8.5px;font-weight:800;letter-spacing:.06em;color:var(--muted);white-space:nowrap}
-.tstats b{font-size:13px;line-height:1.15;letter-spacing:0;color:#eef1ff;white-space:nowrap;font-variant-numeric:tabular-nums}
-.tstats span[data-st="dmg"] b{color:#ff8a98}
+.card.sc{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:1fr auto auto;column-gap:12px}
+.card.sc>.tstats,.card.sc>.cf{grid-column:1/-1}
+.card.sc>.cf{margin-top:0;padding-top:10px}
+.tstats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding-top:12px}
+.tstats span{display:flex;flex-direction:column;gap:2px;min-width:0;padding:5px 8px 6px;border-radius:9px;background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.08)}
+.tstats i{font-style:normal;font-size:8.5px;font-weight:800;letter-spacing:.08em;line-height:1.1;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tstats b{font-size:14px;font-weight:800;line-height:1.1;letter-spacing:0;color:#eef1ff;white-space:nowrap;font-variant-numeric:tabular-nums}
+.tstats span[data-st="dmg"]{background:rgba(255,93,115,.08);border-color:rgba(255,93,115,.22)}
+.tstats span[data-st="dmg"] b{color:#ff9aa7}
 .card.cant .tstats{opacity:.6}
 :lang(zh) .tstats i{font-size:10.5px;letter-spacing:.04em}
 .need{margin-top:7px;font-size:10.5px;font-weight:700;color:#ff8a98;letter-spacing:.02em}
@@ -1421,7 +1425,7 @@ const L={en:{
  t_place:'Haz clic en un lugar vacío del suelo para colocarla · {K_cancel} para cancelar',t_wgot:'¡Conseguiste: {n}! Pulsa {K_swap} para cambiar de arma',t_cancel:'Cancelado · recuperaste tus materiales',
  t_maxlv:'Ya está al nivel máximo',t_needc:'No alcanza: necesitas {t}',t_upg:'{n} sube a nivel {l}',t_sold:'Vendido · +{t}',t_wequip:'Arma: {n}',t_wmore:'Compra más armas en la Tienda ({K_shop})',
  t_torch:'Límite de antorchas alcanzado (80)',t_tdead:'Destruyeron tu {n}',b_titan:'TITÁN DERROTADO',b_col:'COLOSO DERROTADO',b_col_s:'Ya casi · acaba con los monstruos que quedan',f_crit:'CRÍTICO {n}',
- f_early:'+{n} Cobre · bono por empezar antes',st_dmg:'DAÑO',st_spd:'VELOCIDAD',st_rng:'ALCANCE',st_dps:'DPS',st_ps:'{n}/s',st_touch:'Contacto',st_once:'Una vez',st_tipw:'Daño por disparo, disparos por segundo y daño por segundo si aciertan todos los disparos, con tus mejoras y ventajas actuales.',st_tip:'Daño por golpe, golpes por segundo y alcance en casillas, con tus mejoras y ventajas actuales.',tt_stats:'VIDA {h}   DAÑO {d}   ALCANCE {r}',tt_up:'[{k}] Mejorar · {t}',tt_max:'NIVEL MÁXIMO',tt_sell:'[{k}] Vender · +{t}',tg_ga:'Tierra + Aire',tg_g:'Solo tierra',tg_fast:'Rápida',
+ f_early:'+{n} Cobre · bono por empezar antes',st_dmg:'DAÑO',st_spd:'VELOCIDAD',st_rng:'ALCANCE',st_dps:'DPS',st_ps:'{n}/s',st_touch:'Pisar',st_once:'Una vez',st_tipw:'Daño por disparo, disparos por segundo y daño por segundo si aciertan todos los disparos, con tus mejoras y ventajas actuales.',st_tip:'Daño por golpe, golpes por segundo y alcance en casillas, con tus mejoras y ventajas actuales.',tt_stats:'VIDA {h}   DAÑO {d}   ALCANCE {r}',tt_up:'[{k}] Mejorar · {t}',tt_max:'NIVEL MÁXIMO',tt_sell:'[{k}] Vender · +{t}',tg_ga:'Tierra + Aire',tg_g:'Solo tierra',tg_fast:'Rápida',
  tg_slow:'Ralentiza',tg_area:'Daño en área',tg_far:'Largo alcance',tg_close:'Corto alcance',tg_burn:'Quema',tg_chain:'En cadena',tg_trap:'Trampa',tg_once:'Un solo uso',tg_pierce:'Atraviesa',tg_push:'Empuja',tg_start:'Inicial',
  d_t_bolt:'Rápida, barata y fiable. Una gran primera torreta.',d_t_frost:'Ralentiza un 55% a todos los monstruos cercanos.',d_t_mortar:'Grandes explosiones desde lejos. Ideal contra grupos.',
  d_t_flame:'Quema a los monstruos de cerca. Ideal dentro de túneles.',d_t_tesla:'Un rayo que salta hasta a 4 monstruos.',d_t_spike:'Daña a todo monstruo que la pisa. Los monstruos no la atacan.',
@@ -3158,9 +3162,9 @@ let shopPrev=null,shopFlash=null;
 function renderShop(){
  $('shopRes').innerHTML=(riftSeen()?['c','i','x','r','b']:['c','i','x','b']).map(k=>chipHTML(k,shopPrev&&shopPrev[k]!==S.ore[k]?(S.ore[k]>shopPrev[k]?'gain':'spend'):'')).join('');shopPrev=Object.assign({},S.ore);
  $('gridDef').innerHTML=Object.keys(TDEF).map(k=>{const d=TDEF[k],c=tCost(k),ok=afford(c),n=turrets.filter(t=>t.type===k).length;
-  return `<div class="card ${ok?'can':'cant'} ${S.tut===1&&k==='bolt'?'hl':''}"><div class="ic" style="--icc:${TIC[k]||'143,123,255'}"><img class="pix" src="${ICON[d.ic]}" alt=""></div><div class="cb"><div class="ct">${tName(k)}<em>${n?F('sh_built',{n}):''}</em></div><div class="cd">${T('d_t_'+k)}</div>${tagHTML(d.tg)}${tStatHTML(k)}${ok?'':needTxt(c)}<div class="cf"><div class="cost">${costHTML(c)}</div><button class="buy" data-buy="t:${k}" ${ok?'':'disabled'}>${T('sh_build')}</button></div></div></div>`}).join('');
+  return `<div class="card sc ${ok?'can':'cant'} ${S.tut===1&&k==='bolt'?'hl':''}"><div class="ic" style="--icc:${TIC[k]||'143,123,255'}"><img class="pix" src="${ICON[d.ic]}" alt=""></div><div class="cb"><div class="ct">${tName(k)}<em>${n?F('sh_built',{n}):''}</em></div><div class="cd">${T('d_t_'+k)}</div>${tagHTML(d.tg)}${ok?'':needTxt(c)}</div>${tStatHTML(k)}<div class="cf"><div class="cost">${costHTML(c)}</div><button class="buy" data-buy="t:${k}" ${ok?'':'disabled'}>${T('sh_build')}</button></div></div>`}).join('');
  $('gridArm').innerHTML=Object.keys(WDEF).map(k=>{const d=WDEF[k],own=S.weapons.includes(k),eq=S.weapons[S.wi]===k,ok=own||afford(d.cost);
-  return `<div class="card ${eq?'eq':''} ${ok?'can':'cant'}"><div class="ic"><img class="pix" src="${ICON[d.ic]}" alt=""></div><div class="cb"><div class="ct">${wName(k)}<em>${eq?T('sh_inuse'):own?T('sh_have'):''}</em></div><div class="cd">${T('d_w_'+k)}</div>${tagHTML(d.tg)}${wStatHTML(k)}${ok?'':needTxt(d.cost)}<div class="cf"><div class="cost">${own?'':costHTML(d.cost)}</div><button class="buy" data-buy="w:${k}" ${eq||!ok?'disabled':''}>${eq?T('sh_inuse'):own?T('sh_use'):T('sh_buy')}</button></div></div></div>`}).join('');
+  return `<div class="card sc ${eq?'eq':''} ${ok?'can':'cant'}"><div class="ic"><img class="pix" src="${ICON[d.ic]}" alt=""></div><div class="cb"><div class="ct">${wName(k)}<em>${eq?T('sh_inuse'):own?T('sh_have'):''}</em></div><div class="cd">${T('d_w_'+k)}</div>${tagHTML(d.tg)}${ok?'':needTxt(d.cost)}</div>${wStatHTML(k)}<div class="cf"><div class="cost">${own?'':costHTML(d.cost)}</div><button class="buy" data-buy="w:${k}" ${eq||!ok?'disabled':''}>${eq?T('sh_inuse'):own?T('sh_use'):T('sh_buy')}</button></div></div>`}).join('');
  {const cf=comfort();$('comfTxt').textContent=F('comf',{n:cf,p:cf*4});$('gridVil').innerHTML=Object.keys(DECO_DEF).filter(k=>!DECO_DEF[k].cz||S.cozy).map(k=>{const d=DECO_DEF[k],own=decoOwned(k),cnt=S.deco[k]|0,lock=d.need&&!S.vil[d.need],ok=!own&&!lock&&afford(d.cost);
   return `<div class="card ${own?'eq':''} ${lock?'lock':''} ${ok?'can':own||lock?'':'cant'}"><div class="ic"><img class="pix" src="${ICON[d.ic]}" alt=""></div><div class="cb"><div class="ct">${NM('n_d_'+k,d.n)}<em>${own?T('v_built'):lock?F('v_need',{n:VIL[d.need].n}):d.max&&cnt?F('v_cnt',{n:cnt,m:d.max}):T('sh_comf')}</em></div><div class="cd">${T('d_d_'+k)}</div>${ok||own||lock?'':needTxt(d.cost)}<div class="cf"><div class="cost">${own?'':costHTML(d.cost)}</div><button class="buy" data-buy="v:${k}" ${ok?'':'disabled'}>${own?'✓':T('sv_buy')}</button></div></div></div>`}).join('')}
  $('gridUp').innerHTML=UPS.filter(shopUp).map(u=>{const l=u.lv(),maxed=l>=u.max,blk=u.block&&u.block(),c=u.cost(l),ok=!maxed&&!blk&&afford(c);
