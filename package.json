@@ -1,7 +1,7 @@
 {
   "name": "burrowlight",
   "productName": "Burrowlight",
-  "version": "1.6.0",
+  "version": "1.7.0",
   "description": "Dig by day, hold by night. A 2D dig-and-defend roguelite.",
   "author": "Burrowlight",
   "main": "main.js",
