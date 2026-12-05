@@ -109,7 +109,7 @@ async def main():
         await ev(SETUP,[640])
         await ev("()=>{const D=__DH;for(const t of ['splitter','mite','driller','mender','wyrm'])D.S.kt[t]=2;D.openJournal()}");await pg.wait_for_timeout(200)
         jb=await ev("()=>[...document.querySelectorAll('#jB .bc b')].map(e=>e.textContent)")
-        check('Journal monster list has the 5 new monsters by name (18 entries)',len(jb)==18 and all(n in jb for n in ['Splitter','Splitling','Driller','Mender','Rift Wyrm']),jb)
+        check('Journal monster list has the 5 new monsters by name (19 entries with the Sporeling)',len(jb)==19 and all(n in jb for n in ['Splitter','Splitling','Driller','Mender','Rift Wyrm']),jb)
         await ev("()=>__DH.setModeRaw('menu')")
         bk=await ev("""()=>{const D=__DH;for(const t of ['splitter','mite','driller','mender','wyrm'])D.META.st['k_'+t]=3;D.openMBook('menu');const o={};for(const t of ['splitter','mite','driller','mender','wyrm']){document.querySelector('[data-mb="'+t+'"]').click();
           o[t]={h:document.querySelector('#mbDet h3').textContent,role:document.querySelector('#mbDet .mbrole').className,hp:document.querySelector('#mbDet [data-st="hp"] b').textContent}}D.closeMBook();return o}""")

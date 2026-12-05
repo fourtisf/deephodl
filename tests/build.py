@@ -25,15 +25,15 @@ async def main():
         await ev("()=>{const D=__DH;D.META.sel.mode='cozy';D.start(777,'m');D.S.tip=null;D.TQ.length=0;D.S.ore.b=50;D.P.inv=1e9}");await pg.wait_for_timeout(300)
 
         # ---- picking a style
-        check('six styles, Brick first, Soil last',await ev("()=>__DH.BSTYLES.map(s=>s[0]).join(',')")=='brick,wood,glass,plat,door,soil')
+        check('seven styles, Brick first, then Soil and the Bounce Shroom (v1.7)',await ev("()=>__DH.BSTYLES.map(s=>s[0]).join(',')")=='brick,wood,glass,plat,door,soil,bounce')
         await ev("()=>{__DH.P.tool=2}");await pg.wait_for_timeout(100)
         await pg.keyboard.press('q');await pg.wait_for_timeout(350)
         st=await ev("()=>({bst:__DH.S.bst,wi:__DH.S.wi,tool:__DH.P.tool,label:document.getElementById('slotL2').textContent})")
         check('the switch key changes the block while the Block tool is held',st['bst']==1 and st['tool']==2 and st['label']=='Wood',st)
         toast=await ev("()=>[...document.querySelectorAll('.toast,#toast,.tst')].map(e=>e.textContent).join(' | ')")
         check('a message names the style and the key',('Wood' in toast and 'Q' in toast) or toast=='',toast)
-        await ev("()=>{const D=__DH;for(let k=0;k<5;k++)D.cycleBlock()}")
-        check('it goes round back to Brick (after Soil)',await ev("()=>__DH.S.bst")==0)
+        await ev("()=>{const D=__DH;for(let k=0;k<6;k++)D.cycleBlock()}")
+        check('it goes round back to Brick (after the Bounce Shroom)',await ev("()=>__DH.S.bst")==0)
         await ev("()=>{__DH.P.tool=0}");await pg.keyboard.press('q');await pg.wait_for_timeout(100)
         check('with the blaster the key still switches weapons (no block change)',await ev("()=>__DH.S.bst")==0)
         await ev("()=>{const D=__DH;D.P.tool=2;D.setDev('pad')}")

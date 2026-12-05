@@ -4,7 +4,7 @@ ROOT=pathlib.Path(__file__).resolve().parent.parent
 GAME=(ROOT/"game"/"index.html").as_uri()
 import asyncio
 from playwright.async_api import async_playwright
-# v1.7 achievements (8 new, 44 in all): co-op night, Hero level 10 and 30, a Legendary item, all 4 pets, all 3 daily missions,
+# v1.7 achievements (8 new, 44 in all; the Fungal Caves add a 45th, see tests/fungal.py): co-op night, Hero level 10 and 30, a Legendary item, all 4 pets, all 3 daily missions,
 # the Rift Wyrm and 25 Menders. Hero ones also unlock at the start of a game for players who already qualify. None in Peaceful.
 # Note: __DH.tick(n) runs n frames of 1/30 s.
 NEW=[('coop','Better Together'),('hero10','Seasoned'),('hero30','Living Legend'),('legend','Legendary'),('pets','Pet Collector'),('missions','Busy Day'),('wyrm','Wyrm Hunter'),('mender','No More Healing')]
@@ -26,12 +26,12 @@ async def main():
         await pg.goto(GAME);await ev("()=>{localStorage.clear();localStorage.setItem('deephold_tut','1')}");await pg.reload();await pg.wait_for_function("()=>!!window.__DH")
         # ---- the list ----
         a=await ev("()=>__DH.ACH.map(a=>[a.id,a.n])")
-        check('44 achievements; the 8 new ones appended after the first 36',len(a)==44 and [tuple(x) for x in a[36:]]==NEW and a[35][0]=='weekly',a[34:])
+        check('45 achievements; the 8 new ones appended after the first 36 (then Spore Explorer)',len(a)==45 and [tuple(x) for x in a[36:44]]==NEW and a[44][0]=='fungal' and a[35][0]=='weekly',a[34:])
         docs=(ROOT/'docs'/'ACHIEVEMENTS.md').read_text(encoding='utf-8')
         check('docs/ACHIEVEMENTS.md lists them with the same numbers and names',all(f'| {37+i} | `{k}` | {n} |' in docs for i,(k,n) in enumerate(NEW)))
         for f in ['CLAUDE.md','README.md','docs/STEAM_LAUNCH_KIT.md']:
             t=(ROOT/f).read_text(encoding='utf-8')
-            check(f'{f} no longer says 36 achievements','36 achievements' not in t and ('44 achievements' in t or '44 API names' in t or '44 in all' in t))
+            check(f'{f} no longer says 36 achievements','36 achievements' not in t and ('45 achievements' in t or '45 API names' in t or '45 in all' in t))
         tx=await ev("""()=>{const D=__DH,o={};for(const l of ['en','id','es','zh'])o[l]=['coop','hero10','hero30','legend','pets','missions','wyrm','mender'].map(k=>D.L[l]['d_a_'+k]||'');
           o.id_n=['coop','hero10','hero30','legend','pets','missions','wyrm','mender'].map(k=>D.L.id['n_a_'+k]||'');o.es_n=['coop','hero10','hero30','legend','pets','missions','wyrm','mender'].map(k=>D.L.es['n_a_'+k]||'');o.zh_n=['coop','hero10','hero30','legend','pets','missions','wyrm','mender'].map(k=>D.L.zh['n_a_'+k]||'');return o}""")
         check('descriptions in all 4 languages, different from English',all(all(tx[l]) for l in ['en','id','es','zh']) and all(tx[l][i]!=tx['en'][i] for l in ['id','es','zh'] for i in range(8)),tx)
@@ -130,9 +130,9 @@ async def main():
         # ---- Rift Lab list and count ----
         await ev("()=>{const D=__DH;D.setModeRaw('menu');D.openLab()}")
         lab=await ev("()=>({n:document.getElementById('achN').textContent,cards:document.querySelectorAll('#gridAch .ach').length,txt:document.getElementById('gridAch').textContent})")
-        check('Rift Lab lists 44 achievements and counts out of 44',lab['cards']==44 and lab['n'].endswith('/ 44') and 'No More Healing' in lab['txt'] and 'Defeat 25 Menders.' in lab['txt'],lab['n'])
+        check('Rift Lab lists 45 achievements and counts out of 45',lab['cards']==45 and lab['n'].endswith('/ 45') and 'No More Healing' in lab['txt'] and 'Defeat 25 Menders.' in lab['txt'],lab['n'])
         rc=await ev("()=>{const D=__DH;D.openRecords&&D.openRecords();const e=document.getElementById('recGrid')||document.body;return e.textContent}")
-        check('records screen counts out of 44','/ 44' in rc or '/ 36' not in rc)
+        check('records screen counts out of 45','/ 45' in rc or '/ 36' not in rc)
         for lang in ['es','zh']:
             await ev(f"()=>{{__DH.setLang('{lang}');__DH.renderLab()}}")
             t=await ev("()=>document.getElementById('gridAch').textContent")

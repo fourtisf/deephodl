@@ -48,7 +48,8 @@ Create these in Steamworks (App Admin → Stats & Achievements). Use the **API n
 | 42 | `missions` | Busy Day | Finish all 3 daily missions in one day. |
 | 43 | `wyrm` | Wyrm Hunter | Defeat the Rift Wyrm. |
 | 44 | `mender` | No More Healing | Defeat 25 Menders. |
+| 45 | `fungal` | Spore Explorer | Reach the Fungal Caves. |
 
 Translated names and descriptions for Steam's achievement localisation are in the game's language tables in `game/index.html`: keys `n_a_<api name>` (name) and `d_a_<api name>` (description) in `L.id`, `L.es` and `L.zh`.
 
-Achievements are not given in Peaceful mode (no monsters). Achievements 22-32 were added in version 1.3, 33-36 in version 1.5 (Rift Depths, curses and the Weekly Challenge), 37-44 in version 1.7 (co-op, the Hero screen, daily missions and the new monsters). The Hero achievements (38-41) count Hero level, gear and pets, which are kept across all modes, so they can also unlock from the Hero screen or at the start of a game for players who already qualify. Busy Day (42) unlocks only at the moment the third daily mission of a day is finished.
+Achievements are not given in Peaceful mode (no monsters). Achievements 22-32 were added in version 1.3, 33-36 in version 1.5 (Rift Depths, curses and the Weekly Challenge), 37-45 in version 1.7 (co-op, the Hero screen, daily missions, the new monsters and the Fungal Caves). The Hero achievements (38-41) count Hero level, gear and pets, which are kept across all modes, so they can also unlock from the Hero screen or at the start of a game for players who already qualify. Busy Day (42) unlocks only at the moment the third daily mission of a day is finished.
