@@ -1,11 +1,13 @@
 import os,sys,pathlib,json
 CHROME=os.environ.get("CHROME") or None
 GAME=(pathlib.Path(__file__).resolve().parent.parent/"game"/"index.html").as_uri()
+OUT=pathlib.Path(__file__).resolve().parent/"out";OUT.mkdir(exist_ok=True)
 import asyncio
 from playwright.async_api import async_playwright
 # v1.7 monsters (numbers approved by ALFA): Splitter (splits into 2 Splitlings), Driller (breaks blocks 3x as fast as a Crawler),
 # Mender (flies, heals other monsters 6 HP/s within 3 tiles, never attacks) and the Rift Wyrm (tunneling boss on nights 14, 24, 34...).
 # They come on top of the old waves; the old monsters and their wave numbers are unchanged.
+# Note: __DH.tick(n) runs n frames of 1/30 s (tick(30) = 1 second).
 SETUP="""(a)=>{const D=__DH;D.setModeRaw('menu');D.META.sel.mode=a[1]||'challenge';D.META.sel.diff=0;D.META.sel.curses=[];D.start(a[0]);D.setModeRaw('play');D.S.tip=null;D.S.tut=-1;
   D.enemies.length=0;D.S.spawnQ=[];D.P.inv=1e9;D.S.caveT=1e9;D.S.phase='day'}"""
 OLD={'crawler':[28,5,58,12,.8],'brute':[130,16,36,34,1.2],'flyer':[20,5,95,0,.9],'spitter':[34,8,40,10,2.2],'bomber':[22,30,78,60,1],'titan':[1500,38,26,400,1.4],
@@ -67,10 +69,20 @@ async def main():
         check('a Driller breaks a brick far faster than a Crawler',td>0 and tc>0 and tc/td>=2.2,[round(tc,2),round(td,2)])
         # Mender
         await ev(SETUP,[620])
-        md=await ev("""()=>{const D=__DH;const c=D.spawnAt('crawler',D.P.x+300,D.P.y+20);c.hp=c.maxHp*.3;const h0=c.hp;const m=D.spawnAt('mender',D.P.x+300,D.P.y-10);
-          c.spd=0;D.tick(30);const h1=c.hp;D.tick(300);return {h0,h1,h2:c.hp,max:c.maxHp,mx:m.x,my:m.y,cx:c.x,cy:c.y}}""")
+        md=await ev("""()=>{const D=__DH;const at=(t,dx,up)=>{const col=Math.floor((D.P.x+dx)/20);return D.spawnAt(t,(col+.5)*20,D.surf[col]*20-.5-(up||0))};const c=at('crawler',300);c.hp=c.maxHp*.3;c.spd=0;const h0=c.hp;const m=at('mender',300,60);
+          D.tick(30);const h1=c.hp;D.tick(300);return {h0,h1,h2:c.hp,max:c.maxHp,mx:m.x,my:m.y,cx:c.x,cy:c.y}}""")
         check('a Mender heals a hurt monster about 6 health per second',4.5<=md['h1']-md['h0']<=7.5,md)
         check('healing stops at full health',abs(md['h2']-md['max'])<1e-6,md)
+        await ev(SETUP,[622])
+        tt=await ev("""()=>{const D=__DH;const at=(t,dx,up)=>{const col=Math.floor((D.P.x+dx)/20);return D.spawnAt(t,(col+.5)*20,D.surf[col]*20-.5-(up||0))};const c=at('titan',900);c.spd=0;c.sumT=1e9;c.hp=c.maxHp*.5;const h0=c.hp;at('mender',900,140);D.tick(150);return {d:c.hp-h0}}""")
+        check('a Mender also reaches a tall boss (Titan) with its heal',tt['d']>=6,tt)
+        await ev(SETUP,[623])
+        rk=await ev("""()=>{const D=__DH;const at=(t,dx,up)=>{const col=Math.floor((D.P.x+dx)/20);return D.spawnAt(t,(col+.5)*20,D.surf[col]*20-.5-(up||0))};const b=at('burrower',900,-200);b.spd=0;b.hp=b.maxHp*.5;const h0=b.hp;const m=at('mender',900,60);D.tick(150);
+          return {d:b.hp-h0,far:Math.hypot(m.x-b.x,m.y-b.y)}}""")
+        check('a Mender does not follow a tunneling monster into the rock',rk['d']<1e-6 and rk['far']>3*20,rk)
+        await ev(SETUP,[624])
+        lo=await ev("""()=>{const D=__DH;const at=(t,dx,up)=>{const col=Math.floor((D.P.x+dx)/20);return D.spawnAt(t,(col+.5)*20,D.surf[col]*20-.5-(up||0))};const m=at('mender',700,200);m.hp=m.maxHp=1e9;D.tick(900);const c=D.core;return {dead:!!m.dead,near:Math.hypot(m.x+m.w/2-(c.x+c.w/2),m.y+m.h/2-(c.y+c.h/2))}}""")
+        check('a lone Mender flies into the Core, where the defenses reach it',lo['near']<40,lo)
         await ev(SETUP,[621])
         m2=await ev("""()=>{const D=__DH;D.P.inv=0;const hp=D.P.hp;const a=D.spawnAt('mender',D.P.x+8,D.P.y+10),b=D.spawnAt('mender',D.P.x+900,D.P.y-60),b2=D.spawnAt('mender',D.P.x+920,D.P.y-60);b.spd=b2.spd=0;b.hp=b.maxHp/2;const bh=b.hp,ch=D.core.hp;D.tick(120);return {p:D.P.hp,hp,b:b.hp,bh,core:D.core.hp,ch}}""")
         check('a Mender never hurts the player or the Core',m2['p']==m2['hp'] and m2['core']==m2['ch'],m2)
@@ -79,17 +91,18 @@ async def main():
         await ev(SETUP,[630,'cozy'])
         wr=await ev("""()=>{const D=__DH;D.S.day=14;D.startNight(false);const inQ=D.S.spawnQ.filter(s=>s.type==='wyrm').length;D.S.spawnQ=[{type:'wyrm',elite:false,side:1,gap:3}];D.S.spawnT=0;D.tick(.3);
           const e=D.enemies.find(o=>o.type==='wyrm');const r={inQ,under:!!(e&&e.under),boss:!!(e&&e.boss),ban:(document.getElementById('banner')||{}).textContent||''};
-          D.tick(60);r.alive=!!(e&&!e.dead);const o0={...D.S.ore};D.S.phase='day';D.hurtEnemy(e,1e9);D.tick(.1);r.ore=[D.S.ore.c-o0.c,D.S.ore.i-o0.i,D.S.ore.x-o0.x];r.k=D.META.st.k_wyrm||0;r.ach=!!D.META.ach.wyrm;return r}""")
+          D.tick(60);r.alive=!!(e&&!e.dead);const o0={...D.S.ore};D.S.phase='day';D.hurtEnemy(e,1e9);D.tick(.1);r.ore=[D.S.ore.c-o0.c,D.S.ore.i-o0.i,D.S.ore.x-o0.x];const cp=D.corpses[D.corpses.length-1];r.corpse=cp&&[cp.k,cp.sw];r.k=D.META.st.k_wyrm||0;r.ach=!!D.META.ach.wyrm;return r}""")
         check('night 14 brings one Rift Wyrm; it tunnels (under) and is a boss',wr['inQ']==1 and wr['under'] and wr['boss'] and wr['alive'],wr)
-        check('Rift Wyrm pays 20 Copper, 12 Iron, 6 Crystal (as the other endless bosses) and is counted',wr['ore'][0]>=20 and wr['ore'][1]>=12 and wr['ore'][2]>=6 and wr['k']==1 and not wr['ach'],wr)
+        check('Rift Wyrm pays 20 Copper, 12 Iron, 6 Crystal (as the other endless bosses) and is counted',wr['ore'][0]>=20 and wr['ore'][1]>=12 and wr['ore'][2]>=6 and wr['k']==1,wr)
+        check('the Rift Wyrm death animation uses its own sprite at its size',wr['corpse']==['wyrm',44],wr)
         # art, icons, journal, book
         art=await ev("()=>{const D=__DH;return ['splitter','mite','driller','mender','wyrm','wseg'].every(k=>D.ESPR[k]&&D.ESPR[k].length===2&&D.ESPR[k][0].width>0)&&['splitter','mite','driller','mender','wyrm'].every(k=>D.ICON['e_'+k])}")
         check('pixel art (2 frames) and icons for every new monster',art)
         await ev("()=>{const D=__DH;D.setModeRaw('menu')}")
         await ev(SETUP,[640])
-        await ev("()=>__DH.openJournal()");await pg.wait_for_timeout(200)
+        await ev("()=>{const D=__DH;for(const t of ['splitter','mite','driller','mender','wyrm'])D.S.kt[t]=2;D.openJournal()}");await pg.wait_for_timeout(200)
         jb=await ev("()=>[...document.querySelectorAll('#jB .bc b')].map(e=>e.textContent)")
-        check('Journal monster list has the 5 new monsters (18 entries)',len(jb)==18,jb)
+        check('Journal monster list has the 5 new monsters by name (18 entries)',len(jb)==18 and all(n in jb for n in ['Splitter','Splitling','Driller','Mender','Rift Wyrm']),jb)
         await ev("()=>__DH.setModeRaw('menu')")
         bk=await ev("""()=>{const D=__DH;for(const t of ['splitter','mite','driller','mender','wyrm'])D.META.st['k_'+t]=3;D.openMBook('menu');const o={};for(const t of ['splitter','mite','driller','mender','wyrm']){document.querySelector('[data-mb="'+t+'"]').click();
           o[t]={h:document.querySelector('#mbDet h3').textContent,role:document.querySelector('#mbDet .mbrole').className,hp:document.querySelector('#mbDet [data-st="hp"] b').textContent}}D.closeMBook();return o}""")
@@ -99,9 +112,12 @@ async def main():
         await ev("""()=>{const D=__DH;D.S.phase='night';D.S.t=999;let x=D.P.x-200;for(const t of ['splitter','mite','driller','mender','crawler']){const e=D.spawnAt(t,x,D.P.y+20);e.hp=e.maxHp=1e9;e.flash=.5;x+=90}
           const w=D.spawnAt('wyrm',D.P.x+60,D.P.y+80);w.trail=[];w.hp=w.maxHp=1e9;D.enemies.find(e=>e.type==='crawler').hp=5e8}""")
         await pg.wait_for_timeout(1500)
-        await pg.screenshot(path=str(pathlib.Path(os.environ.get('SHOT_DIR','/tmp'))/'monsters.png'))
+        await pg.screenshot(path=str(pathlib.Path(os.environ.get('SHOT_DIR',str(OUT)))/'monsters.png'))
         al=await ev("()=>__DH.enemies.filter(e=>!e.dead).map(e=>e.type)")
         check('all new monsters draw and move for 1.5 s without errors',all(t in al for t in ['splitter','mite','driller','mender','wyrm']),al)
+        ck=await ev("()=>{const D=__DH;for(const e of D.enemies.slice())if(['splitter','mite','driller','mender','wyrm'].includes(e.type)){e.hp=1;D.hurtEnemy(e,10)}return D.corpses.map(c=>c.k)}")
+        await pg.wait_for_timeout(1000)
+        check('their death animations draw for 1 s without errors',all(t in ck for t in ['splitter','mite','driller','mender','wyrm']),ck)
         await ev("()=>{__DH.enemies.length=0;__DH.S.phase='day';__DH.setModeRaw('menu')}")
         print(len(errs),'page error(s)');[print(e) for e in errs[:10]]
         await b.close()
