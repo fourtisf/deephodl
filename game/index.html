@@ -24,6 +24,7 @@ canvas{display:block}
 .bar{flex:1;height:9px;border-radius:99px;background:rgba(255,255,255,.07);overflow:hidden}
 .bar i{display:block;height:100%;width:100%;border-radius:99px;background:linear-gradient(90deg,#1fbf98,var(--teal));box-shadow:0 0 14px rgba(62,240,195,.55);transition:width .12s linear}
 .bar.hp i{background:linear-gradient(90deg,#ff3d6e,#ff8f9c);box-shadow:0 0 14px rgba(255,93,115,.5)}
+.bar.hp.p2 i{background:linear-gradient(90deg,#2fc9a0,#3ef0c3);box-shadow:0 0 14px rgba(62,240,195,.45)}
 .bar.jet{height:6px}.bar.jet i{background:linear-gradient(90deg,#6b55ff,#c9b8ff);box-shadow:0 0 12px rgba(143,123,255,.55);transition:none}
 .bar.thin{height:5px;flex:none;width:100%;margin-top:8px}
 .bar.vio i{background:linear-gradient(90deg,#6b55ff,var(--violet));box-shadow:0 0 14px rgba(143,123,255,.55)}
@@ -740,6 +741,7 @@ body.touch #savedTag.show{transform:none}
   <div class="panel tl" id="tl">
     <div class="row"><span class="lbl" data-i18n="h_core"></span><div class="bar"><i id="coreBar"></i></div><span class="num" id="coreTxt">500</span></div>
     <div class="row"><span class="lbl" data-i18n="h_you"></span><div class="bar hp"><i id="hpBar"></i></div><span class="num" id="hpTxt">100</span></div>
+    <div class="row hidden" id="p2Row"><span class="lbl" data-i18n="h_p2"></span><div class="bar hp p2"><i id="p2Bar"></i></div><span class="num" id="p2Txt">100</span></div>
     <div class="row"><span class="lbl" data-i18n="h_jet"></span><div class="bar jet"><i id="jetBar"></i></div><span class="num" id="jetTxt" style="color:var(--muted)"></span></div>
     <div id="perkRow"></div>
     <div id="mealRow" class="hidden"></div>
@@ -873,6 +875,7 @@ body.touch #savedTag.show{transform:none}
     </div>
     <div class="seedrow"><label for="seedIn" data-i18n="md_seed"></label><input id="seedIn" type="text" maxlength="14" autocomplete="off" autocapitalize="characters" spellcheck="false"><span class="seedh" data-i18n="md_seed_h"></span></div>
     <div class="seedrow sizerow"><label data-i18n="ws_l"></label><div class="stabs szseg" id="sizeSeg"><button class="stab" data-sz="s"><span data-i18n="ws_s"></span></button><button class="stab" data-sz="m"><span data-i18n="ws_m"></span></button><button class="stab" data-sz="l"><span data-i18n="ws_lg"></span></button></div><span class="seedh" id="sizeH"></span></div>
+    <div class="seedrow sizerow"><label data-i18n="co_l"></label><div class="stabs szseg" id="coopSeg"><button class="stab" data-co="0"><span data-i18n="co_1"></span></button><button class="stab" data-co="1"><span data-i18n="co_2"></span></button></div><span class="seedh" id="coopH"></span></div>
     <div class="btns mbtns"><button class="btn sm" id="mdBack" data-i18n="i_menu"></button></div>
   </div>
 </div>
@@ -1313,7 +1316,7 @@ const L={en:{
  key_enter:'Enter',key_tap:'TAP',pad_hold:'HOLD {k}',
  g_blood:'Blood',
  m_cred:'Credits',cr_sub:'How Burrowlight was made.',cr_ver:'Version {n}',cr_by:'Created by',cr_lang:'Languages',cr_made:'Art, music and sound',cr_made_v:'Every picture, song and sound effect is made by the game\'s own code. No outside assets.',cr_tech:'Built with',cr_tech_v:'PC version. Both are open source (MIT License).',cr_thanks:'Special thanks',cr_thanks_v:'Everyone who plays, tests and shares feedback.',cr_end:'Thanks for playing!',
- ws_l:'World size',ws_s:'Small',ws_m:'Medium',ws_lg:'Large',ws_h:'{w} × {h} tiles.',ws_h_s:'Everything is close by — good for short games.',ws_h_m:'The standard world. Daily and Weekly Challenges always use this size.',ws_h_l:'A wide world with more caves, ore and treasure to find.',
+ co_l:'Players',co_1:'1 player',co_2:'2 players',co_h:'Player 2 uses a gamepad. With one gamepad, player 1 plays with keyboard and mouse.',h_p2:'P2',t_wequip2:'P2 weapon: {n}',ws_l:'World size',ws_s:'Small',ws_m:'Medium',ws_lg:'Large',ws_h:'{w} × {h} tiles.',ws_h_s:'Everything is close by — good for short games.',ws_h_m:'The standard world. Daily and Weekly Challenges always use this size.',ws_h_l:'A wide world with more caves, ore and treasure to find.',
  r_r:'Rift Ore',jd_rift:'Rift Depths',jd_heart:'Rift Heart destroyed',mp_heart:'Rift Heart',hr_n:'Rift Heart',hr_wake:'THE RIFT HEART AWAKENS',hr_wake_s:'Destroy it to close the Rift for good',hr_shield:'Shielded at night',hr_dead:'RIFT HEART DESTROYED',t_drill:'Rift Rock is too hard. Buy the Rift Drill in the Shop ({K_shop}).',d_u_rdrill:'Lets you dig Rift Rock deep below. Every level digs all rock 20% faster.',d_w_lance:'Fast rift beams that go through 3 monsters. Made with Rift Ore.',d_a_rift:'Reach the Rift Depths.',d_a_heart:'Destroy the Rift Heart.',qs_38:'Buy the Rift Drill',qs_39:'Reach the Rift Depths',qs_40:'Mine 10 Rift Ore',qs_41:'Destroy the Rift Heart',
  ev_meteor:'Meteor shower today! Meteors bring Crystal and Iron.',ev_trader:'A Wandering Trader is visiting the village today.',ev_vein:'A Crystal vein is glowing {n}m down, to the {d}.',ev_left:'left',ev_right:'right',storm_t:'RIFT STORM',storm_s:'Night {n}: monsters are faster. Bonus loot at dawn',storm_done:'Rift Storm survived: {r}',ph_storm:' · RIFT STORM',tr_n:'Wandering Trader',vr_trader:'Here for one day only',vl_trader_0:'Rare goods from faraway tunnels!',vl_trader_1:'I leave when the sun goes down.',vl_trader_2:'Fair trades, friend. Mostly fair.',tr_get:'Get',tr_once:'Once today',mp_vein:'Glowing vein',
  d_d_plot:'Grow crops here and cook them at the Campfire. Build up to 4.',v_cnt:'BUILT {n} / {m}',
@@ -1440,7 +1443,7 @@ const L={en:{
  key_enter:'Enter',key_tap:'KETUK',pad_hold:'TAHAN {k}',
  g_blood:'Darah',
  m_cred:'Kredit',cr_sub:'Bagaimana Burrowlight dibuat.',cr_ver:'Versi {n}',cr_by:'Dibuat oleh',cr_lang:'Bahasa',cr_made:'Gambar, musik dan suara',cr_made_v:'Semua gambar, lagu dan efek suara dibuat oleh kode game itu sendiri. Tanpa aset dari luar.',cr_tech:'Dibuat dengan',cr_tech_v:'Versi PC. Keduanya open source (lisensi MIT).',cr_thanks:'Terima kasih khusus',cr_thanks_v:'Semua yang bermain, mencoba dan memberi masukan.',cr_end:'Terima kasih sudah bermain!',
- ws_l:'Ukuran dunia',ws_s:'Kecil',ws_m:'Sedang',ws_lg:'Besar',ws_h:'{w} × {h} petak.',ws_h_s:'Semuanya dekat — cocok untuk permainan singkat.',ws_h_m:'Dunia standar. Tantangan Harian dan Mingguan selalu memakai ukuran ini.',ws_h_l:'Dunia luas dengan lebih banyak gua, bijih, dan harta.',
+ co_l:'Pemain',co_1:'1 pemain',co_2:'2 pemain',co_h:'Pemain 2 pakai gamepad. Dengan satu gamepad, pemain 1 main pakai keyboard dan mouse.',h_p2:'P2',t_wequip2:'Senjata P2: {n}',ws_l:'Ukuran dunia',ws_s:'Kecil',ws_m:'Sedang',ws_lg:'Besar',ws_h:'{w} × {h} petak.',ws_h_s:'Semuanya dekat — cocok untuk permainan singkat.',ws_h_m:'Dunia standar. Tantangan Harian dan Mingguan selalu memakai ukuran ini.',ws_h_l:'Dunia luas dengan lebih banyak gua, bijih, dan harta.',
  r_r:'Bijih Rift',jd_rift:'Kedalaman Rift',jd_heart:'Rift Heart dihancurkan',mp_heart:'Rift Heart',hr_n:'Rift Heart',hr_wake:'RIFT HEART BANGUN',hr_wake_s:'Hancurkan untuk menutup Rift selamanya',hr_shield:'Terlindung saat malam',hr_dead:'RIFT HEART HANCUR',t_drill:'Batu Rift terlalu keras. Beli Rift Drill di Toko ({K_shop}).',d_u_rdrill:'Bisa menggali Batu Rift di kedalaman. Tiap level menggali semua batu 20% lebih cepat.',d_w_lance:'Sinar rift cepat yang menembus 3 monster. Dibuat dari Bijih Rift.',d_a_rift:'Capai Kedalaman Rift.',d_a_heart:'Hancurkan Rift Heart.',qs_38:'Beli Rift Drill',qs_39:'Capai Kedalaman Rift',qs_40:'Tambang 10 Bijih Rift',qs_41:'Hancurkan Rift Heart',
  ev_meteor:'Hujan meteor hari ini! Meteor membawa Kristal dan Besi.',ev_trader:'Pedagang Keliling berkunjung ke desa hari ini.',ev_vein:'Urat Kristal bersinar di kedalaman {n}m, di sebelah {d}.',ev_left:'kiri',ev_right:'kanan',storm_t:'BADAI RIFT',storm_s:'Malam {n}: monster lebih cepat. Hadiah bonus saat pagi',storm_done:'Badai Rift terlewati: {r}',ph_storm:' · BADAI RIFT',tr_n:'Pedagang Keliling',vr_trader:'Hanya ada hari ini',vl_trader_0:'Barang langka dari terowongan jauh!',vl_trader_1:'Aku pergi saat matahari terbenam.',vl_trader_2:'Tukar yang adil, kawan. Hampir selalu adil.',tr_get:'Dapat',tr_once:'Sekali hari ini',mp_vein:'Urat bersinar',
  n_d_plot:'Petak Kebun',d_d_plot:'Tanam hasil kebun di sini, lalu masak di Api Unggun. Bisa dibangun sampai 4.',v_cnt:'ADA {n} / {m}',
@@ -1580,7 +1583,7 @@ const L={en:{
  key_enter:'Enter',key_tap:'TOQUE',pad_hold:'MANTÉN {k}',
  g_blood:'Sangre',
  m_cred:'Créditos',cr_sub:'Cómo se hizo Burrowlight.',cr_ver:'Versión {n}',cr_by:'Creado por',cr_lang:'Idiomas',cr_made:'Arte, música y sonido',cr_made_v:'Cada imagen, canción y efecto de sonido lo crea el propio código del juego. Sin recursos externos.',cr_tech:'Hecho con',cr_tech_v:'Versión de PC. Ambos son de código abierto (licencia MIT).',cr_thanks:'Agradecimientos',cr_thanks_v:'A todos los que juegan, prueban y comparten su opinión.',cr_end:'¡Gracias por jugar!',
- ws_l:'Tamaño del mundo',ws_s:'Pequeño',ws_m:'Mediano',ws_lg:'Grande',ws_h:'{w} × {h} casillas.',ws_h_s:'Todo está cerca: ideal para partidas cortas.',ws_h_m:'El mundo estándar. Los desafíos diario y semanal siempre usan este tamaño.',ws_h_l:'Un mundo amplio con más cuevas, mineral y tesoros.',
+ co_l:'Jugadores',co_1:'1 jugador',co_2:'2 jugadores',co_h:'El jugador 2 usa un mando. Con un solo mando, el jugador 1 juega con teclado y ratón.',h_p2:'J2',t_wequip2:'Arma de J2: {n}',ws_l:'Tamaño del mundo',ws_s:'Pequeño',ws_m:'Mediano',ws_lg:'Grande',ws_h:'{w} × {h} casillas.',ws_h_s:'Todo está cerca: ideal para partidas cortas.',ws_h_m:'El mundo estándar. Los desafíos diario y semanal siempre usan este tamaño.',ws_h_l:'Un mundo amplio con más cuevas, mineral y tesoros.',
  r_r:'Mineral de Grieta',jd_rift:'Profundidades de la Grieta',jd_heart:'Corazón de la Grieta destruido',mp_heart:'Corazón de la Grieta',hr_n:'Corazón de la Grieta',hr_wake:'EL CORAZÓN DE LA GRIETA DESPIERTA',hr_wake_s:'Destrúyelo para cerrar la Grieta para siempre',hr_shield:'Protegido de noche',hr_dead:'¡CORAZÓN DE LA GRIETA DESTRUIDO!',t_drill:'La Roca de Grieta es muy dura. Compra el Taladro de Grieta en la Tienda ({K_shop}).',d_u_rdrill:'Te deja cavar la Roca de Grieta del fondo. Cada nivel cava toda la roca un 20% más rápido.',d_w_lance:'Rayos de grieta rápidos que atraviesan 3 monstruos. Hechos con Mineral de Grieta.',d_a_rift:'Llega a las Profundidades de la Grieta.',d_a_heart:'Destruye el Corazón de la Grieta.',qs_38:'Compra el Taladro de Grieta',qs_39:'Llega a las Profundidades de la Grieta',qs_40:'Extrae 10 de Mineral de Grieta',qs_41:'Destruye el Corazón de la Grieta',n_u_rdrill:'Taladro de Grieta',n_w_lance:'Lanza de Grieta',n_a_rift:'Hacia la Grieta',n_a_heart:'Rompecorazones',
  ev_meteor:'¡Lluvia de meteoritos hoy! Traen Cristal y Hierro.',ev_trader:'Hoy visita la aldea un comerciante ambulante.',ev_vein:'Una veta de Cristal brilla a {n} m de profundidad, a la {d}.',ev_left:'izquierda',ev_right:'derecha',storm_t:'TORMENTA DE GRIETA',storm_s:'Noche {n}: los monstruos son más rápidos. Botín extra al amanecer',storm_done:'Tormenta superada: {r}',ph_storm:' · TORMENTA',tr_n:'Comerciante ambulante',vr_trader:'Solo por hoy',vl_trader_0:'¡Género raro de túneles lejanos!',vl_trader_1:'Me voy cuando se ponga el sol.',vl_trader_2:'Tratos justos, amigo. Casi siempre.',tr_get:'Recibe',tr_once:'Una vez hoy',mp_vein:'Veta brillante',
  n_d_plot:'Parcela de Cultivo',d_d_plot:'Cultiva aquí y cocina la cosecha en la Fogata. Puedes construir hasta 4.',v_cnt:'TIENES {n} / {m}',
@@ -1672,7 +1675,7 @@ const L={en:{
  key_enter:'回车键',key_tap:'触屏',pad_hold:'按住 {k}',
  g_blood:'血液效果',
  m_cred:'制作人员',cr_sub:'Burrowlight 是怎样做出来的。',cr_ver:'版本 {n}',cr_by:'制作',cr_lang:'语言',cr_made:'美术、音乐和音效',cr_made_v:'所有图像、音乐和音效都由游戏自己的代码生成，没有使用外部素材。',cr_tech:'使用技术',cr_tech_v:'电脑版。两者均为开源软件（MIT 许可证）。',cr_thanks:'特别感谢',cr_thanks_v:'每一位游玩、测试并提出意见的玩家。',cr_end:'感谢游玩！',
- ws_l:'世界大小',ws_s:'小',ws_m:'中',ws_lg:'大',ws_h:'{w} × {h} 格。',ws_h_s:'一切都在附近，适合短局。',ws_h_m:'标准世界。每日挑战和每周挑战始终使用此大小。',ws_h_l:'广阔的世界，有更多洞穴、矿石和宝藏。',
+ co_l:'玩家',co_1:'1 名玩家',co_2:'2 名玩家',co_h:'玩家 2 使用手柄。只有一个手柄时，玩家 1 使用键盘和鼠标。',h_p2:'P2',t_wequip2:'P2 武器：{n}',ws_l:'世界大小',ws_s:'小',ws_m:'中',ws_lg:'大',ws_h:'{w} × {h} 格。',ws_h_s:'一切都在附近，适合短局。',ws_h_m:'标准世界。每日挑战和每周挑战始终使用此大小。',ws_h_l:'广阔的世界，有更多洞穴、矿石和宝藏。',
  r_r:'裂隙矿',jd_rift:'裂隙深渊',jd_heart:'已摧毁裂隙之心',mp_heart:'裂隙之心',hr_n:'裂隙之心',hr_wake:'裂隙之心苏醒了',hr_wake_s:'摧毁它，永远关闭裂隙',hr_shield:'夜间有护盾',hr_dead:'裂隙之心已被摧毁',t_drill:'裂隙岩太硬了。去商店（{K_shop}）购买裂隙钻头。',d_u_rdrill:'可以挖掘深处的裂隙岩。每级挖掘所有岩石快 20%。',d_w_lance:'快速的裂隙光束，可穿透 3 个怪物。用裂隙矿制成。',d_a_rift:'抵达裂隙深渊。',d_a_heart:'摧毁裂隙之心。',qs_38:'购买裂隙钻头',qs_39:'抵达裂隙深渊',qs_40:'开采 10 个裂隙矿',qs_41:'摧毁裂隙之心',n_u_rdrill:'裂隙钻头',n_w_lance:'裂隙长枪',n_a_rift:'深入裂隙',n_a_heart:'碎心者',
  ev_meteor:'今天有流星雨！流星会带来水晶和铁。',ev_trader:'今天有一位流浪商人来到村庄。',ev_vein:'一条水晶矿脉在{d}边 {n} 米深处发光。',ev_left:'左',ev_right:'右',storm_t:'裂隙风暴',storm_s:'第 {n} 夜：怪物更快。黎明时有额外奖励',storm_done:'挺过了裂隙风暴：{r}',ph_storm:' · 裂隙风暴',tr_n:'流浪商人',vr_trader:'只停留今天',vl_trader_0:'来自远方隧道的稀有货物！',vl_trader_1:'太阳下山我就走。',vl_trader_2:'公平交易，朋友。基本公平。',tr_get:'获得',tr_once:'今天限一次',mp_vein:'发光矿脉',
  n_d_plot:'农田',d_d_plot:'在这里种植作物，然后在篝火旁烹饪。最多可建 4 块。',v_cnt:'已建 {n} / {m}',
@@ -2476,7 +2479,7 @@ function newRun(seed,sz,ld){NST={};setWorld(!ld&&(META.sel.mode==='daily'||META.
  enemies=[];turrets=[];bullets=[];shells=[];eshots=[];arcs=[];parts=[];texts=[];rings=[];flashes=[];drops=[];bombs=[];stains=[];corpses=[];HSTOP=0;
  for(const k in NPCS)delete NPCS[k];PET=null;BFLY=[];FFLY=[];{const c=new Map(HQS),k=TQ.filter(m=>{const n=c.get(m)|0;if(n>0){c.set(m,n-1);return true}return false});TQ.length=0;TQ.push(...k)}
  applyRunSetup();if(!ld&&heroOn()){S.ore.c+=heroV('cu');S.bombs+=heroV('bomb')}NGEAR=[];HPET.on='';skinFix();farmFix();S.ore.r=0;S.drill=0;S.heart=0;S.hhp=0;S.ev=null;S.vein=null;S.storm=false;S.bst=0;METS=[];heartSpawn();placeFreeBolt();FF=null;FFJ=null;ffDirty=true;
- cam.x=P.x-VW/2;cam.y=P.y-VH/2;mbT=0;
+ cam.x=P.x-VW/2;cam.y=P.y-VH/2;mbT=0;coopFix();
 }
 
 /* ================= SAVE / LOAD ================= */
@@ -2517,7 +2520,7 @@ function loadRaw(sl){const d=readSave(sl);if(!d)return false;
  core.hp=d.core.hp;core.maxHp=d.core.maxHp;P.hp=d.P.hp;P.maxHp=d.P.maxHp;P.fuel=fuelMax();S.skb=skbOf(d.S.skb);skinFix();
  for(const [o,q] of [[P,d.P],[core,d.core]])if(q&&isFinite(+q.hn)&&+q.hn>=1)o.hp=Math.min(o.hp,+q.hn);
  for(const k in TDEF)if(S.owned[k]===undefined)S.owned[k]=0;
- turrets=(d.turrets||[]).filter(t=>t&&TDEF[t.type]).map(t=>Object.assign(makeTurret(t.type,t.tx,t.ty,t.lvl,t.spent,t.hp,t.m),t.f?{free:true}:{}));return true}
+ turrets=(d.turrets||[]).filter(t=>t&&TDEF[t.type]).map(t=>Object.assign(makeTurret(t.type,t.tx,t.ty,t.lvl,t.spent,t.hp,t.m),t.f?{free:true}:{}));P2=null;coopFix();return true}
 
 /* ================= UI ================= */
 const TOOLS=[['blaster','tl_w'],['pick','tl_p'],['block','tl_b'],['torch','tl_t'],['bomb','tl_bm']];
@@ -2573,7 +2576,8 @@ $('demoTag').classList.toggle('hidden',!DEMO);$('dmAgain').onclick=openModes;$('
 // World size picker: saved in META.sel.size. A world code with -S/-L overrides it for that game.
 function sizeUI(){const sz=sizeOf(META.sel.size),[w,h]=WSIZES[sz];document.querySelectorAll('#sizeSeg [data-sz]').forEach(b=>b.classList.toggle('on',b.dataset.sz===sz));$('sizeH').textContent=F('ws_h',{w,h})+' '+T('ws_h_'+sz)}
 $('sizeSeg').addEventListener('click',e=>{const b=e.target.closest('[data-sz]');if(!b)return;META.sel.size=b.dataset.sz;saveMeta();sizeUI();sfx('ui')});
-function openModes(){sizeUI();$('mdIcC').src=ICON.fire||ICON.vit;$('mdIcH').src=ICON.enemy;$('mdIcD').src=ICON.chest;$('mdIcP').src=ICON.flower;$('mdPeaceBox').classList.toggle('hidden',DEMO);$('seedIn').value='';
+$('coopSeg').addEventListener('click',e=>{const b=e.target.closest('[data-co]');if(!b)return;coopSet(b.dataset.co==='1');sfx('ui')});
+function openModes(){sizeUI();coopUI();$('mdIcC').src=ICON.fire||ICON.vit;$('mdIcH').src=ICON.enemy;$('mdIcD').src=ICON.chest;$('mdIcP').src=ICON.flower;$('mdPeaceBox').classList.toggle('hidden',DEMO);$('seedIn').value='';
  {expireDaily();expireWeekly();const b=META.daily.k===dayKey()&&META.daily.n>0;$('mdDailyB').textContent=b?F('md_d_best',{n:META.daily.n}):T('md_d_none');$('mdDailyBox').classList.toggle('hidden',DEMO)}
  for(const [sl,id] of MODE_UI){const sv=readSave(sl);$(id+'S').classList.toggle('hidden',!sv);$(id+'New').classList.toggle('hidden',!sv);if(sv)$(id+'S').textContent='▶ '+F('m_cont',{n:sv.S.day});$(id+'New').textContent=T('md_new')}
  {const g=$('mdGrid');g.classList.toggle('m3',!DEMO);g.parentElement.classList.toggle('w3',!DEMO)}weeklyCard();renderCurses();setMode('modes');fresh('modes')}
@@ -2707,7 +2711,7 @@ const NSV={
   {id:'core',max:5,cost:l=>({c:20+10*l,i:8+4*l}),go:()=>{core.maxHp+=60;core.hp+=60}},
   {id:'brick',cost:()=>({c:8}),go:()=>{S.ore.b+=20;pulseChip('b')}}],
  pip:[{id:'basket',daily:true,cost:()=>({}),go:()=>{S.ore.c+=6;S.ore.i+=2;pulseChip('c')}},
-  {id:'snack',daily:true,cost:()=>({}),go:()=>{P.hp=P.maxHp;burst(cxOf(P),cyOf(P),'#7cf5ff',16,140)}}],
+  {id:'snack',daily:true,cost:()=>({}),go:()=>{for(const p of PLS())if(!p.dead){p.hp=p.maxHp;burst(cxOf(p),cyOf(p),'#7cf5ff',16,140)}}}],
  tova:[{id:'tip',daily:true,cost:()=>({}),go:()=>{let best=null,bd=1e9;for(const c of chests){if(c.open||c.mark)continue;const dd=Math.abs(c.tx*TS-P.x)+Math.abs(c.ty*TS-P.y);if(dd<bd){bd=dd;best=c}}if(best){best.mark=true;reveal(best.tx,best.ty,4);mbT=0;toast(T('t_tip'))}else toast(T('t_tipno'))}},
   {id:'jet',max:3,cost:l=>({c:18+8*l,i:8+4*l}),go:()=>{S.fuelMax*=1.1;P.fuel=fuelMax()}}],
  rook:[{id:'boost',daily:true,cost:()=>({c:20}),go:()=>{S.tboost=S.day;toast('✓')}},
@@ -2751,7 +2755,7 @@ function arrive(id){const cc=Math.floor(cxOf(core)/TS),col=clamp(cc+VIL[id].dx,8
  if(!P.dead&&ov(P,{x:(col-3)*TS,y:gy*TS,w:7*TS,h:3*TS},0)){P.y=gy*TS-P.h-1;P.vy=0}
  S.vil[id]={col,gy};NPCS[id]=null;if(Object.keys(S.vil).length>=Object.keys(VIL).length)achv('village');burst(col*TS+10,gy*TS-30,'#ffd36a',26,180)}
 function villageDawn(){farmDawn();if(S.tut>=0){farmGrow();return}for(const id in VIL){if(S.vil[id])continue;if(VIL[id].cond()){arrive(id);qtoast(F('t_arrive',{n:VIL[id].n,r:T('vr_'+id)}));break}}
- if(S.deco.farm){S.ore.c+=5;qtoast(F('t_farm',{n:5}))}if(S.deco.mill){S.ore.b+=6;qtoast(F('t_mill',{n:6}))}if(S.deco.well&&!P.dead)P.hp=P.maxHp;
+ if(S.deco.farm){S.ore.c+=5;qtoast(F('t_farm',{n:5}))}if(S.deco.mill){S.ore.b+=6;qtoast(F('t_mill',{n:6}))}if(S.deco.well)for(const p of PLS())if(!p.dead)p.hp=p.maxHp;
  const r=Math.random();S.weather=r<.25?'rain':r<.45?'cloud':'clear';if(S.weather==='rain')qtoast(T('t_rain'));farmGrow();dayEvent()}
 function npcGroundY(x,nb){const c=clamp(Math.floor(x/TS),0,W-1);if(!nb)return topSolid(c)*TS;for(let y=0;y<H;y++){const t=tiles[y*W+c];if(t&&(!isBuilt(t)||y>=surf[c]))return y*TS}return(H-1)*TS}
 function updateVillage(dt){const night=S.phase==='night';
@@ -3059,7 +3063,7 @@ const PAD={on:false,prev:[],ax:0,jump:false,id:'',rt:false,lt:false,held:false,s
 const MODAL_OF={hero:'hero',mast:'mast',map:'map',rec:'rec',mbook:'mbook',cred:'cred',ask:'ask',demo:'demo',menu:'menu',paused:'pause',over:'over',shop:'shop',perk:'perk',win:'win',intro:'intro',lab:'lab',settings:'settings',modes:'modes',npc:'npc',journal:'journal',farm:'farm',topup:'topup'};
 function padItems(){const el=$(MODAL_OF[mode]);if(!el)return[];return[...el.querySelectorAll('button:not([disabled]),input[type=range],input[type=text]')].filter(x=>x.offsetParent!==null&&!x.classList.contains('hidden'))}
 // The focused button is remembered by a stable key (PAD.key) so a list that re-renders after a purchase keeps the same button focused.
-const PADK=['data-hero','data-mb','data-buy','data-lab','data-tu','data-sv','data-fm','data-stab','data-sz','data-perk','data-m','data-kb','data-lang','data-tool','data-curse','id'];
+const PADK=['data-co','data-hero','data-mb','data-buy','data-lab','data-tu','data-sv','data-fm','data-stab','data-sz','data-perk','data-m','data-kb','data-lang','data-tool','data-curse','id'];
 function padKey(x){for(const a of PADK){const v=x.getAttribute(a);if(v)return[a,v]}return['#',padItems().indexOf(x)]}
 function padFind(k){const el=$(MODAL_OF[mode]);if(!k||!el)return null;if(k[0]==='#')return k[1]>=0?padItems()[k[1]]||null:null;for(const o of el.querySelectorAll('['+k[0]+']'))if(o.getAttribute(k[0])===k[1]&&o.offsetParent!==null)return o;return null}
 function padDef(it){return it.find(x=>x.classList.contains('primary'))||it.find(x=>x.classList.contains('rec'))||it.find(x=>x.classList.contains('buy'))||it.find(x=>x.classList.contains('mode'))||it[0]}
@@ -3086,7 +3090,10 @@ let padNext=null;// a screen can name the button to focus after a click that rem
 function padClick(){const cur=padCur();if(!cur){const it=padItems();if(it.length)padFocus(padDef(it));return}
  if(cur.disabled)return;if(!padVis(cur)){padFocus(cur);return}if(cur.type==='range')return;
  const m=mode,k=padKey(cur);padNext=null;cur.click();if(mode===m&&!cur.isConnected){PAD.key=padNext&&padFind(padNext)?padNext:k;padNext=null;PAD.kmode=m;PAD.cur=null;padCur()}}
-function pollPad(){if(PAD.blocked)return;let gps=[];try{gps=navigator.getGamepads?(navigator.getGamepads()||[]):[]}catch(e){PAD.blocked=true;return}let gp=null;for(const g of gps)if(g&&g.connected){gp=g;break}
+function pollPad(){if(PAD.blocked)return;let gps=[];try{gps=navigator.getGamepads?(navigator.getGamepads()||[]):[]}catch(e){PAD.blocked=true;return}const pads=[];for(const g of gps)if(g&&g.connected)pads.push(g);let gp=pads[0]||null;
+ // Co-op: the second pad plays player 2; with one pad, that pad plays player 2 and player 1 keeps keyboard and mouse.
+ if(P2&&mode==='play'&&S&&!PAD.blocked){if(!pads.length)pinOff();else{const g2=pads[pads.length>1?1:0];pollP2(g2);if(pads.length<2){if(PAD.on){PAD.ax=0;PAD.jump=false;PAD.down=false;PAD.dn=0;if(PAD.held){mouse.l=mouse.r=false;PAD.held=false;PAD.rt=PAD.lt=false}}PAD.prev=g2.buttons.map(x=>x.pressed);return}}}
+ else if(P2)pinOff();
  if(!gp){if(PAD.on){PAD.on=false;PAD.ax=0;PAD.jump=false;PAD.down=false;if(PAD.held){mouse.l=mouse.r=false;PAD.held=false}}return}
  PAD.on=true;PAD.id=gp.id;const B=i=>!!(gp.buttons[i]&&gp.buttons[i].pressed),V=i=>gp.buttons[i]?gp.buttons[i].value:0,pr=i=>B(i)&&!PAD.prev[i];
  const ax=gp.axes[0]||0,ay=gp.axes[1]||0,rx=gp.axes[2]||0,ry=gp.axes[3]||0;
@@ -3437,7 +3444,7 @@ const UPS=[
  {id:'blaster',name:'Weapon Power',ic:'blaster',max:6,lv:()=>S.blaster,cost:l=>({c:8+l*6,i:l>=2?l*3:0,x:l>=4?(l-3)*2:0}),apply:()=>{S.blaster++}},
  {id:'pick',name:'Faster Pickaxe',ic:'pick',max:5,lv:()=>S.pick,cost:l=>({c:6+l*5,i:l>=2?l*2:0,x:l>=4?l-2:0}),apply:()=>{S.pick++}},
  {id:'jet',name:'Jetpack Fuel',ic:'jet',max:4,lv:()=>S.jet,cost:l=>({c:8+l*5,i:2+l*3,x:l>=3?l-1:0}),apply:()=>{S.jet++;S.fuelMax*=1.35;P.fuel=fuelMax()}},
- {id:'vit',name:'More Health',ic:'vit',max:5,lv:()=>S.vit,cost:l=>({c:10+l*4,i:2+l*2}),apply:()=>{S.vit++;P.maxHp+=25;P.hp=P.maxHp}},
+ {id:'vit',name:'More Health',ic:'vit',max:5,lv:()=>S.vit,cost:l=>({c:10+l*4,i:2+l*2}),apply:()=>{S.vit++;P.maxHp+=25;P.hp=P.maxHp;if(P2){P2.maxHp=P.maxHp;if(!P2.dead)P2.hp=P2.maxHp}}},
  {id:'walls',name:'Stronger Walls',ic:'walls',max:3,lv:()=>S.walls,cost:l=>({c:6+l*4,i:4+l*4}),apply:()=>{S.walls++;S.wallMul+=.5;allDirty()}},
  {id:'plate',name:'Core Armor',ic:'plate',max:6,lv:()=>S.plate,cost:l=>({c:8,i:6+l*4,x:l>=3?l-1:0}),apply:()=>{S.plate++;core.maxHp+=80;core.hp+=80}},
  {id:'repair',name:'Repair Core',ic:'repair',max:999,lv:()=>S.repair,cost:()=>({c:8}),apply:()=>{S.repair++;core.hp=Math.min(core.maxHp,core.hp+core.maxHp*.35)},block:()=>core.hp>=core.maxHp},
@@ -3744,12 +3751,53 @@ function breakTile(tx,ty,byPlayer){
   else S.ore.b=Math.min(999,S.ore.b+1)}}
 
 /* ================= PLAYER ================= */
-function updatePlayer(dt){P.drop=!!(keys[KB.down]||keys.arrowdown||PAD.down);
+/* ----- co-op: a second player on the same screen ----- */
+// Player 2 plays with a gamepad (the second pad, or the only pad while player 1 uses keyboard and mouse). Both players
+// share the Core, the ores, the Shop and the perks; each has own health, fuel, tool and weapon. Monsters go for the
+// nearest player. Off in Daily and Weekly. P is the player being updated or drawn; P1 is always player 1.
+let P1=null,P2=null;
+const PIN={ax:0,jump:false,down:false,l:false,r:false,rx:0,ry:0,mt:0,prev:[],rt:false,lt:false};
+function coopOn(){return!!S&&!S.daily&&!S.weekly&&!!(META.sel&&META.sel.coop)}
+function PLS(){return P2?[P1,P2]:[P1]}
+function asP(p,fn){const o=P;P=p;try{return fn()}finally{P=o}}
+function nearPl(x,y){const a=P1||P,b=P2;if(!b)return a;if(a.dead!==b.dead)return a.dead?b:a;return Math.hypot(cxOf(a)-x,cyOf(a)-y)<=Math.hypot(cxOf(b)-x,cyOf(b)-y)?a:b}
+function p2Char(){const c=CHARS.find(o=>o.id!==S.char);return c?c.id:'miner'}
+function mkP2(){const q=JSON.parse(JSON.stringify(P1));Object.assign(q,{x:core.x-22,y:core.y+core.h-P1.h-2,vx:0,vy:0,hp:P1.maxHp,maxHp:P1.maxHp,dead:false,respawnT:0,tool:0,inv:1,fuel:fuelMax(),wi:0,recall:0,mining:false,offT:0,p2:1,inp:PIN});
+ q.chs=CHARSETS[p2Char()]||CHARSETS.miner;Object.defineProperty(q,'_s',{value:S,enumerable:false});return q}
+// Called at the end of newRun() and loadRaw(): player 2 is not saved, a loaded game gets a fresh one at the Core.
+function coopFix(){P1=P;if(!coopOn()){P2=null;return}if(!P2||P2._s!==S)P2=mkP2()}
+function coopSet(v){META.sel.coop=v?1:0;saveMeta();coopUI();if(S&&mode!=='menu'&&mode!=='modes')coopFix()}
+function coopUI(){const on=!!META.sel.coop;document.querySelectorAll('#coopSeg [data-co]').forEach(b=>b.classList.toggle('on',(b.dataset.co==='1')===on));const h=$('coopH');if(h)h.textContent=on?T('co_h'):''}
+function pAim(p){const I=p.inp;return I&&performance.now()-I.mt<700?{x:cxOf(p)+I.rx*150,y:cyOf(p)-6+I.ry*150}:{x:cxOf(p)+p.face*150,y:cyOf(p)-6}}
+function curW(){return S.weapons[P.p2?(P.wi|0)%S.weapons.length:S.wi]}
+function pollP2(g){const I=PIN,B=i=>!!(g.buttons[i]&&g.buttons[i].pressed),V=i=>g.buttons[i]?g.buttons[i].value:0,pr=i=>B(i)&&!I.prev[i];
+ const ax=g.axes[0]||0,ay=g.axes[1]||0,rx=g.axes[2]||0,ry=g.axes[3]||0;
+ I.ax=Math.abs(ax)>.25?ax:(B(14)?-1:B(15)?1:0);I.jump=B(0);I.down=(ay>.7&&Math.abs(ax)<.6)||B(13);
+ if(Math.hypot(rx,ry)>.3){I.rx=rx;I.ry=ry;I.mt=performance.now()}
+ const rt=V(7)>.35,lt=V(6)>.35,q=P2;
+ if(q&&!q.dead&&rt&&!I.rt&&q.tool===4)asP(q,()=>throwBomb(pAim(q)));
+ I.l=rt;I.r=lt;I.rt=rt;I.lt=lt;
+ if(q){if(pr(5))q.tool=(q.tool+1)%TOOLS.length;if(pr(4))q.tool=(q.tool+TOOLS.length-1)%TOOLS.length;
+  if(pr(1)&&!q.dead&&q.recall<=0){q.recall=.001;sfx('recall')}
+  if(pr(2)){if(S.weapons.length>1){q.wi=((q.wi|0)+1)%S.weapons.length;q.tool=0;toast(F('t_wequip2',{n:wName(S.weapons[q.wi])}));sfx('place')}else toast(T('t_wmore'))}}
+ if(pr(9))onPress('escape');
+ I.prev=g.buttons.map(x=>x.pressed)}
+function pinOff(){PIN.ax=0;PIN.jump=PIN.down=PIN.l=PIN.r=PIN.rt=PIN.lt=false}
+// The camera follows the middle of both players while they fit on the screen, else player 1. Player 2 who stays off
+// the screen for 4 seconds jumps back to player 1.
+function camFocus(){const a=P1||P,b=P2;if(!b||b.dead)return a;if(a.dead)return b;
+ return Math.abs(cxOf(a)-cxOf(b))<VW-120&&Math.abs(cyOf(a)-cyOf(b))<VH-140?{x:(a.x+b.x)/2,y:(a.y+b.y)/2,w:a.w,h:a.h}:a}
+function coopTick(dt){const a=P1,b=P2;if(!b)return;b.maxHp=a.maxHp;if(b.hp>b.maxHp)b.hp=b.maxHp;
+ const off=!a.dead&&!b.dead&&(Math.abs(cxOf(a)-cxOf(b))>VW-60||Math.abs(cyOf(a)-cyOf(b))>VH-60);b.offT=off?(b.offT||0)+dt:0;
+ if(b.offT>4){b.offT=0;burst(cxOf(b),cyOf(b),'#8f7bff',14,140);b.x=a.x;b.y=a.y;b.vx=b.vy=0;b.inv=1;burst(cxOf(b),cyOf(b),'#8f7bff',14,140)}}
+// A small "P2" tag above player 2 so the players tell each other apart.
+function drawTag(){if(!P.p2||P.dead)return;const x=Math.round(cxOf(P)),y=Math.round(P.y-16);ctx.fillStyle='rgba(5,7,22,.7)';ctx.fillRect(x-9,y-6,18,10);ctx.fillStyle='#8f7bff';ctx.font='bold 8px monospace';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('P2',x,y-1);ctx.textAlign='start';ctx.textBaseline='alphabetic'}
+function updatePlayer(dt){const I=P.inp,ML=I?I.l:mouse.l,MR=I?I.r:mouse.r,PLC=I?null:S.placing;P.drop=!!(I?I.down:(keys[KB.down]||keys.arrowdown||PAD.down));
  P.hurtFx=Math.max(0,P.hurtFx-dt*2);
- if(P.dead){P.respawnT-=dt;if(P.respawnT<=0){P.dead=false;P.hp=P.maxHp;P.x=core.x+core.w+8;P.y=core.y+core.h-P.h-2;P.vx=P.vy=0;P.inv=2;P.fuel=fuelMax();burst(P.x+7,P.y+17,'#3ef0c3',20,160)}return}
- const left=keys[KB.left]||keys.arrowleft,right=keys[KB.right]||keys.arrowright,ax=clamp((right?1:0)-(left?1:0)+PAD.ax,-1,1);
+ if(P.dead){P.respawnT-=dt;if(P.respawnT<=0){P.dead=false;P.hp=P.maxHp;P.x=P.p2?core.x-22:core.x+core.w+8;P.y=core.y+core.h-P.h-2;P.vx=P.vy=0;P.inv=2;P.fuel=fuelMax();burst(P.x+7,P.y+17,'#3ef0c3',20,160)}return}
+ const left=keys[KB.left]||keys.arrowleft,right=keys[KB.right]||keys.arrowright,ax=I?clamp(I.ax,-1,1):clamp((right?1:0)-(left?1:0)+PAD.ax,-1,1);
  P.vx+=(ax*185*(S.mods.spd||1)*skinFx('spd')-P.vx)*Math.min(1,dt*(P.onGround?16:8));if(!ax&&Math.abs(P.vx)<2)P.vx=0;
- const jk=keys[KB.jump]||keys[' ']||keys.arrowup||PAD.jump;if(jk&&!P.jumpHeld)P.jumpBuf=.12;P.jumpHeld=jk;
+ const jk=I?I.jump:keys[KB.jump]||keys[' ']||keys.arrowup||PAD.jump;if(jk&&!P.jumpHeld)P.jumpBuf=.12;P.jumpHeld=jk;
  P.jumpBuf-=dt;P.coyote-=dt;if(P.onGround)P.coyote=.1;
  if(P.jumpBuf>0&&P.coyote>0){P.vy=-490;P.jumpBuf=0;P.coyote=0;P.airT=0}
  if(P.onGround){P.airT=0;P.fuel=Math.min(fuelMax(),P.fuel+dt*1.6)}else P.airT+=dt;
@@ -3760,19 +3808,19 @@ function updatePlayer(dt){P.drop=!!(keys[KB.down]||keys.arrowdown||PAD.down);
  P.vy=Math.min(900,P.vy+G*dt);const vyB=P.vy;moveBody(P,dt,'p');
  if(P.onGround&&vyB>420){for(let k=0;k<7;k++)parts.push({x:P.x+7+(Math.random()-.5)*16,y:P.y+33,vx:(Math.random()-.5)*100,vy:-25-Math.random()*40,life:.45,max:.45,col:'rgba(206,190,170,.45)',sz:3,g:0,gr:7})}
  if(P.onGround&&Math.abs(P.vx)>120){P.stepT=(P.stepT||0)-dt;if(P.stepT<=0){P.stepT=.22;parts.push({x:P.x+7-Math.sign(P.vx)*5,y:P.y+33,vx:-Math.sign(P.vx)*30,vy:-18,life:.35,max:.35,col:'rgba(206,190,170,.35)',sz:2,g:0,gr:5})}}
- const m=mw();P.aim=Math.atan2(m.y-(P.y+16),m.x-(P.x+7));const faceM=m.x>P.x+P.w/2?1:-1;
- if(mouse.l||mouse.r||S.placing){P.face=faceM;P.look=P.aim}else if(S.time-(P.autoT??-9)<.45){P.face=P.autoF;P.look=P.autoA}
- else if(ax){P.face=ax>0?1:-1;P.look=P.face>0?0:Math.PI;P.movT=performance.now()}else if((mouse.mt||0)>(P.movT||0)){P.face=faceM;P.look=P.aim}else P.look=P.face>0?0:Math.PI;
+ const m=I?pAim(P):mw();P.aim=Math.atan2(m.y-(P.y+16),m.x-(P.x+7));const faceM=m.x>P.x+P.w/2?1:-1;
+ if(ML||MR||PLC){P.face=faceM;P.look=P.aim}else if(S.time-(P.autoT??-9)<.45){P.face=P.autoF;P.look=P.autoA}
+ else if(ax){P.face=ax>0?1:-1;P.look=P.face>0?0:Math.PI;P.movT=performance.now()}else if(((I?I.mt:mouse.mt)||0)>(P.movT||0)){P.face=faceM;P.look=P.aim}else P.look=P.face>0?0:Math.PI;
  P.inv-=dt;P.fireCd-=dt;P.useCd-=dt;P.anim+=Math.abs(P.vx)*dt*.09;P.mining=false;
  if(S.time-P.lastHurt>4&&P.hp<P.maxHp)P.hp=Math.min(P.maxHp,P.hp+6*dt);
- if(P.recall>0){if(ax||jk){P.recall=0}else{P.recall+=dt;if(P.recall>=1.3){burst(P.x+7,P.y+17,'#8f7bff',18,150);P.x=core.x+core.w+8;P.y=core.y+core.h-P.h-2;P.vx=P.vy=0;P.recall=0;burst(P.x+7,P.y+17,'#8f7bff',18,150)}}}
+ if(P.recall>0){if(ax||jk){P.recall=0}else{P.recall+=dt;if(P.recall>=1.3){burst(P.x+7,P.y+17,'#8f7bff',18,150);P.x=P.p2?core.x-22:core.x+core.w+8;P.y=core.y+core.h-P.h-2;P.vx=P.vy=0;P.recall=0;burst(P.x+7,P.y+17,'#8f7bff',18,150)}}}
  if(P.tool===4&&!META.bh){META.bh=1;saveMeta();toast(T('t_bombhint'))}if(P.tool===2&&!META.bsh&&S.tut<0){META.bsh=1;saveMeta();toast(T('t_bshint'))}
- if(!S.placing){
-  if(SET.smart!==false){const sel=P.tool;if(mouse.r)placeBlock(m);
-   if(mouse.l){if(sel===2)placeBlock(m);else if(sel===3)placeTorch(m);else if(sel===4){}else{const near=Math.hypot(m.x-cxOf(P),m.y-(P.y+10))<=(REACH+.7)*TS||solid(Math.floor(m.x/TS),Math.floor(m.y/TS));const foe=enemies.some(e=>!e.dead&&Math.hypot(cxOf(e)-m.x,cyOf(e)-m.y)<26);
+ if(!PLC){
+  if(SET.smart!==false){const sel=P.tool;if(MR)placeBlock(m);
+   if(ML){if(sel===2)placeBlock(m);else if(sel===3)placeTorch(m);else if(sel===4){}else{const near=Math.hypot(m.x-cxOf(P),m.y-(P.y+10))<=(REACH+.7)*TS||solid(Math.floor(m.x/TS),Math.floor(m.y/TS));const foe=enemies.some(e=>!e.dead&&Math.hypot(cxOf(e)-m.x,cyOf(e)-m.y)<26);
     if(near&&!foe&&mineTarget(m)){P.tool=1;mineAt(m,dt)}else{P.tool=0;aimAssist();fire()}}}}
-  else{if(mouse.r||(mouse.l&&P.tool===1))mineAt(m,dt);if(mouse.l&&P.tool!==1){if(P.tool===0)fire();else if(P.tool===2)placeBlock(m);else if(P.tool===3)placeTorch(m)}}
-  if(SET.auto!==false&&!P.mining&&!mouse.l&&P.tool<=1)autoShoot()}
+  else{if(MR||(ML&&P.tool===1))mineAt(m,dt);if(ML&&P.tool!==1){if(P.tool===0)fire();else if(P.tool===2)placeBlock(m);else if(P.tool===3)placeTorch(m)}}
+  if(SET.auto!==false&&!P.mining&&!ML&&P.tool<=1)autoShoot()}
  if(!P.mining)P.swingT=0;
 }
 const SW=.3,REACH=3.3;
@@ -3802,7 +3850,7 @@ function shoot(x,y,a,spd,life,d,pierce,col,kb,chain,p){const qx=Math.floor(x/TS)
 const WFIRE={blaster:[11,5.5,1],scatter:[7.5,1.5,6],arc:[24,2,1],rail:[75,.8,1],rocket:[48,1.1,1],lance:[30,3,1]};
 // What one weapon does right now (Blaster level, character, perks, Gem Suit): damage per shot, shots per second, shots at once.
 function wStat(k){const f=WFIRE[k]||WFIRE.arc,lv=S.blaster;return{dmg:f[0]*Math.pow(1.3,lv-1)*S.mods.dmg*skinFx('dmg'),rate:f[1]*Math.pow(1.12,lv-1)*S.mods.fire,n:k==='blaster'&&lv>=4?3:f[2]}}
-function fire(){if(P.fireCd>0)return;const w=S.weapons[S.wi],lv=S.blaster,dm=Math.pow(1.3,lv-1)*S.mods.dmg*skinFx('dmg'),rm=Math.pow(1.12,lv-1)*S.mods.fire,a0=P.aim,ox=P.x+7+Math.cos(a0)*16,oy=P.y+16+Math.sin(a0)*16;
+function fire(){if(P.fireCd>0)return;const w=curW(),lv=S.blaster,dm=Math.pow(1.3,lv-1)*S.mods.dmg*skinFx('dmg'),rm=Math.pow(1.12,lv-1)*S.mods.fire,a0=P.aim,ox=P.x+7+Math.cos(a0)*16,oy=P.y+16+Math.sin(a0)*16;
  if(w==='blaster'){P.fireCd=1/(WFIRE.blaster[1]*rm);const sp=lv>=4?[-.13,0,.13]:[0];for(const s of sp)shoot(ox,oy,a0+s+(Math.random()-.5)*.03,780,.55,WFIRE.blaster[0]*dm,lv>=6?2:lv>=3?1:0,'124,245,255',40,0);sfx('shoot');spark(ox,oy,'#7cf5ff')}
  else if(w==='scatter'){P.fireCd=1/(WFIRE.scatter[1]*rm);for(let k=0;k<WFIRE.scatter[2];k++)shoot(ox,oy,a0+(Math.random()-.5)*.55,620+Math.random()*160,.3,WFIRE.scatter[0]*dm,0,'255,170,120',170,0);P.vx-=Math.cos(a0)*120;shake(2.5);sfx('blast');spark(ox,oy,'#ffb487')}
  else if(w==='rail'){P.fireCd=1/(WFIRE.rail[1]*rm);shoot(ox,oy,a0,2400,.4,WFIRE.rail[0]*dm,6,'255,236,160',110,0);P.vx-=Math.cos(a0)*160;shake(3.5);sfx('rail');spark(ox,oy,'#ffe9a0');flashes.push({x:ox,y:oy,r:60,life:.12,max:.12})}
@@ -3885,7 +3933,7 @@ function boom(x,y,R,src,friendly){
  for(let ty=ty0-r;ty<=ty0+r;ty++)for(let tx=tx0-r;tx<=tx0+r;tx++)if(Math.hypot(tx*TS+10-x,ty*TS+10-y)<=R)damageTile(tx,ty,70,false);
  for(const t of turrets.slice())if(Math.hypot(t.x+10-x,t.y+10-y)<R+10){t.hp-=40;t.flash=.15;if(t.hp<=0)destroyTurret(t)}
  if(Math.hypot(cxOf(core)-x,cyOf(core)-y)<R+24)damageCore(30);
- if(!P.dead&&Math.hypot(cxOf(P)-x,cyOf(P)-y)<R+10)hurtPlayer(22,Math.sign(P.x-x)||1);
+ for(const p of PLS())if(!p.dead&&Math.hypot(cxOf(p)-x,cyOf(p)-y)<R+10)asP(p,()=>hurtPlayer(22,Math.sign(p.x-x)||1));
  if(friendly)for(const o of enemies)if(o!==src&&!o.dead&&Math.hypot(cxOf(o)-x,cyOf(o)-y)<R)hurtEnemy(o,30);
  rings.push({x,y,r:R,life:.4,max:.4,col:'255,122,61'});flashes.push({x,y,r:R*2.4,life:.3,max:.3});burst(x,y,'#ff7a3d',24,220);burst(x,y,'#ffd2b8',10,140);shake(7);sfx('boom')}
 function detonate(e){if(e.dead)return;e.dead=true;boom(cxOf(e),cyOf(e),2.6*TS,e,false)}
@@ -3997,7 +4045,7 @@ function flyAI(e,dt){if(e.heal){menderAI(e,dt);return}
  e.vx=Math.cos(a)*sp+e.kb;e.vy=Math.sin(a)*sp+Math.sin(S.time*5+e.seed)*45;e.kb*=Math.pow(.002,dt);e.x+=e.vx*dt;e.y+=e.vy*dt;e.dir=e.vx>0?1:-1;
  if(ov(e,tgt,2)&&e.atk<=0){strike(e,tgt===P?'p':'c');e.atk=e.cd;if(e.drain&&tgt===P&&P.lastHurt===S.time){P.fuel=0;ftext(cxOf(P),P.y-12,T('f_drain'),'#7cd8ff',12)}}}
 function updateEnemies(dt){
- for(let k=0;k<enemies.length;k++){const e=enemies[k];if(e.dead)continue;e.atk-=dt;e.flash-=dt;e.slow-=dt;e.swing-=dt;
+ for(let k=0;k<enemies.length;k++){const e=enemies[k];if(e.dead)continue;if(P2)P=nearPl(cxOf(e),cyOf(e));e.atk-=dt;e.flash-=dt;e.slow-=dt;e.swing-=dt;
   if(e.burn>0){e.burn-=dt;e.hp-=7*dt;if(Math.random()<.25)parts.push({x:e.x+Math.random()*e.w,y:e.y+Math.random()*e.h,vx:(Math.random()-.5)*30,vy:-50,life:.4,max:.4,col:Math.random()<.5?'#ff7a3d':'#ffd08a',sz:3,g:-60});if(e.hp<=0){e.dead=true;onKill(e);continue}}
   e.age=(e.age||0)+dt;if(e.under&&e.age>95&&!e.warped){e.warped=true;const sd=cxOf(e)<cxOf(core)?-1:1,col=clamp(Math.floor(cxOf(core)/TS)+sd*7,3,W-4),ty=topSolid(col)-1;e.x=col*TS+TS/2-e.w/2;e.y=ty*TS+TS/2-e.h/2;e.tx=col;e.ty=ty;e.trail=[];burst(cxOf(e),cyOf(e),'#8a5a36',14,140)}
   if(!e.boss&&!e.fly&&!e.under&&e.age>75&&!e.warped&&!ov(e,core,8)){e.warped=true;const sd=cxOf(e)<cxOf(core)?-1:1,col=clamp(Math.floor(cxOf(core)/TS)+sd*16,3,W-4);e.x=col*TS+TS/2-e.w/2;burrow(e)}
@@ -4005,7 +4053,7 @@ function updateEnemies(dt){
   if(e.boss&&!e.dead){e.sumT-=dt;if(e.sumT<=0){e.sumT=e.final?4.5:7;e.sumK++;const t=e.under?'burrower':e.final&&e.sumK%2===0?'bomber':'crawler';const ne=spawnAt(t,cxOf(e),e.y+e.h-1);if(e.under)ne.trail=[];burst(cxOf(e),e.y+e.h-8,e.col,10,120)}
    if(e.pulse||e.lob){e.abT=(e.abT===undefined?4:e.abT)-dt;if(e.abT<=0){if(e.pulse){e.abT=7;frostPulse(e)}else{e.abT=2.6;lobFire(e)}}}}
   if(e.y>H*TS)e.dead=true}
- enemies=enemies.filter(e=>!e.dead)}
+ if(P1)P=P1;enemies=enemies.filter(e=>!e.dead)}
 
 /* ----- Events (v1.5) ----- */
 // Each morning from day 2 may bring one event, picked from the world seed and the day (a reload gives the same one): a meteor
@@ -4147,7 +4195,7 @@ function updateProjectiles(dt){const tg=hitList();
  shells=shells.filter(s=>!s.dead);
  for(const s of eshots){s.age+=dt;s.life-=dt;s.vy+=s.g*dt;s.x+=s.vx*dt;s.y+=s.vy*dt;let hit=false;
   if(s.age>.05&&solidP(Math.floor(s.x/TS),Math.floor(s.y/TS)))hit=true;
-  if(!hit&&!P.dead&&s.x>P.x-3&&s.x<P.x+P.w+3&&s.y>P.y-3&&s.y<P.y+P.h+3){hurtPlayer(s.dmg,Math.sign(s.vx)||1);hit=true}
+  if(!hit)for(const p of PLS())if(!p.dead&&s.x>p.x-3&&s.x<p.x+p.w+3&&s.y>p.y-3&&s.y<p.y+p.h+3){asP(p,()=>hurtPlayer(s.dmg,Math.sign(s.vx)||1));hit=true;break}
   if(!hit)for(const t of turrets)if(s.x>t.x-2&&s.x<t.x+TS+2&&s.y>t.y-6&&s.y<t.y+TS){t.hp-=s.dmg;t.flash=.12;if(t.hp<=0)destroyTurret(t);hit=true;break}
   if(!hit&&s.x>core.x&&s.x<core.x+core.w&&s.y>core.y&&s.y<core.y+core.h){damageCore(s.dmg);hit=true}
   if(hit||s.life<=0){s.dead=true;burst(s.x,s.y,'#ff8a5c',8,90)}}
@@ -4155,11 +4203,11 @@ function updateProjectiles(dt){const tg=hitList();
 function updateFx(dt){
  updateCorpses(dt);
  for(const p of parts){p.vy+=p.g*dt;let nx=p.x+p.vx*dt,ny=p.y+p.vy*dt;if(p.bl){const tx=Math.floor(nx/TS),ty=Math.floor(ny/TS);if(solid(tx,ty)){if(p.vy>0&&!solid(tx,ty-1))addStain(nx,ty*TS,p.bl,4);p.life=0;continue}}if(p.b){if(solid(Math.floor(nx/TS),Math.floor(p.y/TS))){p.vx*=-.35;nx=p.x}if(solid(Math.floor(nx/TS),Math.floor(ny/TS))){if(p.vy>0){p.vy*=-.3;p.vx*=.6}else p.vy*=-.2;ny=p.y}}p.x=nx;p.y=ny;p.life-=dt}parts=parts.filter(p=>p.life>0);if(stains.length){for(const s of stains)s.life-=dt;stains=stains.filter(s=>s.life>0&&stainOk(s))}
- for(const d of drops){d.t+=dt;const px=cxOf(P),py=cyOf(P),dist=Math.hypot(px-d.x,py-d.y);
+ for(const d of drops){d.t+=dt;if(P2)P=nearPl(d.x,d.y);const px=cxOf(P),py=cyOf(P),dist=Math.hypot(px-d.x,py-d.y);
   if(!P.dead&&d.t>.4&&(dist<Math.max((S.deco&&S.deco.pet?11:S.cozy?8:6)*TS*(S.mods.magnet||1),petMagnet()*TS)||d.t>4)){const a=Math.atan2(py-d.y,px-d.x);d.vx+=Math.cos(a)*2200*dt;d.vy+=Math.sin(a)*2200*dt;d.vx*=.9;d.vy*=.9;d.x+=d.vx*dt;d.y+=d.vy*dt}
   else{d.vy=Math.min(700,d.vy+900*dt);let nx=d.x+d.vx*dt,ny=d.y+d.vy*dt;if(solid(Math.floor(nx/TS),Math.floor(d.y/TS))){d.vx*=-.4;nx=d.x}if(solid(Math.floor(nx/TS),Math.floor(ny/TS))){if(d.vy>0){d.vy*=-.35;d.vx*=.7}else d.vy=0;ny=d.y}d.x=nx;d.y=ny}
   if(!P.dead&&dist<16){d.got=true;S.ore[d.k]++;pickupText(d.k,1,px,P.y-6);pulseChip(d.k);sfx(d.k==='x'?'zap':'coin')}}
- drops=drops.filter(d=>!d.got);if(S.hitFx)S.hitFx.t-=dt;
+ if(P1)P=P1;drops=drops.filter(d=>!d.got);if(S.hitFx)S.hitFx.t-=dt;
  for(const t of texts){t.y-=24*dt;t.life-=dt}texts=texts.filter(t=>t.life>0);
  for(const r of rings)r.life-=dt;rings=rings.filter(r=>r.life>0);
  for(const f of flashes)f.life-=dt;flashes=flashes.filter(f=>f.life>0);
@@ -4218,18 +4266,18 @@ function gameOver(){stCommit();safe(heroTick,'hero');const nights=S.day-1;let be
  refreshMenu();setMode('over');sfx('boom')}
 
 /* ================= UPDATE ================= */
-function update(dt){HVC={};
+function update(dt){HVC={};if(P1&&P!==P1)P=P1;
  S.time+=dt;META.st.time=(META.st.time||0)+dt;
  updateTut();if(S.tip){S.tip.life-=dt;if(S.tip.life<=0)S.tip=null}
  if(S.phase==='day'){if(!(S.tut>=0&&S.tut<4)&&!S.cozy)S.t-=dt;S.dawnT=Math.max(0,(S.dawnT||0)-dt);caveBats(dt);
   if(S.t<=10&&!S.warned){S.warned=true;toast(Math.floor((P.y+P.h)/TS)-SURF>6?T('t_night_r'):T('t_night'))}
   if(S.t<=0)startNight(false)}
  else{if(S.spawnQ.length){S.spawnT-=dt;if(S.spawnT<=0){const it=S.spawnQ.shift(),ne=spawnEdge(it.type,it.side,it.elite);if(S.storm&&ne)ne.spd*=EVT.stormSpd;S.spawnT=it.gap}}else if(enemies.length===0){endNight();return}}
- if(S.mods.coreRegen&&core.hp<core.maxHp)core.hp=Math.min(core.maxHp,core.hp+S.mods.coreRegen*dt);if(S.mods.medic&&!P.dead&&P.hp<P.maxHp)P.hp=Math.min(P.maxHp,P.hp+S.mods.medic*dt);
- updatePlayer(dt);updateChests();updateFinds();updateBombs(dt);lavaCheck();updateVillage(dt);if(FF&&(FFJ||ffDirty&&enemies.some(e=>e.under)))safe(ffAsync,'ff');updateEnemies(dt);safe(()=>heartUpdate(dt),'heart');safe(()=>updateEvents(dt),'events');updateTurrets(dt);updateProjectiles(dt);safe(()=>petUpdate(dt),'pet');updateFx(dt);
- S.revealT-=dt;if(S.revealT<=0&&!P.dead){S.revealT=.2;{const dp=Math.floor((P.y+P.h)/TS)-surf[clamp(Math.floor(cxOf(P)/TS),0,W-1)];S.maxD=Math.max(S.maxD||0,dp);if(dp>(META.st.depth||0))META.st.depth=dp;if(dp>=74)achv('deep');if(dp>=RIFT_D&&hasRift())achv('rift')}questTick();reveal(Math.floor(cxOf(P)/TS),Math.floor(cyOf(P)/TS),9)}
+ if(S.mods.coreRegen&&core.hp<core.maxHp)core.hp=Math.min(core.maxHp,core.hp+S.mods.coreRegen*dt);
+ if(P2)coopTick(dt);for(const p of PLS())asP(p,()=>{if(S.mods.medic&&!P.dead&&P.hp<P.maxHp)P.hp=Math.min(P.maxHp,P.hp+S.mods.medic*dt);updatePlayer(dt);updateChests();updateFinds();lavaCheck()});updateBombs(dt);updateVillage(dt);if(FF&&(FFJ||ffDirty&&enemies.some(e=>e.under)))safe(ffAsync,'ff');updateEnemies(dt);safe(()=>{const h=HRT;asP(h&&P2?nearPl(cxOf(h),cyOf(h)):P,()=>heartUpdate(dt))},'heart');safe(()=>updateEvents(dt),'events');updateTurrets(dt);updateProjectiles(dt);safe(()=>petUpdate(dt),'pet');updateFx(dt);
+ S.revealT-=dt;if(S.revealT<=0&&PLS().some(p=>!p.dead)){S.revealT=.2;for(const p of PLS())if(!p.dead)asP(p,()=>{const dp=Math.floor((P.y+P.h)/TS)-surf[clamp(Math.floor(cxOf(P)/TS),0,W-1)];S.maxD=Math.max(S.maxD||0,dp);if(dp>(META.st.depth||0))META.st.depth=dp;if(dp>=74)achv('deep');if(dp>=RIFT_D&&hasRift())achv('rift');reveal(Math.floor(cxOf(P)/TS),Math.floor(cyOf(P)/TS),9)});questTick()}
  const m=mw();S.hover=S.placing?null:turrets.find(t=>m.x>=t.x-3&&m.x<=t.x+TS+3&&m.y>=t.y-10&&m.y<=t.y+TS+2)||null;
- const tx=cxOf(P)-VW/2,ty=cyOf(P)-VH/2;
+ const fc=camFocus(),tx=cxOf(fc)-VW/2,ty=cyOf(fc)-VH/2;
  cam.x+=(tx-cam.x)*Math.min(1,dt*7);cam.y+=(ty-cam.y)*Math.min(1,dt*7);
  cam.x=clamp(cam.x,0,Math.max(0,W*TS-VW));cam.y=clamp(cam.y,0,Math.max(0,H*TS-VH));
  if(core.hp<=0){core.hp=0;if(S.cozy)coreDormant();else gameOver()}
@@ -4340,12 +4388,12 @@ function drawEnemy(e){if(e.under){drawBurrower(e);eliteMark(e);return}const d=ED
  if(e.boss)glows.push([cxOf(e)+e.dir*e.w*.22,e.y+e.h*.68,e.final?22:16,e.final?'209,77,255':'255,120,90',.5]);eliteMark(e)}
 function drawPlayer(){if(P.dead)return;if(P.inv>0&&((S.time*20)|0)%2===0&&mode==='play')return;
  const x=Math.round(P.x),y=Math.round(P.y)+(P.mining&&P.swingT/SW>.88?1:0),f=P.face;
- const fr=!P.onGround?CHAR.jump:Math.abs(P.vx)>10?CHAR.walk[Math.floor(P.anim*2.2)%4]:CHAR.idle[Math.floor(S.time*1.6)%2];
+ const CS=P.chs||CHAR,fr=!P.onGround?CS.jump:Math.abs(P.vx)>10?CS.walk[Math.floor(P.anim*2.2)%4]:CS.idle[Math.floor(S.time*1.6)%2];
  ctx.fillStyle='rgba(0,0,0,.25)';if(P.onGround){ctx.beginPath();ctx.ellipse(x+7,y+34,9,3,0,0,6.283);ctx.fill()}
  if(f<0){ctx.save();ctx.translate(x+7,0);ctx.scale(-1,1);ctx.drawImage(fr,-13,y-6,26,44);ctx.restore()}else ctx.drawImage(fr,x-6,y-6,26,44);
  if(P.jetting){glows.push([f>0?x-3:x+17,y+26,16,'143,123,255',.75]);glows.push([f>0?x-3:x+17,y+30,9,'200,240,255',.8])}
  ctx.save();ctx.translate(x+7+f*2,y+15);ctx.rotate(P.mining?P.mineAim:(P.look??P.aim));if(f<0)ctx.scale(1,-1);
- const tool=P.mining?1:P.tool,w=S.weapons[S.wi];
+ const tool=P.mining?1:P.tool,w=curW();
  if(tool===0){if(w==='scatter'){ctx.fillStyle='#ffb487';ctx.fillRect(3,-2.5,13,5);ctx.fillStyle='#ff7a3d';ctx.fillRect(14,-3,4,6)}else if(w==='arc'){ctx.fillStyle='#c9b8ff';ctx.fillRect(3,-2,14,4);ctx.fillStyle='#eafff9';ctx.fillRect(16,-1.5,3,3)}else{ctx.fillStyle='#c9d3ff';ctx.fillRect(3,-2,13,5);ctx.fillStyle='#3ef0c3';ctx.fillRect(14,-1,3,3)}ctx.fillStyle='#4a5590';ctx.fillRect(5,2,3,4)}
  else if(tool===1){let off=0;if(P.mining){const q=P.swingT/SW;off=q<.7?lerp(.35,-2.1,1-Math.pow(1-q/.7,2)):lerp(-2.1,.35,Math.pow((q-.7)/.3,2))}ctx.rotate(off);ctx.fillStyle='#8a6a4a';ctx.fillRect(0,-1.5,17,3);ctx.fillStyle='#cfdcf0';ctx.beginPath();ctx.moveTo(13,-9);ctx.quadraticCurveTo(20,0,13,9);ctx.lineTo(16,9);ctx.quadraticCurveTo(23,0,16,-9);ctx.closePath();ctx.fill();ctx.fillStyle='#9aa6c0';ctx.fillRect(13,-2,4,4)}
  else if(tool===2){ctx.fillStyle='#5d6292';ctx.fillRect(6,-5,9,9);ctx.fillStyle='rgba(22,24,52,.55)';ctx.fillRect(6,-1,9,1.5)}
@@ -4407,7 +4455,7 @@ function drawOverlay(cx,cy){
  for(const e of enemies){if(e.boss||e.hp>=e.maxHp)continue;const bw=Math.max(18,e.w+4),bx=cxOf(e)-bw/2,by=e.y-8;ctx.fillStyle='rgba(5,7,22,.7)';ctx.fillRect(bx-1,by-1,bw+2,5);ctx.fillStyle='#ff5d73';ctx.fillRect(bx,by,bw*clamp(e.hp/e.maxHp,0,1),3)}
  for(const t of turrets){if(t.hp>=t.maxHp)continue;ctx.fillStyle='rgba(5,7,22,.7)';ctx.fillRect(t.x,t.y-10,20,4);ctx.fillStyle='#3ef0c3';ctx.fillRect(t.x+1,t.y-9,18*clamp(t.hp/t.maxHp,0,1),2)}
  if(mode==='play'&&(S.phase==='night'||core.hp<core.maxHp)){const bw=56,bx=cxOf(core)-bw/2,by=core.y-14;ctx.fillStyle='rgba(5,7,22,.7)';ctx.fillRect(bx-1,by-1,bw+2,6);ctx.fillStyle='#3ef0c3';ctx.fillRect(bx,by,bw*clamp(core.hp/core.maxHp,0,1),4)}
- if(mode==='play'&&!P.dead&&P.fuel<fuelMax()-.01){const bw=22,bx=cxOf(P)-bw/2,by=P.y-9;ctx.fillStyle='rgba(5,7,22,.7)';ctx.fillRect(bx-1,by-1,bw+2,4);ctx.fillStyle='#a996ff';ctx.fillRect(bx,by,bw*P.fuel/fuelMax(),2)}
+ if(mode==='play')for(const p of PLS())if(!p.dead&&p.fuel<fuelMax()-.01){const bw=22,bx=cxOf(p)-bw/2,by=p.y-9;ctx.fillStyle='rgba(5,7,22,.7)';ctx.fillRect(bx-1,by-1,bw+2,4);ctx.fillStyle=p.p2?'#3ef0c3':'#a996ff';ctx.fillRect(bx,by,bw*p.fuel/fuelMax(),2)}
  if(mode==='play'&&!P.dead){const m=mw(),tx=Math.floor(m.x/TS),ty=Math.floor(m.y/TS);
   if(S.placing){const ok=validTurretCell(tx,ty),d=TDEF[S.placing.type];ctx.globalAlpha=.55;drawTurret({type:S.placing.type,x:tx*TS,y:ty*TS,ang:-1.57,flash:0,lvl:1});ctx.globalAlpha=1;
    brk(tx*TS,ty*TS,TS,TS,ok?'rgba(255,255,255,.9)':'rgba(255,93,115,.9)',2);
@@ -4429,7 +4477,7 @@ function render(){
  const cx=Math.round(cam.x+sx),cy=Math.round(cam.y+sy);
  drawSky(cx,cy);drawMountains(cx,cy);if(S&&mode!=='menu'&&S.weather&&S.weather!=='clear'){ctx.fillStyle=S.weather==='rain'?'rgba(28,34,56,.4)':'rgba(40,46,70,.22)';ctx.fillRect(0,0,VW,VH)}
  ctx.save();ctx.translate(-cx,-cy);
- drawDeco(cx);drawTiles(cx,cy);drawStains(cx,cy);drawChests(cx,cy);drawFinds(cx,cy);safe(()=>drawVillage(cx,cy),'village');safe(()=>drawFarm(cx),'farm');safe(drawEvents,'events');if(S.weather==='rain')safe(()=>drawRain(cx,cy),'rain');drawTorches(cx,cy);drawCore();for(const t of turrets)drawTurret(t);safe(drawHeart,'heart');for(const e of enemies)drawEnemy(e);drawCorpses();drawPlayer();safe(drawPet,'pet');drawDrops();drawBombs();drawParts();
+ drawDeco(cx);drawTiles(cx,cy);drawStains(cx,cy);drawChests(cx,cy);drawFinds(cx,cy);safe(()=>drawVillage(cx,cy),'village');safe(()=>drawFarm(cx),'farm');safe(drawEvents,'events');if(S.weather==='rain')safe(()=>drawRain(cx,cy),'rain');drawTorches(cx,cy);drawCore();for(const t of turrets)drawTurret(t);safe(drawHeart,'heart');for(const e of enemies)drawEnemy(e);drawCorpses();for(const p of PLS())asP(p,()=>{drawPlayer();drawTag()});safe(drawPet,'pet');drawDrops();drawBombs();drawParts();
  ctx.restore();
  drawLighting(cx,cy);drawGlow(cx,cy);if(mode!=='photo')drawOverlay(cx,cy)}
 
@@ -4448,7 +4496,7 @@ function drawMini(){mctx.drawImage(mbase,0,0);
  if(S.vein&&S.vein.d===S.day&&Math.floor(performance.now()/400)%2===0){mctx.fillStyle='#eaffff';mctx.fillRect(S.vein.tx-2,S.vein.ty-2,4,4)}
  if(HRT&&!HRT.dead&&(S.maxD||0)>=74){mctx.fillStyle='#e07bff';mctx.fillRect(Math.floor(cxOf(HRT)/TS)-2,Math.floor(cyOf(HRT)/TS)-2,4,4)}
  mctx.fillStyle='#3ef0c3';mctx.fillRect(Math.floor(cxOf(core)/TS)-2,Math.floor(cyOf(core)/TS)-2,4,4);
- if(!P.dead&&Math.floor(performance.now()/300)%2===0){mctx.fillStyle='#ffffff';mctx.fillRect(Math.floor(cxOf(P)/TS)-1,Math.floor(cyOf(P)/TS)-1,3,3)}}
+ if(!P.dead&&Math.floor(performance.now()/300)%2===0){mctx.fillStyle='#ffffff';mctx.fillRect(Math.floor(cxOf(P)/TS)-1,Math.floor(cyOf(P)/TS)-1,3,3)}if(P2&&!P2.dead&&Math.floor(performance.now()/300)%2===0){mctx.fillStyle='#3ef0c3';mctx.fillRect(Math.floor(cxOf(P2)/TS)-1,Math.floor(cyOf(P2)/TS)-1,3,3)}}
 
 /* ================= HUD ================= */
 let lhT=0;function layoutHud(){if(hc.lblL!==LANG){hc.lblL=LANG;const ls=[...document.querySelectorAll('#tl .lbl')];ls.forEach(e=>{e.style.width='auto'});const w=Math.max(40,...ls.map(e=>Math.ceil(e.scrollWidth)));ls.forEach(e=>{e.style.width=w+'px'})}
@@ -4462,7 +4510,7 @@ function setW(id,p){const v=Math.round(clamp(p,0,1)*1000)/10+'%';if(hc[id]!==v){
 function hud(){{const ms=$('msn'),q=QUESTS[S.quest],show=mode==='play'&&S.tut<0&&!!q;ms.classList.toggle('hidden',!show);if(show){const v=Math.min(q.n,q.v());setTxt('msnT',T(q.k));setTxt('msnN',v+' / '+q.n);setW('msnBar',v/q.n)}}{const nb=$('nightBtn');const show=mode==='play'&&S.phase==='day'&&!(S.tut>=0&&S.tut<5);nb.classList.toggle('hidden',!show);const nk=LANG+(S.peace?'p':'');if(show&&nb.dataset.l!==nk){nb.dataset.l=nk;nb.textContent=T(S.peace?'nb_peace':'nb')}}
  if(!(mode==='play'||mode==='shop'||mode==='paused'||mode==='perk'||mode==='intro'))return;
  setW('coreBar',core.hp/core.maxHp);setTxt('coreTxt',Math.ceil(core.hp)+' / '+core.maxHp);
- setW('hpBar',P.hp/P.maxHp);setTxt('hpTxt',P.dead?F('h_down',{s:Math.ceil(P.respawnT)}):Math.ceil(P.hp)+' / '+P.maxHp);
+ setW('hpBar',P.hp/P.maxHp);$('p2Row').classList.toggle('hidden',!P2);if(P2){setW('p2Bar',P2.hp/P2.maxHp);setTxt('p2Txt',P2.dead?F('h_down',{s:Math.ceil(P2.respawnT)}):Math.ceil(P2.hp)+' / '+P2.maxHp)}setTxt('hpTxt',P.dead?F('h_down',{s:Math.ceil(P.respawnT)}):Math.ceil(P.hp)+' / '+P.maxHp);
  setW('jetBar',P.fuel/fuelMax());setTxt('jetTxt',P.jetting?T('h_boost'):P.fuel<fuelMax()-.01?T('h_rech'):T('h_hold'));
  if(TOUCH){const hv=!!S.hover&&mode==='play';$('tbUp').classList.toggle('hidden',!hv||(S.hover.lvl>=3&&(!!S.hover.m||!MAST[S.hover.type])));$('tbSell').classList.toggle('hidden',!hv);$('tbTalk').classList.toggle('hidden',!(mode==='play'&&talkPick()));$('tbSwap').classList.toggle('hidden',S.weapons.length<2&&P.tool!==2);$('tbDown').classList.toggle('hidden',!(mode==='play'&&!P.dead&&(isPlat(Math.floor(cxOf(P)/TS),Math.floor((P.y+P.h+1)/TS))||keys[KB.down])))}
  $('tl').classList.toggle('alert',S.time-S.coreHitT<.3);$('tl').classList.toggle('low',!P.dead&&P.hp<P.maxHp*.3);$('tl').classList.toggle('corelow',core.hp<core.maxHp*.3);
@@ -4502,7 +4550,7 @@ function frame(now){requestAnimationFrame(frame);HVC={};const raw=now-last,dt=Ma
 buildVillageArt();buildTraderArt();newRun();applyLang();setMode('menu');requestAnimationFrame(frame);
 // Test hook for the automated tests: exposed for local files / localhost (the Python tests) or with ?debug.
 // Hidden on a public website and in the Electron/Steam build (main.js adds ?debug for npm start and --dh-debug).
-if((!window.steamBridge&&(location.protocol==='file:'||/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)))||/[?&]debug\b/.test(location.search))window.__DH={get S(){return S},get P(){return P},get core(){return core},get enemies(){return enemies},get stains(){return stains},get corpses(){return corpses},VOICE,VVOL,EVOICE,sfxPos,get HSTOP(){return HSTOP},hitStop,get parts(){return parts},hurtEnemy,get turrets(){return turrets},get mode(){return mode},get tiles(){return tiles},
+if((!window.steamBridge&&(location.protocol==='file:'||/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)))||/[?&]debug\b/.test(location.search))window.__DH={get S(){return S},get P(){return P},get P1(){return P1},get P2(){return P2},PIN,coopOn,coopFix,coopSet,coopUI,pollP2,pollPad,nearPl,get eshots(){return eshots},get drops(){return drops},cam,boom,render,setLang,saveMeta,get KB(){return KB},camFocus,pAim,mkP2,get core(){return core},get enemies(){return enemies},get stains(){return stains},get corpses(){return corpses},VOICE,VVOL,EVOICE,sfxPos,get HSTOP(){return HSTOP},hitStop,get parts(){return parts},hurtEnemy,get turrets(){return turrets},get mode(){return mode},get tiles(){return tiles},
  start,cont,startNight,tutTarget,pickPerk,buildFF,markDirty,get chests(){return chests},get lava(){return lava},get FF(){return FF},tick:n=>{for(let i=0;i<n;i++){if(mode!=='play')break;update(1/30)}},setModeRaw:m=>{mode=m},spawnAt,villageDawn,comfort,openNpc,openShop,buy,tryPlace,spawnEdge,upgradeTurret,sellTurret,keys,mouse,cam,endNight,save,readSave,get META(){return META},PERKS,QUESTS,VIL,DECO_DEF,perkPool,tStat,tCost,hurtPlayer,damageCore,gameOver,dayKey,openLab,openMap,openPhoto,closePhoto,openRecords,openCredits,seedCode,parseSeed,SKINS,get WS(){return WS},get LOWG(){return LOWG},peaceDawn,questTick,get finds(){return finds},get bombs(){return bombs},FINDS,MAST,EDEF,throwBomb,takeFind,openMast,pickMast,waveFor,frostPulse,lobFire,openJournal,get ACH(){return ACH},NPCS,TQ,get eshots(){return eshots},get torches(){return torches},get explored(){return explored},reveal,perkRec,get perkOpts(){return perkOpts},bombSpot,T,KL,setDev,get INDEV(){return INDEV},get W(){return W},get H(){return H},get WSZ(){return WSZ},get surf(){return surf},WSIZES,worldCode,parseSize,newRun,load,get mini(){return mini},get HRT(){return HRT},get METS(){return METS},BSTYLES,cycleBlock,placeBlock,moveBody,get PAD(){return PAD},dayEventOf,stormNight,dayEvent,launchMeteor,traderOffers,TRADES,openNpc,nearNpc,STORM_BONUS,EVT,HEART,UPS,WDEF,fire,damageTile,breakTile,get drops(){return drops},hasRift,growWorld,
  get lights(){return lights},CROPS,RECIPES,openFarm,nearFarm,talkPick,plantCrop,harvestPlot,cook,canCook,mealFx,plotX,plotGY,fireX,farmFix,get fmAt(){return fmAt},renderShop,hud,CURSES,curseBonus,curseWave,weekKey,weekSeed,weekCurses,playerLightR,calcShards,expireWeekly,weeklyScore,openModes,
  get SHOP(){return SHOP},skinFx,skinFix,wornSkin,shopCall,shopInit,openTopup,closeTopup,renderTopup,openGemShop,openPreview,SHOP_PV,SHOP_BV,bunList,bunSave,bunState,LINKS,tuBuy,get tuPrev(){return tuPrev},gemLeft,SHOP_MS,F,set shopReMs(v){shopReMs=v},fmtPrice,renderLab,gemSkin,get CHAR(){return CHAR},SKINSETS,CHARSETS,get bullets(){return bullets},get shells(){return shells},WFIRE,wStat,TDEF,openMBook,closeMBook,mbKills,MB_ORDER,MB_TR,L,bossNight,ESPR,ICON,get mbSel(){return mbSel},get NST(){return NST},EDEF,HEART,onPress,heartDie,

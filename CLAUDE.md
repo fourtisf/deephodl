@@ -53,7 +53,7 @@ npm install                 # electron, electron-builder, steamworks.js
 npm start                   # run in Electron
 npm run dist:win            # Windows build -> dist/
 pip install playwright && python -m playwright install chromium
-python tests/run_all.py     # fast suite (smoke, tutorial, cozy, gamepad, flowfield, i18n, save, touch, demo, content, extras, combat, padui, world, farm, curses, build, shop, bestiary, monsters, hero) + Node shop tests (shop_server, shop_client, shop_e2e) + Electron shell test
+python tests/run_all.py     # fast suite (smoke, tutorial, cozy, gamepad, flowfield, i18n, save, touch, demo, content, extras, combat, padui, world, farm, curses, build, shop, bestiary, monsters, hero, coop) + Node shop tests (shop_server, shop_client, shop_e2e) + Electron shell test
 npm run test:electron       # Electron shell test only (saves, fullscreen, __DH hidden when packaged)
 python tests/run_all.py --soak   # + 13-night soak in both modes
 ```
@@ -144,6 +144,7 @@ Sections are marked with `/* ===== NAME` or `/* ----- name ----- */` comments.
 | v1.7 monsters | `EDEF.splitter`/`mite`/`driller`/`mender`/`wyrm` (appended; on top of the old waves at the end of `waveFor()`), `splitUp()` (Splitter death), `menderAI()` (heals, never attacks), Wyrm via `spawnUnder()`/`burrowAI()`/`drawBurrower()`, `bossNight()` includes it |
 | Monster Book | `MB_ORDER`, `MB_TR` (traits, `bt_*`), `mbKills()` (lifetime `META.st.k_<type>` + `NST` + `S.kt`), `mbData()`, `mbImg()`, `renderMBook()`, `openMBook(back)`/`closeMBook()`, mode `mbook`, texts `d_e_*`/`te_*`, `data-mb` |
 | Hero screen (v1.7, `/* ----- hero: gear, level and skills, pets, daily missions ----- */`) | `GEAR`/`GEAR2`/`RAR_*`, `gearFound()` (night drops wait in `NGEAR` until `stCommit()`), `gearKeep()`; `SKILLS`, `lvOf()`, `skPts()`; `PETS`, `PETV`, `HPET`, `petUpdate()`, `drawPet()`, `buildPetArt()`; `MISS`, `missDay()`, `missCheck()` (`q_<id>` counters from `stAdd()`); `heroV(k)` (0 in Daily/Weekly) used by `skinFx()`, `skinFix()`, `hurtPlayer()`, `tileHP()`, `tCost()`, `fuelMax()`; `heroFix()` repairs `META.gear/sk/pets`; screen `openHero()`/`renderHero()`/`heroAct()`, mode `hero`, `data-hero`, texts `he_*`, `gb_*`, `gsl_*`, `rr_*`, `mi_*`, `d_pt_*` |
+| Co-op (v1.7, `/* ----- co-op: a second player on the same screen ----- */`) | `P` is the player being updated or drawn, `P1` player 1, `P2` player 2 (or null); `PLS()`, `asP(p,fn)`, `nearPl(x,y)` (used per monster in `updateEnemies()` and per drop), `PIN` (player 2 input from `pollP2()`, called in `pollPad()`), `pAim()`, `curW()` (player 2 weapon `P2.wi`), `coopOn()` (`META.sel.coop`, off in Daily/Weekly), `coopFix()` (end of `newRun()`/`loadRaw()`, player 2 is never saved), `camFocus()`, `coopTick()`, `drawTag()`, mode picker `#coopSeg`/`data-co`, HUD `#p2Row` |
 | Credits | `openCredits()`, mode `cred`, `CREDIT_BY` |
 | World size | `WSIZES`, `setWorld()`, `sizeOf()`, `sizeUI()`, `worldCode()`/`parseSize()`; old saves: `growWorld()` (keeps the dug rows, regenerates the rest) |
 | Rift Depths and Rift Heart | tiles `RIFTROCK`, `RIFTORE`, `HEARTWALL`, `RIFT_D`; `genRift()`, `hasRift()`, `riftSeen()`; `HEART`, `heartSpawn()`, `heartUpdate()`, `hurtHeart()`, `heartDie()` (pays once, saved in the same step), `drawHeart()`, `buildRiftArt()`; `S.drill`, `S.heart`, `S.hhp` |
