@@ -53,7 +53,7 @@ npm install                 # electron, electron-builder, steamworks.js
 npm start                   # run in Electron
 npm run dist:win            # Windows build -> dist/
 pip install playwright && python -m playwright install chromium
-python tests/run_all.py     # fast suite (smoke, tutorial, cozy, gamepad, flowfield, i18n, save, touch, demo, content, extras, combat, padui, world, farm, curses, build, shop, bestiary, monsters, hero, coop) + Node shop tests (shop_server, shop_client, shop_e2e) + Electron shell test
+python tests/run_all.py     # fast suite (smoke, tutorial, cozy, gamepad, flowfield, i18n, save, touch, demo, content, extras, combat, padui, world, farm, curses, build, shop, bestiary, monsters, hero, coop, music) + Node shop tests (shop_server, shop_client, shop_e2e) + Electron shell test
 npm run test:electron       # Electron shell test only (saves, fullscreen, __DH hidden when packaged)
 python tests/run_all.py --soak   # + 13-night soak in both modes
 ```
@@ -123,7 +123,7 @@ Sections are marked with `/* ===== NAME` or `/* ----- name ----- */` comments.
 | Area | What to search for |
 |---|---|
 | Data tables | `CONSTANTS` |
-| i18n, settings, keybinds, sfx, music sequencer | `L={en:`, `LANGS`, `T()`, `NM()`, `SET`, `KB`, `TRK` |
+| i18n, settings, keybinds, sfx, music sequencer | `L={en:`, `LANGS`, `T()`, `NM()`, `SET`, `KB`, `TRK` (tracks menu, day, night, cozyDay, cozyNight, and from v1.7 deep and boss), `wantTrack()`, `musDeep()` |
 | World generation | `gen()`, `genBiomes()`, `genChests()` |
 | Procedural art | `ART` |
 | Run setup | `newRun()`, `applyRunSetup()` (mode, character, difficulty, permanent upgrades) |

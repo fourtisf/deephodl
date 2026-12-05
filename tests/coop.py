@@ -7,7 +7,7 @@ from playwright.async_api import async_playwright
 # is off in Daily/Weekly, and monsters go for the nearest player. Note: __DH.tick(n) runs n frames of 1/30 s.
 SETUP="""(a)=>{const D=__DH;D.setModeRaw('menu');D.META.sel.mode=a[1]||'challenge';D.META.sel.diff=0;D.META.sel.curses=[];D.META.sel.char='miner';D.META.sel.coop=a[2]===undefined?1:a[2];D.start(a[0]);D.setModeRaw('play');D.S.tip=null;D.S.tut=-1;
   D.enemies.length=0;D.S.spawnQ=[];D.S.caveT=1e9;D.S.phase='day';D.P.tool=2;if(D.P2)D.P2.tool=2;D.turrets.length=0}"""
-MOCK="""(n)=>{window.__gps=Array.from({length:n},(_,k)=>({id:'Mock Pad '+k,connected:true,axes:[0,0,0,0],buttons:Array.from({length:17},()=>({pressed:false,value:0}))}));navigator.getGamepads=()=>window.__gps}"""
+MOCK="""(n)=>{window.__gps=Array.from({length:n},(_,k)=>({id:'Mock Pad '+k,index:k,connected:true,axes:[0,0,0,0],buttons:Array.from({length:17},()=>({pressed:false,value:0}))}));navigator.getGamepads=()=>window.__gps}"""
 async def main():
     async with async_playwright() as p:
         b=await p.chromium.launch(executable_path=CHROME)
@@ -47,9 +47,16 @@ async def main():
         st=await ev("""()=>{const D=__DH,g=__gps[0];g.buttons[9].pressed=true;D.pollPad();g.buttons[9].pressed=false;D.pollPad();const m=D.mode;D.setModeRaw('play');return m}""")
         check('player 2 Start pauses the game',st=='paused',st)
         # ---- two pads ----
-        await ev(MOCK,[2])
+        await ev("()=>{const P=__gps[0];__gps.push({id:'Mock Pad 1',index:1,connected:true,axes:[0,0,0,0],buttons:Array.from({length:17},()=>({pressed:false,value:0}))})}")
+        tp=await ev("""()=>{const D=__DH,a=D.P1,q=D.P2;a.vx=q.vx=0;const ax=a.x,qx=q.x;__gps[0].axes[0]=1;__gps[1].axes[0]=-1;for(let i=0;i<10;i++){D.pollPad();D.tick(1)}__gps[0].axes[0]=0;__gps[1].axes[0]=0;D.pollPad();D.tick(1);return[a.x-ax,q.x-qx]}""")
+        check('a second pad joins: player 2 keeps its pad, the new pad plays player 1',tp[0]<-20 and tp[1]>20,tp)
+        dc=await ev("""()=>{const D=__DH,a=D.P1,q=D.P2;__gps.splice(0,1);a.vx=q.vx=0;const ax=a.x,qx=q.x;__gps[0].axes[0]=1;for(let i=0;i<10;i++){D.pollPad();D.tick(1)}__gps[0].axes[0]=0;D.pollPad();D.tick(1);return[a.x-ax,Math.abs(q.x-qx)]}""")
+        check('player 2 pad disconnects: player 1 keeps its pad, player 2 stops',dc[0]>20 and dc[1]<3,dc)
+        await ev(SETUP,[5]);await ev(MOCK,[2])
         tp=await ev("""()=>{const D=__DH,a=D.P1,q=D.P2;a.vx=q.vx=0;const ax=a.x,qx=q.x;__gps[0].axes[0]=-1;__gps[1].axes[0]=1;for(let i=0;i<10;i++){D.pollPad();D.tick(1)}__gps[0].axes[0]=0;__gps[1].axes[0]=0;D.pollPad();D.tick(1);return[a.x-ax,q.x-qx]}""")
-        check('two gamepads: pad 1 plays player 1, pad 2 plays player 2',tp[0]<-20 and tp[1]>20,tp)
+        check('new game with two gamepads: pad 1 plays player 1, pad 2 plays player 2',tp[0]<-20 and tp[1]>20,tp)
+        mp=await ev("""()=>{const D=__DH,g=__gps[1],q=D.P2;D.setModeRaw('paused');g.buttons[1].pressed=true;D.pollPad();D.setModeRaw('play');D.pollPad();g.buttons[1].pressed=false;D.pollPad();return q.recall}""")
+        check('a button held while a menu closes does not count as a new press for player 2',mp==0,mp)
         await ev("()=>{navigator.getGamepads=()=>[];__DH.pollPad()}")
         # ---- shooting with the pad ----
         await ev(SETUP,[6]);await ev(MOCK,[1])
@@ -59,8 +66,8 @@ async def main():
         await ev("()=>{navigator.getGamepads=()=>[];__DH.pollPad()}")
         # ---- monsters pick the nearest player ----
         await ev(SETUP,[7])
-        nt=await ev("""()=>{const D=__DH,a=D.P1,q=D.P2;q.x=a.x-30*20;q.y=a.y;const e=D.spawnAt('crawler',q.x+20,q.y+10);const n1=D.nearPl(e.x,e.y)===q;a.dead=false;const qh=q.hp,ah=a.hp;q.inv=0;a.inv=0;
-          D.S.phase='night';for(let i=0;i<60;i++){D.tick(1);if(q.hp<qh)break}D.S.phase='day';D.enemies.length=0;return[n1,q.hp<qh,a.hp===ah,D.P===a]}""")
+        nt=await ev("""()=>{const D=__DH,a=D.P1,q=D.P2;q.x=D.core.x-22;q.y=D.core.y+D.core.h-q.h-2;q.vx=q.vy=0;a.x=D.core.x+40*20;a.vx=0;D.tick(10);const e=D.spawnAt('crawler',q.x-24,q.y+q.h-1);const n1=D.nearPl(e.x,e.y)===q;const qh=q.hp,ah=a.hp;q.inv=0;a.inv=0;
+          D.S.phase='night';for(let i=0;i<150;i++){D.tick(1);if(q.hp<qh)break}D.S.phase='day';D.enemies.length=0;return[n1,q.hp<qh,a.hp===ah,D.P===a]}""")
         check('a monster next to player 2 attacks player 2',nt[0] and nt[1] and nt[2] and nt[3],nt)
         dd=await ev("()=>{const D=__DH,a=D.P1,q=D.P2;q.dead=true;const r=D.nearPl(q.x,q.y)===a;q.dead=false;return r}")
         check('a downed player is never the target',dd)
@@ -99,6 +106,12 @@ async def main():
         await ev("()=>{__DH.setModeRaw('play')}");await pg.wait_for_timeout(600)
         rn=await ev("()=>{const D=__DH;D.render();return [!!D.P2,D.P===D.P1]}")
         check('the game draws both players without errors',rn==[True,True],rn)
+        # ---- review fixes ----
+        rv=await ev("""()=>{const D=__DH,a=D.P1,q=D.P2;q.hp=5;a.hp=a.maxHp;q.x=a.x;D.save();const sv=JSON.parse(localStorage.getItem('deephold_save_ch'));
+          D.S.deco=D.S.deco||{};D.S.deco.fire=1;q.x=D.core.x-22;q.y=D.core.y+D.core.h-q.h-2;q.dead=false;q.hp=10;q.lastHurt=-99;const h0=q.hp;D.tick(30);const healed=q.hp-h0>10;D.S.deco.fire=0;
+          return[sv.P.hp,healed]}""")
+        check('the save holds player 1 health even when player 2 is hurt',rv[0]>=90,rv)
+        check('the campfire heals player 2 too',rv[1],rv)
         # ---- languages ----
         lg=await ev("""()=>{const D=__DH,r={};for(const l of ['en','id','es','zh']){D.setLang(l);r[l]=[D.T('co_l'),D.T('co_2'),D.T('h_p2')]}D.setLang('en');return r}""")
         check('co-op texts exist in every language',all(all(x and not x.startswith('co_') and not x.startswith('h_') for x in v) for v in lg.values()),lg)

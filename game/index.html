@@ -1789,6 +1789,28 @@ const TRK={
    A2:{c:'Am9 Dm9 G13 C9 F7 Bh E7 Am9',m:'..7-654-5---3-....6-5-4-4---2-....5-7-a-8---6-3-4---6-8-7-------',b:'b1',cp:'c1',d:'dA',f:1200},
    B:{c:'F7 Em7 Dm7 C9 F7 Em7 Dm7_E7 Am9',m:'a---9-7-9---7-6-5---7-8-7---4---a---9-7-9---b-a-8---4---3-------',b:'b2',cp:'c2',d:'dB',f:1500},
    A3:{c:'Am9 Dm9 G13 C9 F7 Bh E7 Am9',m:'..7-654-5---3-....6-5-4-4---2-....5-7-a-8---6-3-4---6-8-7-------',l2:'bell',t2:12,b:'b2',cp:'c1',d:'dB',f:1400}},
+  form:['A','A2','B','A3']},
+ // v1.7: deep caves (from 50 tiles down, by day): slow, dark, A Phrygian, bells and a flute over long pads.
+ deep:{bpm:70,lv:1,og:.15,rv:.7,e:.3,sw:0,mb:57,sc:[0,1,3,5,7,8,10],ao:12,lead:'bell',arp:'ep',ea:1,
+  pad:{w:'soft',a:2,r:2,det:10,v:.022,f:900},bass:{w:'warm',a:.05,r:.4,v:.07},v:{l:.075,a:.05,flute:.05,k:.16,s:.16,h:.07},dr:{k0:100,k1:40,kd:.12,rim:1,hh:6000},
+  C:{Am:[45,[57,60,64]],BbM7:[46,[57,62,65]],Gm:[43,[55,58,62]],Dm:[38,[57,62,65]],E:[40,[56,59,64]],F:[41,[57,60,65]]},
+  P:{b1:'r-------r---o---',b2:'r---r---f---r---',a1:'0...1...2...1...',a2:'0.2.1.2.0.2.1.2.',
+   dA:{k:'x...............',s:'........x.......',h:'....g.......g...'},dB:{k:'x.......x.......',s:'....x.......x...',h:'g.g.g.g.g.g.g.g.'}},
+  S:{A:{c:'Am BbM7 Am BbM7 Gm Dm E E',b:'b1',a:'a1',d:'dA',f:800},
+   A2:{c:'Am BbM7 Am BbM7 Gm Dm E E',m:'7---6-4-5-------4-7-9-8-7-------6---5-6-7---a---b---a-9-b-----..',b:'b1',a:'a1',d:'dA',f:1000},
+   B:{c:'Dm F Gm Am Dm F E E',m:'a---9-7-9-------8-6-5-6-7-------a-c-b-a-9---7---b---4---b-----..',l:'flute',b:'b2',a:'a2',d:'dB',f:1300}},
+  form:['A','A2','B','A2']},
+ // v1.7: boss fights (a boss at night, or the Rift Heart awake): fast, E harmonic minor, saw lead.
+ boss:{bpm:144,lv:.85,og:.19,rv:.28,e:.14,sw:0,mb:64,sc:[0,2,3,5,7,8,11],ao:12,lead:'saw',arp:'pluck',
+  pad:{w:'sawtooth',a:.3,r:.6,det:14,v:.028,f:1000},bass:{w:'sawtooth',fx:1600,f0:220,fk:.06,q:3,a:.004,r:.05,v:.09},v:{l:.06,l2:.04,a:.085,k:.24,s:.3,h:.1,x:.08},
+  pk:{w:'sawtooth',q:6,fx:6,f0:260,fk:.05,dk:.14},dr:{k0:180,k1:42,kd:.09,sb:200,hh:6500},
+  C:{Em:[40,[55,59,64]],C:[48,[55,60,64]],Am:[45,[57,60,64]],B:[47,[54,59,63]],D:[38,[57,62,66]]},
+  P:{b1:'r.r.r.r.o.r.r.r.',b2:'rrr.rrr.rrr.o.o.',a1:'0.1.2.1.0.1.2.1.',a2:'0123210123432101',
+   dA:{k:'x...x...x...x...',s:'....x.......x...',h:'x.x.x.x.x.x.x.x.',sf:'....x...x.xxXXXX'},dB:{k:'x.x.x...x.x.x...',s:'....X.......X..g',h:'xoxoxoxoxoxoxoxo',sf:'..x.x.x.xxxxXXXX'}},
+  S:{A:{c:'Em C Am B Em C Am B',b:'b1',a:'a1',d:'dA',f:1000},
+   A2:{c:'Em C Am B Em C Am B',m:'b---a-9-7---9-c-a---9-7-6---4-6-7-9-b-e-c---b-a-9-a-c-a-d-----..',b:'b1',a:'a1',d:'dA',f:1300},
+   B:{c:'C D Em Em C D B B',m:'c---c-b-a---a-9-b-------9-a-b-9-c---c-e-a---8-a-b---d---8-----..',b:'b2',a:'a2',d:'dB',f:1800,x:1},
+   A3:{c:'Em C Am B Em C Am B',m:'b---a-9-7---9-c-a---9-7-6---4-6-7-9-b-e-c---b-a-9-a-c-a-d-----..',l2:'pluck',t2:12,b:'b2',a:'a2',d:'dB',f:2000,x:1}},
   form:['A','A2','B','A3']}};
 // chords per half bar (h) and pad lengths in half bars (pd), worked out once per track
 function mprep(tr){for(const k in tr.S){const s=tr.S[k],h=[];for(const tk of s.c.split(' ')){const [x,y]=tk.split('_');h.push(tr.C[x],tr.C[y||x])}
@@ -1851,7 +1873,7 @@ function mdrum(T,k,t,v,p){if(k==='k'){const o=AC.createOscillator(),g=AC.createG
   g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v*.8,t+.002);g.gain.setTargetAtTime(0,t+.004,.035);o.connect(g);g.connect(T.d);o.start(t);o.stop(t+.3);o.onended=()=>g.disconnect()}}
 function mlen(s,i){let n=1;while(s[i+n]==='-')n++;return n}
 function mstep(name,st,t,sp){if(!MX)mbus();const tr=TRK[name],T=mtrk(name),b=st&15,V=tr.v,hum=()=>t+Math.random()*.004;
- if(MUSIC.cur!==name){MUSIC.cur=name;MUSIC.bar=-1;mfade(name,t)}if(!b)MUSIC.bar++;
+ if(MUSIC.cur!==name){MUSIC.cur=name;MUSIC.bar=b?0:-1;mfade(name,t)}if(!b)MUSIC.bar++;
  const bar=MUSIC.bar,fm=tr.form,s=tr.S[fm[(bar>>3)%fm.length]],bi=bar&7,hf=bi*2+(b>>3),ch=s.h[hf],i16=bi*16+b;
  if((b&3)===2)t+=tr.sw*sp;
  if(!b&&!bi)T.pf.frequency.setTargetAtTime(s.f||tr.pad.f,t,1.8);
@@ -1877,9 +1899,12 @@ function ambTick(dt){if(!AC||!SG)return;if(!S||mode!=='play'){if(AMB.rainG)AMB.r
  AMB.drip-=dt;if(AMB.drip<=0){AMB.drip=1.4+Math.random()*3.2;if(dp>8){const f=900+Math.random()*500;chirp(f,f*.6,now,.07,.03);chirp(f,f*.6,now+.19,.07,.012)}}
  if(!AMB.rain&&NB){const src=AC.createBufferSource();src.buffer=NB;src.loop=true;const f=AC.createBiquadFilter();f.type='lowpass';f.frequency.value=1400;const g=AC.createGain();g.gain.value=0;src.connect(f);f.connect(g);g.connect(SG);src.start();AMB.rain=src;AMB.rainG=g}
  if(AMB.rainG)AMB.rainG.gain.setTargetAtTime(rain?.07:0,now,.8)}
-function wantTrack(){if(!S||mode==='menu'||mode==='lab'||mode==='over'||mode==='win'||mode==='modes'||mode==='demo'||mode==='rec'||mode==='cred'||mode==='hero'||(mode==='mbook'&&mbBack==='menu')||(mode==='settings'&&setBack==='menu')||(mode==='ask'&&(askBack==='menu'||askBack==='modes'))||(mode==='intro'&&introHelp==='menu'))return 'menu';return S.cozy?(S.phase==='night'?'cozyNight':'cozyDay'):(S.phase==='night'?'night':'day')}
+function wantTrack(){if(!S||mode==='menu'||mode==='lab'||mode==='over'||mode==='win'||mode==='modes'||mode==='demo'||mode==='rec'||mode==='cred'||mode==='hero'||(mode==='mbook'&&mbBack==='menu')||(mode==='settings'&&setBack==='menu')||(mode==='ask'&&(askBack==='menu'||askBack==='modes'))||(mode==='intro'&&introHelp==='menu'))return 'menu';if(S.phase==='night'?enemies.some(e=>e.boss&&!e.dead):!!(HRT&&HRT.awake&&!HRT.dead))return 'boss';if(S.phase==='day'&&musDeep())return 'deep';
+ return S.cozy?(S.phase==='night'?'cozyNight':'cozyDay'):(S.phase==='night'?'night':'day')}
+// Deep-cave music from 50 tiles down, back to the day music above 42 (so it does not flip at one depth).
+function musDeep(){if(!P)return false;const dp=Math.floor((P.y+P.h)/TS)-SURF;if(dp>=50)MUSIC.deep=true;else if(dp<42)MUSIC.deep=false;return!!MUSIC.deep}
 function musicTick(){if(!AC||!MUS||!NB)return;const now=AC.currentTime,vol=SET.snd?SET.mus*(mode==='paused'||mode==='settings'?.35:1):0;MUS.gain.setTargetAtTime(vol,now,.4);if(vol<=.001)return;
- let cut=9000;if(S&&mode==='play'&&S.phase==='day'){const dp=(P.y+P.h)/TS-SURF;cut=dp>8?Math.max(900,9000-(dp-8)*160):9000}MUSF.frequency.setTargetAtTime(cut,now,.6);
+ let cut=9000;if(S&&mode==='play'&&S.phase==='day'){const dp=(P.y+P.h)/TS-SURF;cut=MUSIC.track==='deep'?5000:dp>8?Math.max(900,9000-(dp-8)*160):9000}MUSF.frequency.setTargetAtTime(cut,now,.6);
  MUSIC.boss=mode==='play'&&enemies.some(e=>e.boss);const want=wantTrack();if(want!==MUSIC.track&&(MUSIC.step%16===0||!MUSIC.track)){MUSIC.track=want;MUSIC.step=0}
  const tr=TRK[MUSIC.track],sp=60/tr.bpm/4;if(MUSIC.next<now)MUSIC.next=now+.05;let n=0;while(MUSIC.next<now+.15&&n++<8){mstep(MUSIC.track,MUSIC.step,MUSIC.next,sp);MUSIC.next+=sp;MUSIC.step=(MUSIC.step+1)%64}}
 window.addEventListener('pointerdown',()=>ensureAC(),{once:false});window.addEventListener('keydown',()=>ensureAC());
@@ -2491,11 +2516,11 @@ const SAVE_KEYS=['pkO','lastReward','t','peace','bombs','bombN','daily','eliteWa
 function save(){try{const s={};for(const k of SAVE_KEYS)s[k]=S[k];s.bombs=(S.bombs||0)+bombs.length;const sb=skbOf(S.skb);s.skb={hp:0,core:0};
  if(S.placing){s.ore=Object.assign({},S.ore);for(const r in S.placing.cost)s.ore[r]=(s.ore[r]||0)+S.placing.cost[r];s.owned=Object.assign({},S.owned);s.owned[S.placing.type]=Math.max(0,(s.owned[S.placing.type]||0)-1)}
  META.last=slotOf();saveMeta();
- localStorage.setItem(SLOT_KEY[slotOf()],JSON.stringify({v:3,WS,sz:WSZ,S:s,core:baseHp(core,sb.core),P:baseHp(P,sb.hp,1),
+ localStorage.setItem(SLOT_KEY[slotOf()],JSON.stringify({v:3,WS,sz:WSZ,S:s,core:baseHp(core,sb.core),P:baseHp(P1||P,sb.hp,1),
   turrets:turrets.map(t=>({type:t.type,tx:t.tx,ty:t.ty,lvl:t.lvl,hp:t.hp,spent:t.spent,m:t.m,f:t.free?1:undefined})),finds,torches:[...torches],surf:Array.from(surf),tiles:u8ToB64(tiles),exp:u8ToB64(explored),lava:u8ToB64(lava),chests}))}catch(e){}}
 // Autosave. The game can only be saved by day (a night is always replayed from its start). It saves when the night
 // starts, every 20 s by day, when the game is paused, and before leaving to the menu, quitting or closing the tab.
-function canSave(){return !!S&&S.phase==='day'&&S.tut<0&&!P.dead&&(mode==='play'||mode==='paused'||mode==='shop'||mode==='npc'||mode==='farm'||mode==='journal'||mode==='map'||mode==='photo'||mode==='mast'||(mode==='mbook'&&mbBack==='journal')||(mode==='settings'&&setBack==='paused'))}
+function canSave(){return !!S&&S.phase==='day'&&S.tut<0&&!(P1||P).dead&&(mode==='play'||mode==='paused'||mode==='shop'||mode==='npc'||mode==='farm'||mode==='journal'||mode==='map'||mode==='photo'||mode==='mast'||(mode==='mbook'&&mbBack==='journal')||(mode==='settings'&&setBack==='paused'))}
 let savedT=0;function autoSave(full,quiet){if(!canSave())return false;save();
  if(full){try{if(window.steamBridge&&window.steamBridge.flush)window.steamBridge.flush()}catch(e){}}
  const el=$('savedTag');if(el&&!quiet){el.classList.add('show');clearTimeout(savedT);savedT=setTimeout(()=>el.classList.remove('show'),1500)}return true}
@@ -2752,7 +2777,7 @@ function shade(hex,k){const c=h2r(hex).map(v=>Math.round(clamp(k<0?v*(1+k):v+(25
 function houseGround(id){const v=S.vil[id];return v?v.gy*TS:0}
 function arrive(id){const cc=Math.floor(cxOf(core)/TS),col=clamp(cc+VIL[id].dx,8,W-9),gy=clamp(topSolid(col),SURF-6,SURF+6);
  for(let x=col-3;x<=col+3;x++){for(let y=gy-7;y<gy;y++)if(y>0&&tiles[y*W+x]&&tiles[y*W+x]!==FOUND){tiles[y*W+x]=AIR;markDirty(x,y)}for(let y=gy;y<=gy+2;y++)if(!tiles[y*W+x]&&!turrets.some(t=>t.tx===x&&t.ty===y)){tiles[y*W+x]=y===gy?GRASS:DIRT;markDirty(x,y)}}
- if(!P.dead&&ov(P,{x:(col-3)*TS,y:gy*TS,w:7*TS,h:3*TS},0)){P.y=gy*TS-P.h-1;P.vy=0}
+ for(const p of PLS())if(!p.dead&&ov(p,{x:(col-3)*TS,y:gy*TS,w:7*TS,h:3*TS},0)){p.y=gy*TS-p.h-1;p.vy=0}
  S.vil[id]={col,gy};NPCS[id]=null;if(Object.keys(S.vil).length>=Object.keys(VIL).length)achv('village');burst(col*TS+10,gy*TS-30,'#ffd36a',26,180)}
 function villageDawn(){farmDawn();if(S.tut>=0){farmGrow();return}for(const id in VIL){if(S.vil[id])continue;if(VIL[id].cond()){arrive(id);qtoast(F('t_arrive',{n:VIL[id].n,r:T('vr_'+id)}));break}}
  if(S.deco.farm){S.ore.c+=5;qtoast(F('t_farm',{n:5}))}if(S.deco.mill){S.ore.b+=6;qtoast(F('t_mill',{n:6}))}if(S.deco.well)for(const p of PLS())if(!p.dead)p.hp=p.maxHp;
@@ -2761,7 +2786,7 @@ function npcGroundY(x,nb){const c=clamp(Math.floor(x/TS),0,W-1);if(!nb)return to
 function updateVillage(dt){const night=S.phase==='night';
  for(const id in S.vil){let n=NPCS[id];const hx=S.vil[id].col*TS+10;if(!n)n=NPCS[id]={x:hx,tx:hx,wait:1+Math.random()*2,face:1,anim:0,moving:false};
   if(night){n.x=hx;continue}if(n.wait>0){n.wait-=dt;n.moving=false}else{const d=n.tx-n.x;if(Math.abs(d)<2){n.wait=1.5+Math.random()*3.5;n.tx=hx+(Math.random()*2-1)*70}else{n.x+=Math.sign(d)*Math.min(Math.abs(d),32*dt);n.face=Math.sign(d);n.moving=true;n.anim+=dt*6}}}
- if(S.deco.fire&&!P.dead&&Math.abs(cxOf(P)-cxOf(core))<5*TS&&Math.abs(cyOf(P)-cyOf(core))<4*TS&&P.hp<P.maxHp)P.hp=Math.min(P.maxHp,P.hp+8*dt);
+ if(S.deco.fire)for(const p of PLS())if(!p.dead&&Math.abs(cxOf(p)-cxOf(core))<5*TS&&Math.abs(cyOf(p)-cyOf(core))<4*TS&&p.hp<p.maxHp)p.hp=Math.min(p.maxHp,p.hp+8*dt);
  if(S.deco.pet){if(!PET)PET={x:cxOf(P),y:P.y,anim:0};const tx=cxOf(P)-P.face*24,ty=P.y-14+Math.sin(S.time*2.4)*5;PET.x+=(tx-PET.x)*Math.min(1,dt*5);PET.y+=(ty-PET.y)*Math.min(1,dt*5);PET.anim+=dt}
  if(S.deco.garden&&BFLY.length<4){const gx=(Math.floor(cxOf(core)/TS)+9)*TS;BFLY.push({x:gx+Math.random()*60,y:npcGroundY(gx)-30,ph:Math.random()*6,c:['#ff8fb1','#ffd36a','#c9b8ff','#7cf5ff'][BFLY.length]})}
  for(const b of BFLY){b.ph+=dt;b.x+=Math.cos(b.ph*.7)*22*dt;b.y+=Math.sin(b.ph*1.9)*18*dt}}
@@ -3092,8 +3117,10 @@ function padClick(){const cur=padCur();if(!cur){const it=padItems();if(it.length
  const m=mode,k=padKey(cur);padNext=null;cur.click();if(mode===m&&!cur.isConnected){PAD.key=padNext&&padFind(padNext)?padNext:k;padNext=null;PAD.kmode=m;PAD.cur=null;padCur()}}
 function pollPad(){if(PAD.blocked)return;let gps=[];try{gps=navigator.getGamepads?(navigator.getGamepads()||[]):[]}catch(e){PAD.blocked=true;return}const pads=[];for(const g of gps)if(g&&g.connected)pads.push(g);let gp=pads[0]||null;
  // Co-op: the second pad plays player 2; with one pad, that pad plays player 2 and player 1 keeps keyboard and mouse.
- if(P2&&mode==='play'&&S&&!PAD.blocked){if(!pads.length)pinOff();else{const g2=pads[pads.length>1?1:0];pollP2(g2);if(pads.length<2){if(PAD.on){PAD.ax=0;PAD.jump=false;PAD.down=false;PAD.dn=0;if(PAD.held){mouse.l=mouse.r=false;PAD.held=false;PAD.rt=PAD.lt=false}}PAD.prev=g2.buttons.map(x=>x.pressed);return}}}
- else if(P2)pinOff();
+ // Player 2 keeps its pad by gamepad index: if that pad disconnects, the other pad stays with player 1.
+ const g2=P2?p2Pad(pads):null;if(g2&&pads.length>1){gp=pads.find(g=>g!==g2);PIN.p1=gp.index}
+ if(P2&&mode==='play'&&S){if(!g2)pinOff();else{pollP2(g2);if(pads.length<2){if(PAD.on){PAD.ax=0;PAD.jump=false;PAD.down=false;PAD.dn=0;if(PAD.held){mouse.l=mouse.r=false;PAD.held=false;PAD.rt=PAD.lt=false}}PAD.prev=g2.buttons.map(x=>x.pressed);return}}}
+ else if(P2){pinOff();if(g2)PIN.prev=g2.buttons.map(x=>x.pressed)}
  if(!gp){if(PAD.on){PAD.on=false;PAD.ax=0;PAD.jump=false;PAD.down=false;if(PAD.held){mouse.l=mouse.r=false;PAD.held=false}}return}
  PAD.on=true;PAD.id=gp.id;const B=i=>!!(gp.buttons[i]&&gp.buttons[i].pressed),V=i=>gp.buttons[i]?gp.buttons[i].value:0,pr=i=>B(i)&&!PAD.prev[i];
  const ax=gp.axes[0]||0,ay=gp.axes[1]||0,rx=gp.axes[2]||0,ry=gp.axes[3]||0;
@@ -3756,7 +3783,7 @@ function breakTile(tx,ty,byPlayer){
 // share the Core, the ores, the Shop and the perks; each has own health, fuel, tool and weapon. Monsters go for the
 // nearest player. Off in Daily and Weekly. P is the player being updated or drawn; P1 is always player 1.
 let P1=null,P2=null;
-const PIN={ax:0,jump:false,down:false,l:false,r:false,rx:0,ry:0,mt:0,prev:[],rt:false,lt:false};
+const PIN={idx:null,ax:0,jump:false,down:false,l:false,r:false,rx:0,ry:0,mt:0,prev:[],rt:false,lt:false};
 function coopOn(){return!!S&&!S.daily&&!S.weekly&&!!(META.sel&&META.sel.coop)}
 function PLS(){return P2?[P1,P2]:[P1]}
 function asP(p,fn){const o=P;P=p;try{return fn()}finally{P=o}}
@@ -3765,7 +3792,7 @@ function p2Char(){const c=CHARS.find(o=>o.id!==S.char);return c?c.id:'miner'}
 function mkP2(){const q=JSON.parse(JSON.stringify(P1));Object.assign(q,{x:core.x-22,y:core.y+core.h-P1.h-2,vx:0,vy:0,hp:P1.maxHp,maxHp:P1.maxHp,dead:false,respawnT:0,tool:0,inv:1,fuel:fuelMax(),wi:0,recall:0,mining:false,offT:0,p2:1,inp:PIN});
  q.chs=CHARSETS[p2Char()]||CHARSETS.miner;Object.defineProperty(q,'_s',{value:S,enumerable:false});return q}
 // Called at the end of newRun() and loadRaw(): player 2 is not saved, a loaded game gets a fresh one at the Core.
-function coopFix(){P1=P;if(!coopOn()){P2=null;return}if(!P2||P2._s!==S)P2=mkP2()}
+function coopFix(){P1=P;if(!coopOn()){P2=null;return}if(!P2||P2._s!==S){P2=mkP2();PIN.idx=PIN.p1=null}}
 function coopSet(v){META.sel.coop=v?1:0;saveMeta();coopUI();if(S&&mode!=='menu'&&mode!=='modes')coopFix()}
 function coopUI(){const on=!!META.sel.coop;document.querySelectorAll('#coopSeg [data-co]').forEach(b=>b.classList.toggle('on',(b.dataset.co==='1')===on));const h=$('coopH');if(h)h.textContent=on?T('co_h'):''}
 function pAim(p){const I=p.inp;return I&&performance.now()-I.mt<700?{x:cxOf(p)+I.rx*150,y:cyOf(p)-6+I.ry*150}:{x:cxOf(p)+p.face*150,y:cyOf(p)-6}}
@@ -3782,16 +3809,21 @@ function pollP2(g){const I=PIN,B=i=>!!(g.buttons[i]&&g.buttons[i].pressed),V=i=>
   if(pr(2)){if(S.weapons.length>1){q.wi=((q.wi|0)+1)%S.weapons.length;q.tool=0;toast(F('t_wequip2',{n:wName(S.weapons[q.wi])}));sfx('place')}else toast(T('t_wmore'))}}
  if(pr(9))onPress('escape');
  I.prev=g.buttons.map(x=>x.pressed)}
+// The pad that plays player 2: the pad it already has; else the newest of two pads; with one pad, that pad unless it is
+// the pad player 1 was using when player 2 lost theirs.
+function p2Pad(pads){if(!pads.length)return null;const own=pads.find(g=>g.index===PIN.idx);if(own)return own;
+ if(pads.length>1){const g=pads[pads.length-1];PIN.idx=g.index;PIN.prev=g.buttons.map(x=>x.pressed);return g}
+ if(PIN.idx!=null&&PIN.p1===pads[0].index)return null;PIN.idx=pads[0].index;PIN.prev=pads[0].buttons.map(x=>x.pressed);return pads[0]}
 function pinOff(){PIN.ax=0;PIN.jump=PIN.down=PIN.l=PIN.r=PIN.rt=PIN.lt=false}
 // The camera follows the middle of both players while they fit on the screen, else player 1. Player 2 who stays off
 // the screen for 4 seconds jumps back to player 1.
 function camFocus(){const a=P1||P,b=P2;if(!b||b.dead)return a;if(a.dead)return b;
  return Math.abs(cxOf(a)-cxOf(b))<VW-120&&Math.abs(cyOf(a)-cyOf(b))<VH-140?{x:(a.x+b.x)/2,y:(a.y+b.y)/2,w:a.w,h:a.h}:a}
 function coopTick(dt){const a=P1,b=P2;if(!b)return;b.maxHp=a.maxHp;if(b.hp>b.maxHp)b.hp=b.maxHp;
- const off=!a.dead&&!b.dead&&(Math.abs(cxOf(a)-cxOf(b))>VW-60||Math.abs(cyOf(a)-cyOf(b))>VH-60);b.offT=off?(b.offT||0)+dt:0;
+ const sx=cxOf(b)-cam.x,sy=cyOf(b)-cam.y,off=!a.dead&&!b.dead&&camFocus()===a&&(sx<-10||sx>VW+10||sy<-10||sy>VH+10);b.offT=off?(b.offT||0)+dt:0;
  if(b.offT>4){b.offT=0;burst(cxOf(b),cyOf(b),'#8f7bff',14,140);b.x=a.x;b.y=a.y;b.vx=b.vy=0;b.inv=1;burst(cxOf(b),cyOf(b),'#8f7bff',14,140)}}
 // A small "P2" tag above player 2 so the players tell each other apart.
-function drawTag(){if(!P.p2||P.dead)return;const x=Math.round(cxOf(P)),y=Math.round(P.y-16);ctx.fillStyle='rgba(5,7,22,.7)';ctx.fillRect(x-9,y-6,18,10);ctx.fillStyle='#8f7bff';ctx.font='bold 8px monospace';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('P2',x,y-1);ctx.textAlign='start';ctx.textBaseline='alphabetic'}
+function drawTag(){if(!P.p2||P.dead)return;const x=Math.round(cxOf(P)),y=Math.round(P.y-16);const tx=T('h_p2');ctx.font='bold 8px monospace';const w=Math.ceil(ctx.measureText(tx).width)+8;ctx.fillStyle='rgba(5,7,22,.7)';ctx.fillRect(x-w/2,y-6,w,10);ctx.fillStyle='#8f7bff';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(tx,x,y-1);ctx.textAlign='start';ctx.textBaseline='alphabetic'}
 function updatePlayer(dt){const I=P.inp,ML=I?I.l:mouse.l,MR=I?I.r:mouse.r,PLC=I?null:S.placing;P.drop=!!(I?I.down:(keys[KB.down]||keys.arrowdown||PAD.down));
  P.hurtFx=Math.max(0,P.hurtFx-dt*2);
  if(P.dead){P.respawnT-=dt;if(P.respawnT<=0){P.dead=false;P.hp=P.maxHp;P.x=P.p2?core.x-22:core.x+core.w+8;P.y=core.y+core.h-P.h-2;P.vx=P.vy=0;P.inv=2;P.fuel=fuelMax();burst(P.x+7,P.y+17,'#3ef0c3',20,160)}return}
@@ -4020,7 +4052,7 @@ function burrowAI(e,dt){if(!FF||FF.length!==W*H||(ffDirty&&!FFJ&&S.time-ffT>5))b
   if(e.atk<=0){hitTileBy(e,best[0],best[1]);e.atk=e.boss?.3:.4;e.swing=.2;if(Math.random()<.35)sfx('dig')}return}
  e.digging=false;e.tx=best[0];e.ty=best[1]}
 function frostPulse(e){const R=6*TS,x=cxOf(e),y=cyOf(e);let n=0;rings.push({x,y,r:R,life:.6,max:.6,col:'124,216,255'});flashes.push({x,y,r:R*1.6,life:.3,max:.3});sfx('zap');
- for(const t of turrets)if(Math.hypot(t.x+10-x,t.y+10-y)<R){t.frz=3;n++}if(!P.dead&&Math.hypot(cxOf(P)-x,cyOf(P)-y)<R)P.fuel=0;if(n&&S.time-(S.frzT||-9)>8){S.frzT=S.time;toast(T('t_frz'))}}
+ for(const t of turrets)if(Math.hypot(t.x+10-x,t.y+10-y)<R){t.frz=3;n++}for(const p of PLS())if(!p.dead&&Math.hypot(cxOf(p)-x,cyOf(p)-y)<R)p.fuel=0;if(n&&S.time-(S.frzT||-9)>8){S.frzT=S.time;toast(T('t_frz'))}}
 function lobFire(e){const R=10*TS,x=cxOf(e),y=e.y+8;let best=null,bd=R;for(const t of turrets){if(TDEF[t.type].trap)continue;const dd=Math.hypot(t.x+10-x,t.y+10-y);if(dd<bd){bd=dd;best=t}}
  if(!best&&!P.dead&&Math.hypot(cxOf(P)-x,cyOf(P)-y)<R)best=P;if(!best&&Math.hypot(cxOf(core)-x,cyOf(core)-y)<R)best=core;if(!best)return;
  const tx=cxOf(best),ty=cyOf(best),T2=Math.max(.5,Math.hypot(tx-x,ty-y)/300),g=520;eshots.push({x,y,vx:(tx-x)/T2,vy:(ty-y)/T2-.5*g*T2,g,dmg:22,life:T2+1,age:0,big:true});sfx('spit')}
@@ -4044,7 +4076,7 @@ function flyAI(e,dt){if(e.heal){menderAI(e,dt);return}
  const a=Math.atan2(cyOf(tgt)-cyOf(e),cxOf(tgt)-cxOf(e)),sp=e.spd*(e.slow>0?.45:1);
  e.vx=Math.cos(a)*sp+e.kb;e.vy=Math.sin(a)*sp+Math.sin(S.time*5+e.seed)*45;e.kb*=Math.pow(.002,dt);e.x+=e.vx*dt;e.y+=e.vy*dt;e.dir=e.vx>0?1:-1;
  if(ov(e,tgt,2)&&e.atk<=0){strike(e,tgt===P?'p':'c');e.atk=e.cd;if(e.drain&&tgt===P&&P.lastHurt===S.time){P.fuel=0;ftext(cxOf(P),P.y-12,T('f_drain'),'#7cd8ff',12)}}}
-function updateEnemies(dt){
+function updateEnemies(dt){try{
  for(let k=0;k<enemies.length;k++){const e=enemies[k];if(e.dead)continue;if(P2)P=nearPl(cxOf(e),cyOf(e));e.atk-=dt;e.flash-=dt;e.slow-=dt;e.swing-=dt;
   if(e.burn>0){e.burn-=dt;e.hp-=7*dt;if(Math.random()<.25)parts.push({x:e.x+Math.random()*e.w,y:e.y+Math.random()*e.h,vx:(Math.random()-.5)*30,vy:-50,life:.4,max:.4,col:Math.random()<.5?'#ff7a3d':'#ffd08a',sz:3,g:-60});if(e.hp<=0){e.dead=true;onKill(e);continue}}
   e.age=(e.age||0)+dt;if(e.under&&e.age>95&&!e.warped){e.warped=true;const sd=cxOf(e)<cxOf(core)?-1:1,col=clamp(Math.floor(cxOf(core)/TS)+sd*7,3,W-4),ty=topSolid(col)-1;e.x=col*TS+TS/2-e.w/2;e.y=ty*TS+TS/2-e.h/2;e.tx=col;e.ty=ty;e.trail=[];burst(cxOf(e),cyOf(e),'#8a5a36',14,140)}
@@ -4053,7 +4085,7 @@ function updateEnemies(dt){
   if(e.boss&&!e.dead){e.sumT-=dt;if(e.sumT<=0){e.sumT=e.final?4.5:7;e.sumK++;const t=e.under?'burrower':e.final&&e.sumK%2===0?'bomber':'crawler';const ne=spawnAt(t,cxOf(e),e.y+e.h-1);if(e.under)ne.trail=[];burst(cxOf(e),e.y+e.h-8,e.col,10,120)}
    if(e.pulse||e.lob){e.abT=(e.abT===undefined?4:e.abT)-dt;if(e.abT<=0){if(e.pulse){e.abT=7;frostPulse(e)}else{e.abT=2.6;lobFire(e)}}}}
   if(e.y>H*TS)e.dead=true}
- if(P1)P=P1;enemies=enemies.filter(e=>!e.dead)}
+ }finally{if(P1)P=P1}enemies=enemies.filter(e=>!e.dead)}
 
 /* ----- Events (v1.5) ----- */
 // Each morning from day 2 may bring one event, picked from the world seed and the day (a reload gives the same one): a meteor
@@ -4089,7 +4121,7 @@ function meteorHit(m){const col=m.col,gy=topSolid(col),x=col*TS+10,y=gy*TS;
  const by=topSolid(col);for(const [dx,dy,t] of [[0,0,CRYSTAL],[-1,0,IRON],[1,0,IRON],[0,1,CRYSTAL],[1,1,CRYSTAL]]){const tx=col+dx,ty=by+dy;if(tx<1||tx>=W-1||ty>=H-4)continue;const i=ty*W+tx,o=tiles[i];if(o===GRASS||o===DIRT||o===STONE){tiles[i]=t;markDirty(tx,ty)}}
  reveal(col,gy,4);mbT=0;burst(x,y,'#ff9a5c',40,260);burst(x,y,'#7cf5ff',16,200);flashes.push({x,y,r:220,life:.45,max:.45});rings.push({x,y,r:4*TS,life:.5,max:.5,col:'255,154,92'});
  shake(Math.max(2,10-Math.abs(cxOf(P)-x)/TS*.25));sfx('boom');
- if(!P.dead&&Math.abs(cxOf(P)-x)<2.5*TS&&Math.abs(cyOf(P)-y)<3*TS){P.vy=-380;P.vx+=(cxOf(P)<x?-1:1)*220}}
+ for(const p of PLS())if(!p.dead&&Math.abs(cxOf(p)-x)<2.5*TS&&Math.abs(cyOf(p)-y)<3*TS){p.vy=-380;p.vx+=(cxOf(p)<x?-1:1)*220}}
 function updateEvents(dt){const ev=S.ev,day=S.phase==='day';
  if(ev&&ev.d===S.day&&day){
   if(ev.k==='meteor'&&ev.n>0){ev.t-=dt;if(ev.t<=0){ev.n--;ev.t=EVT.metT[0]+Math.random()*(EVT.metT[1]-EVT.metT[0]);launchMeteor()}}
@@ -4122,7 +4154,7 @@ let HRT=null;
 function riftSeen(){return !!S&&((S.ore.r||0)>0||(S.drill||0)>0||(S.maxD||0)>=RIFT_D-6)}
 function heartSpawn(){HRT=null;if(!S||!hasRift()||S.heart)return;const cx=(W>>1)*TS+TS/2,cy=(H-13)*TS;
  HRT={heart:true,x:cx-30,y:cy-30,w:60,h:60,hp:S.hhp>0?Math.min(S.hhp,HEART.hp):HEART.hp,maxHp:HEART.hp,awake:false,flash:0,boltT:2,sumT:4,dead:false,dir:1,kb:0,slow:0,col:'#b26bff',dark:'#4e1f86',t:0}}
-function hitList(){const h=HRT;return h&&!h.dead&&(h.awake||Math.hypot(cxOf(h)-cxOf(P),cyOf(h)-cyOf(P))<HEART.far*TS)?enemies.concat([h]):enemies}
+function hitList(){const h=HRT;return h&&!h.dead&&(h.awake||PLS().some(p=>Math.hypot(cxOf(h)-cxOf(p),cyOf(h)-cyOf(p))<HEART.far*TS))?enemies.concat([h]):enemies}
 function heartAim(){const h=HRT;if(!h||h.dead||!h.awake)return null;const x=P.x+7,y=P.y+16;return Math.hypot(cxOf(h)-x,cyOf(h)-y)<12*TS&&los(x,y,cxOf(h),cyOf(h),1)?h:null}
 function heartWake(h){if(h.awake||S.phase!=='day'||S.peace||P.dead)return;h.awake=true;h.boltT=1.5;h.sumT=3;shake(8);vsfx('roar',cxOf(h));rings.push({x:cxOf(h),y:cyOf(h),r:5*TS,life:.6,max:.6,col:'178,107,255'});
  if(!S.hwoke){S.hwoke=true;banner(T('hr_wake'),T('hr_wake_s'),'red')}else toast(T('hr_wake'))}
@@ -4203,11 +4235,11 @@ function updateProjectiles(dt){const tg=hitList();
 function updateFx(dt){
  updateCorpses(dt);
  for(const p of parts){p.vy+=p.g*dt;let nx=p.x+p.vx*dt,ny=p.y+p.vy*dt;if(p.bl){const tx=Math.floor(nx/TS),ty=Math.floor(ny/TS);if(solid(tx,ty)){if(p.vy>0&&!solid(tx,ty-1))addStain(nx,ty*TS,p.bl,4);p.life=0;continue}}if(p.b){if(solid(Math.floor(nx/TS),Math.floor(p.y/TS))){p.vx*=-.35;nx=p.x}if(solid(Math.floor(nx/TS),Math.floor(ny/TS))){if(p.vy>0){p.vy*=-.3;p.vx*=.6}else p.vy*=-.2;ny=p.y}}p.x=nx;p.y=ny;p.life-=dt}parts=parts.filter(p=>p.life>0);if(stains.length){for(const s of stains)s.life-=dt;stains=stains.filter(s=>s.life>0&&stainOk(s))}
- for(const d of drops){d.t+=dt;if(P2)P=nearPl(d.x,d.y);const px=cxOf(P),py=cyOf(P),dist=Math.hypot(px-d.x,py-d.y);
+ try{for(const d of drops){d.t+=dt;if(P2)P=nearPl(d.x,d.y);const px=cxOf(P),py=cyOf(P),dist=Math.hypot(px-d.x,py-d.y);
   if(!P.dead&&d.t>.4&&(dist<Math.max((S.deco&&S.deco.pet?11:S.cozy?8:6)*TS*(S.mods.magnet||1),petMagnet()*TS)||d.t>4)){const a=Math.atan2(py-d.y,px-d.x);d.vx+=Math.cos(a)*2200*dt;d.vy+=Math.sin(a)*2200*dt;d.vx*=.9;d.vy*=.9;d.x+=d.vx*dt;d.y+=d.vy*dt}
   else{d.vy=Math.min(700,d.vy+900*dt);let nx=d.x+d.vx*dt,ny=d.y+d.vy*dt;if(solid(Math.floor(nx/TS),Math.floor(d.y/TS))){d.vx*=-.4;nx=d.x}if(solid(Math.floor(nx/TS),Math.floor(ny/TS))){if(d.vy>0){d.vy*=-.35;d.vx*=.7}else d.vy=0;ny=d.y}d.x=nx;d.y=ny}
   if(!P.dead&&dist<16){d.got=true;S.ore[d.k]++;pickupText(d.k,1,px,P.y-6);pulseChip(d.k);sfx(d.k==='x'?'zap':'coin')}}
- if(P1)P=P1;drops=drops.filter(d=>!d.got);if(S.hitFx)S.hitFx.t-=dt;
+ }finally{if(P1)P=P1}drops=drops.filter(d=>!d.got);if(S.hitFx)S.hitFx.t-=dt;
  for(const t of texts){t.y-=24*dt;t.life-=dt}texts=texts.filter(t=>t.life>0);
  for(const r of rings)r.life-=dt;rings=rings.filter(r=>r.life>0);
  for(const f of flashes)f.life-=dt;flashes=flashes.filter(f=>f.life>0);
@@ -4544,13 +4576,13 @@ function safe(fn,tag){try{fn()}catch(e){reportErr(e,tag)}}
 let fpsA=0,fpsN=0,mapT=0;
 function frame(now){requestAnimationFrame(frame);HVC={};const raw=now-last,dt=Math.min(.033,Math.max(0,raw/1000));last=now;
  if(mode==='play'&&!LOWG&&!SET.gfxTip&&raw>0&&raw<250){fpsA+=raw;if(++fpsN>=360){if(fpsA/fpsN>27){SET.gfxTip=1;saveSet();qtoast(T('t_slow'))}fpsA=0;fpsN=0}}
- safe(pollPad,'pad');safe(musicTick,'music');safe(()=>ambTick(dt),'amb');
+ if(P1&&P!==P1)P=P1;safe(pollPad,'pad');safe(musicTick,'music');safe(()=>ambTick(dt),'amb');
  safe(()=>{if(mode==='play'){if(HSTOP>0)HSTOP-=dt;else update(dt)}else if(mode==='menu'){menuT+=dt;cam.x=clamp(W*TS/2-VW/2+Math.sin(menuT*.07)*760,0,Math.max(0,W*TS-VW));cam.y=clamp(SURF*TS-VH*.6,0,H*TS-VH);if(S)S.time+=dt}else if(mode==='photo')photoPan(dt);else if(mode==='map'&&now-mapT>300){mapT=now;drawBigMap()}},'update');
- safe(()=>{if(S&&P&&core)skinFix()},'skin');safe(()=>autoTick(dt),'save');safe(render,'render');safe(hud,'hud')}
+ if(P1&&P!==P1)P=P1;safe(()=>{if(S&&P&&core)skinFix()},'skin');safe(()=>autoTick(dt),'save');safe(render,'render');safe(hud,'hud')}
 buildVillageArt();buildTraderArt();newRun();applyLang();setMode('menu');requestAnimationFrame(frame);
 // Test hook for the automated tests: exposed for local files / localhost (the Python tests) or with ?debug.
 // Hidden on a public website and in the Electron/Steam build (main.js adds ?debug for npm start and --dh-debug).
-if((!window.steamBridge&&(location.protocol==='file:'||/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)))||/[?&]debug\b/.test(location.search))window.__DH={get S(){return S},get P(){return P},get P1(){return P1},get P2(){return P2},PIN,coopOn,coopFix,coopSet,coopUI,pollP2,pollPad,nearPl,get eshots(){return eshots},get drops(){return drops},cam,boom,render,setLang,saveMeta,get KB(){return KB},camFocus,pAim,mkP2,get core(){return core},get enemies(){return enemies},get stains(){return stains},get corpses(){return corpses},VOICE,VVOL,EVOICE,sfxPos,get HSTOP(){return HSTOP},hitStop,get parts(){return parts},hurtEnemy,get turrets(){return turrets},get mode(){return mode},get tiles(){return tiles},
+if((!window.steamBridge&&(location.protocol==='file:'||/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)))||/[?&]debug\b/.test(location.search))window.__DH={get S(){return S},get P(){return P},get P1(){return P1},get P2(){return P2},PIN,coopOn,coopFix,coopSet,coopUI,pollP2,pollPad,nearPl,get eshots(){return eshots},get drops(){return drops},cam,boom,render,setLang,saveMeta,get KB(){return KB},TRK,wantTrack,mstep,mprep,MUSIC,ensureAC,get AC(){return AC},get HRT(){return HRT},camFocus,pAim,mkP2,get core(){return core},get enemies(){return enemies},get stains(){return stains},get corpses(){return corpses},VOICE,VVOL,EVOICE,sfxPos,get HSTOP(){return HSTOP},hitStop,get parts(){return parts},hurtEnemy,get turrets(){return turrets},get mode(){return mode},get tiles(){return tiles},
  start,cont,startNight,tutTarget,pickPerk,buildFF,markDirty,get chests(){return chests},get lava(){return lava},get FF(){return FF},tick:n=>{for(let i=0;i<n;i++){if(mode!=='play')break;update(1/30)}},setModeRaw:m=>{mode=m},spawnAt,villageDawn,comfort,openNpc,openShop,buy,tryPlace,spawnEdge,upgradeTurret,sellTurret,keys,mouse,cam,endNight,save,readSave,get META(){return META},PERKS,QUESTS,VIL,DECO_DEF,perkPool,tStat,tCost,hurtPlayer,damageCore,gameOver,dayKey,openLab,openMap,openPhoto,closePhoto,openRecords,openCredits,seedCode,parseSeed,SKINS,get WS(){return WS},get LOWG(){return LOWG},peaceDawn,questTick,get finds(){return finds},get bombs(){return bombs},FINDS,MAST,EDEF,throwBomb,takeFind,openMast,pickMast,waveFor,frostPulse,lobFire,openJournal,get ACH(){return ACH},NPCS,TQ,get eshots(){return eshots},get torches(){return torches},get explored(){return explored},reveal,perkRec,get perkOpts(){return perkOpts},bombSpot,T,KL,setDev,get INDEV(){return INDEV},get W(){return W},get H(){return H},get WSZ(){return WSZ},get surf(){return surf},WSIZES,worldCode,parseSize,newRun,load,get mini(){return mini},get HRT(){return HRT},get METS(){return METS},BSTYLES,cycleBlock,placeBlock,moveBody,get PAD(){return PAD},dayEventOf,stormNight,dayEvent,launchMeteor,traderOffers,TRADES,openNpc,nearNpc,STORM_BONUS,EVT,HEART,UPS,WDEF,fire,damageTile,breakTile,get drops(){return drops},hasRift,growWorld,
  get lights(){return lights},CROPS,RECIPES,openFarm,nearFarm,talkPick,plantCrop,harvestPlot,cook,canCook,mealFx,plotX,plotGY,fireX,farmFix,get fmAt(){return fmAt},renderShop,hud,CURSES,curseBonus,curseWave,weekKey,weekSeed,weekCurses,playerLightR,calcShards,expireWeekly,weeklyScore,openModes,
  get SHOP(){return SHOP},skinFx,skinFix,wornSkin,shopCall,shopInit,openTopup,closeTopup,renderTopup,openGemShop,openPreview,SHOP_PV,SHOP_BV,bunList,bunSave,bunState,LINKS,tuBuy,get tuPrev(){return tuPrev},gemLeft,SHOP_MS,F,set shopReMs(v){shopReMs=v},fmtPrice,renderLab,gemSkin,get CHAR(){return CHAR},SKINSETS,CHARSETS,get bullets(){return bullets},get shells(){return shells},WFIRE,wStat,TDEF,openMBook,closeMBook,mbKills,MB_ORDER,MB_TR,L,bossNight,ESPR,ICON,get mbSel(){return mbSel},get NST(){return NST},EDEF,HEART,onPress,heartDie,
