@@ -53,7 +53,7 @@ npm install                 # electron, electron-builder, steamworks.js
 npm start                   # run in Electron
 npm run dist:win            # Windows build -> dist/
 pip install playwright && python -m playwright install chromium
-python tests/run_all.py     # fast suite (smoke, tutorial, cozy, gamepad, flowfield, i18n, save, touch, demo, content, extras, combat, padui, world, farm, curses, build, shop, bestiary) + Node shop tests (shop_server, shop_client, shop_e2e) + Electron shell test
+python tests/run_all.py     # fast suite (smoke, tutorial, cozy, gamepad, flowfield, i18n, save, touch, demo, content, extras, combat, padui, world, farm, curses, build, shop, bestiary, monsters) + Node shop tests (shop_server, shop_client, shop_e2e) + Electron shell test
 npm run test:electron       # Electron shell test only (saves, fullscreen, __DH hidden when packaged)
 python tests/run_all.py --soak   # + 13-night soak in both modes
 ```
@@ -141,6 +141,7 @@ Sections are marked with `/* ===== NAME` or `/* ----- name ----- */` comments.
 | Meta | `META` (localStorage `deephold_meta`), `renderLab()`, `achv()` (calls `window.steamBridge.achieve(id)`) |
 | Render | chunk-cached tiles, lighting, glow, overlay. `GZ` scales the world with resolution. Blood is visual only: `bleed()`, `addStain()`, `drawStains()`, colours in `BLD`, off with `SET.blood=false` (Settings > Blood). |
 | Hit feel | death animation `addCorpse()`/`updateCorpses()`/`drawCorpses()` (visual only, not in `enemies`), `hitStop()` (in `frame()`, so `__DH.tick` ignores it), monster sounds `EVOICE`/`VOICE`/`VVOL`/`vsfx()` (recipes take an audio context so tests render them offline) |
+| v1.7 monsters | `EDEF.splitter`/`mite`/`driller`/`mender`/`wyrm` (appended; on top of the old waves at the end of `waveFor()`), `splitUp()` (Splitter death), `menderAI()` (heals, never attacks), Wyrm via `spawnUnder()`/`burrowAI()`/`drawBurrower()`, `bossNight()` includes it |
 | Monster Book | `MB_ORDER`, `MB_TR` (traits, `bt_*`), `mbKills()` (lifetime `META.st.k_<type>` + `NST` + `S.kt`), `mbData()`, `mbImg()`, `renderMBook()`, `openMBook(back)`/`closeMBook()`, mode `mbook`, texts `d_e_*`/`te_*`, `data-mb` |
 | Credits | `openCredits()`, mode `cred`, `CREDIT_BY` |
 | World size | `WSIZES`, `setWorld()`, `sizeOf()`, `sizeUI()`, `worldCode()`/`parseSize()`; old saves: `growWorld()` (keeps the dug rows, regenerates the rest) |
