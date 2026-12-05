@@ -109,11 +109,11 @@ async def main():
         check('weapon numbers unchanged by the WFIRE table',await ev("()=>JSON.stringify(__DH.WFIRE)")=='{"blaster":[11,5.5,1],"scatter":[7.5,1.5,6],"arc":[24,2,1],"rail":[75,0.8,1],"rocket":[48,1.1,1],"lance":[30,3,1]}')
         # Shop cards stay tidy in every language, on a desktop and on a phone: nothing cut off or outside the card, and the
         # stat rows of the cards in one grid row line up
-        CHK="""()=>{const bad=[];for(const tab of ['def','arm']){document.querySelector('#shopTabs [data-stab='+tab+']').click();
+        CHK="""()=>{const bad=[];for(const tab of ['def','arm','up','vil']){document.querySelector('#shopTabs [data-stab='+tab+']').click();
           const cards=[...document.querySelectorAll('#shop [data-pane='+tab+'] .card.sc')];if(!cards.length)bad.push(tab+' no cards');
           for(const c of cards){const C=c.getBoundingClientRect();for(const e of c.querySelectorAll('.tstats span,.tstats i,.tstats b,.cf,.buy,.cost span')){const r=e.getBoundingClientRect();if(r.left<C.left-1||r.right>C.right+1)bad.push(tab+' outside: '+e.tagName+' '+e.textContent);if(e.scrollWidth>e.clientWidth+1)bad.push(tab+' cut off: '+e.tagName+' '+e.textContent)}}
-          const rows={};for(const c of cards){const y=Math.round(c.getBoundingClientRect().top);(rows[y]=rows[y]||[]).push(Math.round(c.querySelector('.tstats').getBoundingClientRect().top))}
-          for(const y in rows)if(new Set(rows[y]).size>1)bad.push(tab+' stat rows not aligned '+rows[y])}return bad}"""
+          const rows={};for(const c of cards){const y=Math.round(c.getBoundingClientRect().top);const st=c.querySelector('.tstats')||c.querySelector('.cf');(rows[y]=rows[y]||[]).push(Math.round(st.getBoundingClientRect().top))}
+          for(const y in rows)if(new Set(rows[y]).size>1)bad.push(tab+' stat/price rows not aligned '+rows[y])}return bad}"""
         lay={}
         for vw,vh in [(1280,720),(844,390)]:
             for lg in ['en','id','es','zh']:
@@ -124,7 +124,7 @@ async def main():
                 r=await q.evaluate(CHK)
                 if r: lay[f'{lg} {vw}x{vh}']=r
                 await q.evaluate("()=>__DH.setModeRaw('menu')");await q.close()
-        check('Shop cards: stats and prices fit and line up in 4 languages at 1280x720 and 844x390 (strong Blaster x3)',not lay,lay)
+        check('Shop cards (all 4 tabs): stats and prices fit and line up in 4 languages at 1280x720 and 844x390 (strong Blaster x3)',not lay,lay)
         await ev("()=>__DH.setModeRaw('menu')")
         print(len(errs),'page error(s)');[print(e) for e in errs[:10]]
         await b.close()
