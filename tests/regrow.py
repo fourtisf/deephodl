@@ -24,6 +24,16 @@ RUN="""(how)=>{const D=__DH,W=D.W,before=D.tiles.slice(),cam={x:D.cam.x,y:D.cam.
    if(views.some(r=>x*20+20>r.x0&&x*20<r.x1&&y*20+20>r.y0&&y*20<r.y1))bad.push(['seen',x,y]);
    if(!D.explored[i])exp=false}
   return{got,n,bad:bad.slice(0,6),nbad:bad.length,minC,exp,ores,msg:D.TQ.includes(D.T('rg_new')),mbT:D.mbT,on:D.regrowOn()}}"""
+# Keeps natural rock only inside the given tile boxes [x0,y0,x1,y1] (depth rows are y-surf); the rest becomes Dirt, so the veins of
+# the next dawn can only go there. Then a dawn runs and the game is ticked frame by frame (hold() puts players back each frame);
+# every new vein tile is checked against the real camera of every frame.
+WATCH="""(a)=>{const D=__DH,W=D.W,t=D.tiles,NAT=[3,10,11,D.MYCO],keep=a.keep;
+  for(let i=0;i<t.length;i++){if(!NAT.includes(t[i]))continue;const x=i%W,y=(i-x)/W,d=y-D.surf[x];if(!keep.some(k=>x>=k[0]&&x<k[2]&&d>=k[1]&&d<k[3]))t[i]=2}
+  const before=t.slice(),got=D.regrowDawn(),nw=[];for(let i=0;i<t.length;i++)if(before[i]!==t[i])nw.push([i%W,Math.floor(i/W)]);
+  const hold=a.hold?new Function('D',a.hold):null;let seen=0,rs=false;
+  for(let f=0;f<a.frames;f++){if(hold)hold(D);D.tick(1);const c=D.cam;if(!D.P1.dead)rs=true;
+   for(const [x,y] of nw)if(x*20+20>c.x&&x*20<c.x+D.VW&&y*20+20>c.y&&y*20<c.y+D.VH)seen++}
+  return{got,n:nw.length,seen,rs}}"""
 async def main():
     async with async_playwright() as p:
         b=await p.chromium.launch(executable_path=CHROME)
@@ -108,6 +118,35 @@ async def main():
         r=await ev(RUN,'dawn')
         check('Challenge: a dawn adds veins',r['n']>=18 and r['msg'],r)
 
+        # ---- a dead player at dawn: the screen at the respawn point next to the Core stays free too ----
+        await ev(SETUP,[777,'cozy','m'])
+        await ev(STRIP,.1)
+        dd=await ev("""()=>{const D=__DH,cc=Math.floor((D.core.x+D.core.w/2)/20),tx=Math.min(D.W-3,cc+45);const p=D.P1;p.x=tx*20;p.y=(D.surf[tx]+12)*20;
+          p.dead=true;p.respawnT=5;p.hp=0;D.cam.x=p.x-D.VW/2;D.cam.y=p.y-D.VH/2;return{cc,tx}}""")
+        cc=dd['cc']
+        ring=[[cc-34,3,cc-15,20],[cc+15,3,cc+34,20]]
+        r=await ev(WATCH,{'keep':ring,'frames':200})
+        await ev(SETUP,[777,'cozy','m'])
+        await ev(STRIP,.1)
+        await ev("(tx)=>{const D=__DH,p=D.P1;p.x=tx*20;p.y=(D.surf[tx]+12)*20;D.cam.x=p.x-D.VW/2;D.cam.y=p.y-D.VH/2}",dd['tx'])
+        ctl=await ev(WATCH,{'keep':ring,'frames':1,'hold':"D.P1.vx=D.P1.vy=0"})
+        check('a dead player at dawn: no new vein shows on the screen after the respawn at the Core (a living player there gets veins beside the Core)',r['seen']==0 and r['rs'] and ctl['got']>0,[dd,r,ctl])
+
+        # ---- co-op: players close together and diagonal, the camera still on player 1 while it moves to their middle ----
+        await ev(SETUP,[555,'cozy','m',1])
+        await ev(STRIP,.1)
+        cd=await ev("""()=>{const D=__DH,cc=Math.floor((D.core.x+D.core.w/2)/20),mx=(cc+70)*20,my=(D.surf[cc+70]+50)*20;
+          D.P1.x=mx-500;D.P1.y=my-250;D.P2.x=mx+500;D.P2.y=my+250;D.cam.x=D.P1.x-D.VW/2;D.cam.y=D.P1.y-D.VH/2;
+          const f=D.camFocus();return{mx,my,mid:f!==D.P1&&f!==D.P2,hold:`D.P1.x=${mx-500};D.P1.y=${my-250};D.P2.x=${mx+500};D.P2.y=${my+250};D.P1.vx=D.P1.vy=D.P2.vx=D.P2.vy=0`}}""")
+        tx,ty=cd['mx']//20,cd['my']//20
+        sy=await ev("(x)=>__DH.surf[x]",tx)
+        corner=[[tx+5,ty-sy-25,tx+30,ty-sy-5]]
+        r=await ev(WATCH,{'keep':corner,'frames':60,'hold':cd['hold']})
+        await ev(SETUP,[555,'cozy','m',1])
+        await ev(STRIP,.1)
+        ctl=await ev(WATCH,{'keep':corner,'frames':1})
+        check('co-op diagonal: no new vein shows while the camera moves to the players\' middle (with the players elsewhere that corner gets veins)',cd['mid'] and r['seen']==0 and ctl['got']>0,[cd['mid'],r,ctl])
+
         # ---- save and load ----
         await ev(SETUP,[777,'cozy','m'])
         await ev(STRIP,.1)
@@ -118,6 +157,16 @@ async def main():
         old=await ev("""()=>{const D=__DH,raw=JSON.parse(localStorage.getItem('deephold_save'));delete raw.S.ore0;localStorage.setItem('deephold_save',JSON.stringify(raw));D.setModeRaw('menu');const ok=D.load('cz');D.setModeRaw('play');
           return{ok,ore0:D.S.ore0,now:D.oreCount(),on:D.regrowOn()}}""")
         check('an old save without the field loads and uses its current ore as the start',old['ok'] and old['ore0']==old['now']>0 and not old['on'],old)
+        # an old 240x130 save from before v1.5 (sz 'o', no ore0): it grows to 160 rows first, then counts its ore as the start
+        oo=await ev("""()=>{const D=__DH;D.setModeRaw('menu');D.META.sel.mode='cozy';D.newRun(4321,'o');D.S.day=4;D.save();
+          const d=JSON.parse(localStorage.getItem('deephold_save'));delete d.sz;delete d.S.drill;delete d.S.heart;delete d.S.hhp;delete d.S.ore.r;delete d.S.ore0;localStorage.setItem('deephold_save',JSON.stringify(d));
+          const ok=D.load('cz');D.setModeRaw('play');return{ok,W:D.W,H:D.H,ore0:D.S.ore0,now:D.oreCount(),on:D.regrowOn()}}""")
+        check('an old 240x130 save without the field grows, then uses its ore (new rows too) as the start',oo['ok'] and oo['W']==240 and oo['H']==160 and oo['ore0']==oo['now']>0 and not oo['on'],oo)
+        # an old save with no ore left: the start is estimated (REGROW.est per column), so the next dawn regrows
+        z=await ev("""()=>{const D=__DH;D.S.ore0=1;for(let i=0;i<D.tiles.length;i++)if(D.isOreT(D.tiles[i]))D.tiles[i]=3;D.P.x=D.core.x+60;D.P.y=D.core.y+D.core.h-D.P.h-2;D.save();
+          const d=JSON.parse(localStorage.getItem('deephold_save'));delete d.S.ore0;localStorage.setItem('deephold_save',JSON.stringify(d));D.setModeRaw('menu');const ok=D.load('cz');D.setModeRaw('play');
+          const o0=D.S.ore0,on=D.regrowOn(),got=D.regrowDawn();D.save();const again=JSON.parse(localStorage.getItem('deephold_save')).S.ore0;return{ok,o0,est:Math.round(D.W*D.REGROW.est),on,got,again}}""")
+        check('an old save with no ore left gets an estimated start and regrows',z['ok'] and z['o0']==z['est']>1000 and z['on'] and z['got']==6 and z['again']==z['o0'],z)
         await ev("()=>{__DH.setModeRaw('menu');localStorage.removeItem('deephold_save')}")
 
         await pg.wait_for_timeout(300);await b.close()

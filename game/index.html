@@ -2649,8 +2649,10 @@ function loadRaw(sl){const d=readSave(sl);if(!d)return false;
  newRun(undefined,d.sz||'o',1);WS=d.WS;tiles=b64ToU8(d.tiles);if(tiles.length!==W*H)throw new Error('save size mismatch');explored=b64ToU8(d.exp);surf=Int16Array.from(d.surf);dmg=new Float32Array(W*H);torches=new Set(d.torches);lava=d.lava?b64ToU8(d.lava):new Uint8Array(W*H);chests=d.chests||[];if(Array.isArray(d.finds))finds=d.finds;else genFinds();
  if(WSZ==='o')growWorld();for(let y=0;y<H;y++)for(let x=0;x<W;x++)vari[y*W+x]=(hash(x,y)*256)|0;initChunks();genDeco();
  Object.assign(S,JSON.parse(JSON.stringify(d.S)));S.phase='day';S.t=typeof d.S.t==='number'?clamp(d.S.t,3,dayLen()):dayLen();S.nextWave=waveFor(S.day);setLook(S.char);S.cozy=!!d.S.cozy;S.peace=!!d.S.peace;S.daily=d.S.daily||'';S.weekly=d.S.weekly||'';S.curses=curseOk(d.S.curses);S.perkDue=S.perkDue|0;S.vil=S.vil||{};S.deco=S.deco||{};S.kt=S.kt||{};S.quest=S.quest||0;S.npcUse=S.npcUse||{};S.ease=S.ease||0;S.dawnT=0;S.duskT=0;S.ore.r=S.ore.r||0;S.drill=S.drill|0;S.heart=S.heart|0;S.hhp=+S.hhp||0;S.ev=S.ev||null;S.vein=S.vein||null;S.storm=false;S.bst=BSTYLES[S.bst|0]?S.bst|0:0;fungInit();S.gcap=gcapFix(d.S.gcap);delete S.fgs;heartSpawn();farmFix();
- // ore regrowth: a save from before the field has no start ore count; it uses the ore left at its first load as the start.
- S.ore0=+d.S.ore0>0?+d.S.ore0:oreCount();
+ // ore regrowth: a save from before the field has no start ore count; it uses the ore left at its first load as the start (after
+ // growWorld(), so an old 240x130 save counts its new rows too). With no ore left at all, the start is estimated from the width
+ // (REGROW.est ore tiles per column, as a new world has), so the most mined-out old world can still regrow.
+ S.ore0=+d.S.ore0>0?+d.S.ore0:(oreCount()||Math.round(W*REGROW.est));
  core.hp=d.core.hp;core.maxHp=d.core.maxHp;P.hp=d.P.hp;P.maxHp=d.P.maxHp;P.fuel=fuelMax();S.skb=skbOf(d.S.skb);skinFix();
  for(const [o,q] of [[P,d.P],[core,d.core]])if(q&&isFinite(+q.hn)&&+q.hn>=1)o.hp=Math.min(o.hp,+q.hn);
  for(const k in TDEF)if(S.owned[k]===undefined)S.owned[k]=0;
@@ -4265,15 +4267,24 @@ function placeVein(){const cc=Math.floor(cxOf(core)/TS),hi=clamp((S.maxD||0)+12,
 // Ice, Basalt, Mushroom Rock; never built blocks, air, dirt, Rift Rock or Heart Wall) into new veins. Numbers approved by ALFA:
 // veins per dawn on a Medium world (scaled by W/240, rounded, at least 1), tiles per vein, the minimum distance from the Core in
 // tiles, the depth bands (Copper above cu; Iron with feCu Copper down to fe; Iron with deepX Crystal below) and the screen margin
-// in tiles. Not in Daily or Weekly. Deterministic: only hash() of the world seed and the day (no rnd(), no Math.random()).
-const REGROW={pct:.25,veins:6,len:[3,5],core:15,cu:30,fe:60,feCu:.2,deepX:.3,margin:2};
+// in tiles; est = ore tiles per column of a new world (about 1550 on Medium), the start count for an old save with no ore left.
+// Not in Daily or Weekly. Deterministic: only hash() of the world seed and the day (no rnd(), no Math.random()).
+const REGROW={pct:.25,veins:6,len:[3,5],core:15,cu:30,fe:60,feCu:.2,deepX:.3,margin:2,est:6.4};
 function isOreT(t){return t===COPPER||t===IRON||t===CRYSTAL||t===SPORE}
 function oreCount(){let n=0;for(let i=0;i<tiles.length;i++)if(isOreT(tiles[i]))n++;return n}
 function regrowOn(){return !!S&&!S.daily&&!S.weekly&&S.ore0>0&&oreCount()<S.ore0*REGROW.pct}
 function regrowN(){return Math.max(1,Math.round(REGROW.veins*W/240))}
-// Every rectangle a player could be looking at: the camera, and a screen around each player (co-op: player 2 may be off camera).
-function regrowViews(){const m=REGROW.margin*TS,v=[{x0:cam.x-m,y0:cam.y-m,x1:cam.x+VW+m,y1:cam.y+VH+m}];
- for(const p of PLS()){const x=cxOf(p),y=cyOf(p);v.push({x0:x-VW/2-m,y0:y-VH/2-m,x1:x+VW/2+m,y1:y+VH/2+m})}return v}
+// Every rectangle a player could be looking at: the camera now; a screen around each player (co-op: player 2 may be off camera);
+// and every place the camera may move to soon: its target (camFocus(), it may still be easing there), the respawn point next to the
+// Core of a dead player (same place as in updatePlayer()), and in co-op the middle of each pair of those places, where camFocus()
+// aims once both players stand. The camera eases there in a straight line, so the whole box from the camera now to that screen
+// counts. Each screen is clamped to the world edges like the camera.
+function regrowViews(){const m=REGROW.margin*TS,c={x0:cam.x-m,y0:cam.y-m,x1:cam.x+VW+m,y1:cam.y+VH+m},v=[c];
+ const scr=(x,y)=>{x=clamp(x-VW/2,0,Math.max(0,W*TS-VW));y=clamp(y-VH/2,0,Math.max(0,H*TS-VH));return{x0:x-m,y0:y-m,x1:x+VW+m,y1:y+VH+m}};
+ const go=(x,y)=>{const r=scr(x,y);v.push({x0:Math.min(r.x0,c.x0),y0:Math.min(r.y0,c.y0),x1:Math.max(r.x1,c.x1),y1:Math.max(r.y1,c.y1)})};
+ const f=camFocus();go(f.x+f.w/2,f.y+f.h/2);const pts=[];
+ for(const p of PLS()){const a=[[cxOf(p),cyOf(p)]];v.push(scr(a[0][0],a[0][1]));if(p.dead){a.push([(p.p2?core.x-22:core.x+core.w+8)+p.w/2,core.y+core.h-2-p.h/2]);go(a[1][0],a[1][1])}pts.push(a)}
+ if(pts.length>1)for(const a of pts[0])for(const b of pts[1])go((a[0]+b[0])/2,(a[1]+b[1])/2);return v}
 function regrowSeen(tx,ty,v){const x0=tx*TS,y0=ty*TS;return v.some(r=>x0+TS>r.x0&&x0<r.x1&&y0+TS>r.y0&&y0<r.y1)}
 function regrowOk(tx,ty,v){if(tx<1||tx>=W-1||ty<1||ty>=H-4)return false;const i=ty*W+tx,t=tiles[i],d=ty-surf[tx];
  if(!(t===STONE||t===ICE||t===BASALT||t===MYCO)||lava[i]||d<3||d>=RIFT_D)return false;
