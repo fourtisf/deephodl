@@ -129,6 +129,9 @@ async def main():
           D.setModeRaw('menu');D.cont('ch');return[sv.S.day,sv.S.perkDue,D.mode,JSON.stringify(D.perkOpts.map(p=>p.id))===JSON.stringify(o),M.gear.inv.length-g,M.st.xp-x,D.S.day]}""")
         check('after a night the game is saved with its rewards; closing on the perk screen does not replay the night or reroll the perks',
               pk[0]==3 and pk[1]==2 and pk[2]=='perk' and pk[3] and pk[4]==0 and pk[5]==0 and pk[6]==3,pk)
+        rr=await ev("""()=>{const D=__DH;D.S.rerolls=1;document.getElementById('rerollBtn').click();const o=JSON.stringify(D.perkOpts.map(p=>p.id));const sv=JSON.parse(localStorage.getItem('deephold_save_ch'));
+          D.setModeRaw('menu');D.cont('ch');return[sv.S.rerolls,JSON.stringify(D.perkOpts.map(p=>p.id))===o,D.S.rerolls,D.S.lastReward]}""")
+        check('a reroll is saved at once (closing the game does not give it back); the dawn banner keeps the Copper reward',rr[0]==0 and rr[1] and rr[2]==0 and rr[3]==6+2*3,rr)
         await ev("()=>{const D=__DH;D.pickPerk(0);D.setModeRaw('play');D.S.phase='day'}")
         lv=await ev("""()=>{const D=__DH;D.S.day=4;D.startNight(false);D.enemies.length=0;D.S.spawnQ=[];D.stAdd('kills',30);D.gearFound(D.RAR_BOSS);D.leaveRun();const a=[JSON.stringify(D.NST),D.NGEAR.length];D.onPress&&0;return a}""")
         await pg.wait_for_timeout(200)
@@ -176,6 +179,10 @@ async def main():
         check('Indonesian, Spanish and Chinese: no left-over English or raw keys',not bad,bad)
         pad=await ev("()=>{const D=__DH;D.openHero('sk');return[...document.querySelectorAll('#hero [data-hero]')].length>0}")
         check('the Hero buttons carry data-hero keys for the gamepad',pad)
+        du=await ev("""()=>{const D=__DH;D.closeHero();D.setModeRaw('menu');D.META.sel.mode='challenge';D.start(18);D.setModeRaw('play');D.S.tut=-1;D.S.tip=null;D.TQ.length=0;
+          const r=Math.random;Math.random=()=>.1;D.gearFound([1,0,0,0]);D.gearFound([1,0,0,0]);Math.random=r;const q=D.TQ.length,same=D.TQ[0]===D.TQ[1];D.setModeRaw('menu');D.openHero('gear');return[q,document.querySelectorAll('#hrNote div').length,same]}""")
+        check('two identical gear notices both reach the Hero screen',du[1]==du[0]==2 and du[2],du)
+        await ev("()=>{__DH.closeHero()}")
         # gamepad: after Wear the focus moves to the worn item's Take off button
         await ev("""()=>{window.__gp={id:'Mock Xbox Controller',connected:true,axes:[0,0,0,0],buttons:Array.from({length:17},()=>({pressed:false,value:0}))};navigator.getGamepads=()=>[window.__gp];
           const D=__DH,M=D.META;M.gear.eq={};D.closeHero();D.openHero('gear')}""")

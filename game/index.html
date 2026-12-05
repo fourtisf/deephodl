@@ -796,7 +796,7 @@ body.touch #savedTag.show{transform:none}
     <div class="tag" data-i18n="m_tag"></div><div class="tag demotag hidden" id="demoTag" data-i18n="dm_tag"></div>
     <h1>BURROWLIGHT</h1>
     <div class="tagline" data-i18n="m_tagline"></div>
-    <div class="btns"><button class="btn primary hidden" id="contBtn"></button><button class="btn primary" id="startBtn"></button><button class="btn" id="labBtn"></button><button class="btn herobtn" id="heroBtn"></button><button class="btn gembtn" id="gemBtn" data-tu="menu"></button></div>
+    <div class="btns"><button class="btn primary hidden" id="contBtn"></button><button class="btn primary" id="startBtn"></button><button class="btn" id="labBtn"></button><button class="btn gembtn" id="gemBtn" data-tu="menu"></button><button class="btn herobtn" id="heroBtn"></button></div>
     <div class="btns sub"><button class="btn sm" id="setBtn" data-i18n="m_set"></button><button class="btn sm" id="howBtn" data-i18n="m_how"></button><button class="btn sm" id="tutBtn" data-i18n="m_tut"></button><button class="btn sm" id="recBtn" data-i18n="m_rec"></button><button class="btn sm" id="mbBtn" data-i18n="m_mb"></button><button class="btn sm" id="credBtn" data-i18n="m_cred"></button><button class="btn sm hidden" id="mQuitBtn" data-i18n="x_quit"></button></div>
     <div class="runline" id="runLine"></div>
     <div class="btns sub links"><button class="btn sm link hidden" id="lnkSteam" data-i18n="lk_steam"></button><button class="btn sm link hidden" id="lnkDiscord" data-i18n="lk_discord"></button></div>
@@ -2301,8 +2301,8 @@ const PETS=[{id:'glim',n:'Glim',cost:0},{id:'bolt',n:'Bolt',cost:60},{id:'gloop'
 const PETV={glim:8,bolt:4,gloop:3,digby:[2,30]};// Glim: pulls ore from 8 tiles; Bolt: damage per second; Gloop: seconds per 1 HP; Digby: Copper per 30 s by day
 // daily missions: 3 a day from the UTC date, counted from the records (q_<id>, not in Peaceful); 5 Shards + 50 XP each, 10 Shards + gear for all 3
 const MISS=[{id:'kills',n:40},{id:'mined',n:150},{id:'chest',n:2},{id:'nights',n:3},{id:'boss',n:1},{id:'elite',n:3}],MISS_K={kills:1,mined:1,chest:1,boss:1,elite:1},MISS_SH=5,MISS_ALL=10;
-let NGEAR=[];const HQS=new Set(),HNOTE=[];// hero notices not yet seen (shown on the Hero screen, or kept for the next game)
-function hq(m){HQS.add(m);qtoast(m)}// gear found during a night: kept when the night ends (stCommit), so a replayed night does not find it twice
+let NGEAR=[];const HQS=new Map(),HNOTE=[];const hqHas=m=>(HQS.get(m)|0)>0,hqDel=m=>{const n=(HQS.get(m)|0)-1;if(n>0)HQS.set(m,n);else HQS.delete(m)};// hero notices not yet seen (shown on the Hero screen, or kept for the next game)
+function hq(m){HQS.set(m,(HQS.get(m)|0)+1);qtoast(m)}// gear found during a night: kept when the night ends (stCommit), so a replayed night does not find it twice
 function heroFix(){const m=META;const g=m.gear&&typeof m.gear==='object'?m.gear:{};const inv=Array.isArray(g.inv)?g.inv.filter(x=>x&&GEAR[x.s]&&x.r>=0&&x.r<4&&x.id>0):[];
  const eq={};for(const sl of GEAR_SL){const id=g.eq&&g.eq[sl];if(inv.some(x=>x.id===id&&x.s===sl))eq[sl]=id}
  m.gear={inv,eq,n:Math.max(g.n|0,...inv.map(x=>x.id),0)};
@@ -2388,7 +2388,7 @@ function buildPetArt(){const mk=(w,h,fn)=>[0,1].map(fr=>{const c=cv(w,h),g=c.get
 // ---- the Hero screen (main menu): Gear, Skills, Pets, Daily missions ----
 let hrTab='gear';
 function heroBtnTxt(){const p=skPts();return F('m_hero',{n:lvOf(META.st.xp||0).l})+(p>0?` <i class="hrdot">${p}</i>`:'')}
-function openHero(tab){if(tab)hrTab=tab;missCheck();heroTick();for(let i=TQ.length-1;i>=0;i--)if(HQS.has(TQ[i])){HNOTE.unshift(TQ[i]);HQS.delete(TQ[i]);TQ.splice(i,1)}renderHero();setMode('hero');fresh('hero')}
+function openHero(tab){if(tab)hrTab=tab;missCheck();heroTick();for(let i=TQ.length-1;i>=0;i--)if(hqHas(TQ[i])){HNOTE.unshift(TQ[i]);hqDel(TQ[i]);TQ.splice(i,1)}renderHero();setMode('hero');fresh('hero')}
 function closeHero(){HNOTE.length=0;setMode('menu');refreshMenu()}
 function renderHero(){const lv=lvOf(META.st.xp||0),pts=skPts();$('hrShN').textContent=META.shards;$('hrShIc').src=ICON.shard;
  $('hrLv').innerHTML=`<div class="hrlvn"><b>${F('he_lv',{l:lv.l})}</b><span>${lv.need?F('he_xp',{a:lv.cur,b:lv.need}):T('he_max')}</span>${pts>0?`<em>${F('he_pts',{n:pts})}</em>`:''}</div><div class="bar thin vio"><i style="width:${lv.need?Math.round(lv.cur/lv.need*1000)/10:100}%"></i></div>`;
@@ -2472,13 +2472,13 @@ function newRun(seed,sz,ld){NST={};setWorld(!ld&&(META.sel.mode==='daily'||META.
   onGround:false,coyote:0,jumpBuf:0,jumpHeld:false,inv:0,anim:0,recall:0,mining:false,hitX:0,fuel:1,airT:0,lastHurt:-9,hurtFx:0,jetting:false,swingT:0,mineAim:0};
  if(S.tut>=0)P.tool=1;
  enemies=[];turrets=[];bullets=[];shells=[];eshots=[];arcs=[];parts=[];texts=[];rings=[];flashes=[];drops=[];bombs=[];stains=[];corpses=[];HSTOP=0;
- for(const k in NPCS)delete NPCS[k];PET=null;BFLY=[];FFLY=[];{const k=TQ.filter(m=>HQS.has(m));TQ.length=0;TQ.push(...k)}
+ for(const k in NPCS)delete NPCS[k];PET=null;BFLY=[];FFLY=[];{const c=new Map(HQS),k=TQ.filter(m=>{const n=c.get(m)|0;if(n>0){c.set(m,n-1);return true}return false});TQ.length=0;TQ.push(...k)}
  applyRunSetup();if(!ld&&heroOn()){S.ore.c+=heroV('cu');S.bombs+=heroV('bomb')}NGEAR=[];HPET.on='';skinFix();farmFix();S.ore.r=0;S.drill=0;S.heart=0;S.hhp=0;S.ev=null;S.vein=null;S.storm=false;S.bst=0;METS=[];heartSpawn();placeFreeBolt();FF=null;ffDirty=true;
  cam.x=P.x-VW/2;cam.y=P.y-VH/2;mbT=0;
 }
 
 /* ================= SAVE / LOAD ================= */
-const SAVE_KEYS=['pkO','t','peace','bombs','bombN','daily','eliteWarn','tboost','iMined','blocksPlaced','cozy','ease','vil','deco','kt','quest','weather','maxD','npcUse','burK','xMined','torchN','day','kills','mined','cMined','ore','blaster','pick','vit','plate','repair','jet','walls','owned','weapons','wi','fuelMax','wallMul','perks','mods','endless','char','diff','dm','rerolls','bossK','chestsOpened','awN','awK','awB','counted','burWarn','lavaWarn','perkDue','drill','heart','hhp','hwoke','rMined','ev','vein','bst','farm','seeds','crops','meal','fmLog','curses','weekly','skb'];
+const SAVE_KEYS=['pkO','lastReward','t','peace','bombs','bombN','daily','eliteWarn','tboost','iMined','blocksPlaced','cozy','ease','vil','deco','kt','quest','weather','maxD','npcUse','burK','xMined','torchN','day','kills','mined','cMined','ore','blaster','pick','vit','plate','repair','jet','walls','owned','weapons','wi','fuelMax','wallMul','perks','mods','endless','char','diff','dm','rerolls','bossK','chestsOpened','awN','awK','awB','counted','burWarn','lavaWarn','perkDue','drill','heart','hhp','hwoke','rMined','ev','vein','bst','farm','seeds','crops','meal','fmLog','curses','weekly','skb'];
 // Max health is saved without a paid skin's bonus (S.skb): the base values and skb {0,0}. Loading adds the bonus back
 // (skinFix()), so a save and load gives the same numbers, and a build that ignores skb (an older version on another
 // Steam branch) never sees the bonus, so it can never stack. P.hn / core.hn keep the real health when it is not above the
@@ -3510,7 +3510,7 @@ let perkN=1;function openPerks(n){perkN=n;const pool=perkPool();for(let i=pool.l
  {const keep=S.pkO&&S.pkO.n===n&&Array.isArray(S.pkO.ids)?S.pkO.ids.map(id=>pool.find(p=>p.id===id)).filter(Boolean):[];perkOpts=keep.length?keep:pool.slice(0,3);S.pkO=perkOpts.length?{n,ids:perkOpts.map(p=>p.id)}:null}if(!perkOpts.length){dawnDone(null);return}$('pkTag').textContent=F('p_tag',{n});const rec=perkRec(perkOpts);
  $('pgrid').innerHTML=perkOpts.map((p,k)=>{const st=S.perks[p.id]||0;const r=rec&&rec.k===k;return `<button class="pcard${r?' rec':''}" style="--c:${p.c};--i:${k}" data-perk="${k}"><kbd>${k+1}</kbd>${r?`<span class="prb">★ ${T('p_rec')}</span>`:''}<div class="hex">${ICON[PERK_IC[p.id]]?`<img class="pix" src="${ICON[PERK_IC[p.id]]}" alt="">`:pName(p)[0]}</div><div class="pn">${pName(p)}</div><div class="pd">${T('d_p_'+p.id)}</div><div class="ps">${st?F('p_owned',{n:st}):T('p_new')}</div>${r?`<div class="pw">${F(rec.why,{n:rec.n})}</div>`:''}</button>`}).join('');
  $('rerollBtn').classList.toggle('hidden',!(S.rerolls>0));$('rerollBtn').textContent=F('p_reroll',{n:S.rerolls||0});
- setMode('perk');fresh('perk');sfx('perk')}
+ setMode('perk');fresh('perk');sfx('perk');if(S.tut<0&&S.perkDue)save()}
 $('pgrid').addEventListener('click',e=>{const b=e.target.closest('[data-perk]');if(b)pickPerk(+b.dataset.perk)});
 // Recommended perk: each perk belongs to a group, each group gets a score from the last night and the current game.
 const PREC={thorns:'core',regen:'core',shield:'core',walls:'core',mason:'core',leech:'hp',armor:'hp',medic:'hp',tdmg:'tur',trate:'tur',range:'tur',bargain:'build',
@@ -4172,7 +4172,7 @@ function startNight(early){NST={};NGEAR=[];safe(heroTick,'hero');
  S.spawnQ=list.map(t0=>{const el=t0.slice(-1)==='!',t=el?t0.slice(0,-1):t0;return{type:t,elite:el,side:Math.random()<.5?-1:1,gap:EDEF[t].boss?3:gap*(.6+Math.random()*.8)}});
  S.spawnT=2;S.nightTotal=list.length;
  if(S.storm)banner(T('storm_t'),F('storm_s',{n}),'red');else banner(F('night_n',{n}),F('b_night',{n:list.length}),'red');sfx('night')}
-const TQ=[];function qtoast(m){TQ.push(m)}function tqShift(){const m=TQ.shift();HQS.delete(m);return m}
+const TQ=[];function qtoast(m){TQ.push(m)}function tqShift(){const m=TQ.shift();if(hqHas(m))hqDel(m);return m}
 // Peaceful mode: there is no night. "Sleep" moves straight to the next morning (no monsters, no reward, no perk, no Shards).
 function peaceDawn(){if(S.dawnT>4)return;S.day++;S.t=dayLen();S.dawnT=6;S.caveT=14;S.warned=false;S.nextWave=waveFor(S.day);villageDawn();banner(F('day_n',{n:S.day}),T('b_peace'),'teal');sfx('dawn');if(mode==='play')autoSave(false,true)}
 function coreDormant(){core.hp=1;S.dormantNight=true;for(const e of enemies)burst(cxOf(e),cyOf(e),e.col,10,140);enemies=[];S.spawnQ=[];eshots=[];
@@ -4192,7 +4192,7 @@ function endNight(){stCommit();const lost=S.coreStart?(S.coreStart-core.hp)/core
  if(cleared===FINAL_NIGHT&&!S.endless){try{localStorage.setItem('deephold_won','1')}catch(e){}
   if(S.daily)dailyScore(cleared);curseWin(cleared);achv('win');if((S.diff|0)>=3)achv('win3');if((S.diff|0)>=5)achv('win5');awardShards(true,'winShards');S.endless=true;S.perkDue=FINAL_NIGHT;save();
   countUp('wK',S.kills);countUp('wM',S.mined);countUp('wT',turrets.length);countUp('wP',Object.values(S.perks).reduce((a,b)=>a+b,0));setMode('win');sfx('perk');return}
- S.perkDue=cleared;S.pkO=null;openPerks(cleared);if(S.tut<0&&S.perkDue)save()}
+ S.perkDue=cleared;S.pkO=null;openPerks(cleared)}
 function caveBats(dt){if(P.dead||S.peace)return;const depth=Math.floor((P.y+P.h)/TS)-SURF;if(depth<20)return;S.caveT-=dt;
  if(S.caveT<=0){S.caveT=12+Math.random()*9;if(enemies.filter(e=>e.cave).length<3){const side=Math.random()<.5?-1:1;const tp=depth>=72?(Math.random()<.65?'cinder':'flyer'):depth>=48?(Math.random()<.65?'frostbat':'flyer'):'flyer';spawnAt(tp,P.x+side*13*TS,P.y-3*TS,{cave:true,hpMul:.8})}}}
 function nightFactor(){if(mode==='menu')return .62;if(!S)return 0;if(S.phase==='night')return S.duskT>0?1-S.duskT/2.2:1;if(S.cozy)return S.dawnT>0?S.dawnT/6:0;const el=dayLen()-S.t;if(S.day>1&&el<6)return 1-el/6;if(S.t<15)return(15-S.t)/15*.85;return 0}
