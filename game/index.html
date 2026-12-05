@@ -1930,7 +1930,7 @@ let tiles,dmg,vari,surf,torches,explored,lava,chests=[],finds=[];
 // Sets the world size and resizes the minimap canvases. Daily worlds are always Medium so everyone digs the same world.
 function setWorld(sz){if(!WSIZES[sz])sz='m';WSZ=sz;const [w,h]=WSIZES[sz];if(w===W&&h===H&&mimg.width===w)return;W=w;H=h;
  mbase.width=w;mbase.height=h;mimg=mbctx.createImageData(w,h);mini.width=w;mini.height=h;const bm=$('bigmap');bm.width=w*4;bm.height=h*4;
- document.documentElement.style.setProperty('--wa',(w/h).toFixed(4));FF=null}
+ document.documentElement.style.setProperty('--wa',(w/h).toFixed(4));FF=null;FFJ=null}
 function sizeOf(sz){return WSIZES[sz]&&sz!=='o'?sz:'m'}
 function gen(seed){
  WS=seed!==undefined?seed|0:(Math.random()*2147483647)|0;RS=WS^0x5bd1e995;
@@ -2303,7 +2303,7 @@ const PETV={glim:8,bolt:4,gloop:3,digby:[2,30]};// Glim: pulls ore from 8 tiles;
 const MISS=[{id:'kills',n:40},{id:'mined',n:150},{id:'chest',n:2},{id:'nights',n:3},{id:'boss',n:1},{id:'elite',n:3}],MISS_K={kills:1,mined:1,chest:1,boss:1,elite:1},MISS_SH=5,MISS_ALL=10;
 let NGEAR=[];const HQS=new Map(),HNOTE=[];const hqHas=m=>(HQS.get(m)|0)>0,hqDel=m=>{const n=(HQS.get(m)|0)-1;if(n>0)HQS.set(m,n);else HQS.delete(m)};// hero notices not yet seen (shown on the Hero screen, or kept for the next game)
 function hq(m){HQS.set(m,(HQS.get(m)|0)+1);qtoast(m)}// gear found during a night: kept when the night ends (stCommit), so a replayed night does not find it twice
-function heroFix(){const m=META;const g=m.gear&&typeof m.gear==='object'?m.gear:{};const inv=Array.isArray(g.inv)?g.inv.filter(x=>x&&GEAR[x.s]&&x.r>=0&&x.r<4&&x.id>0):[];
+function heroFix(){HVC={};const m=META;const g=m.gear&&typeof m.gear==='object'?m.gear:{};const inv=Array.isArray(g.inv)?g.inv.filter(x=>x&&GEAR[x.s]&&x.r>=0&&x.r<4&&x.id>0):[];
  const eq={};for(const sl of GEAR_SL){const id=g.eq&&g.eq[sl];if(inv.some(x=>x.id===id&&x.s===sl))eq[sl]=id}
  m.gear={inv,eq,n:Math.max(g.n|0,...inv.map(x=>x.id),0)};
  const sk={};if(m.sk&&typeof m.sk==='object')for(const s of SKILLS){const r=m.sk[s.id]|0;if(r>0)sk[s.id]=Math.min(SK_MAX,r)}m.sk=sk;
@@ -2314,7 +2314,9 @@ function heroFix(){const m=META;const g=m.gear&&typeof m.gear==='object'?m.gear:
 function heroOn(){return !!S&&!S.daily&&!S.weekly}
 function gearEq(sl){const id=META.gear.eq[sl];return id?META.gear.inv.find(g=>g.id===id&&g.s===sl)||null:null}
 // the total bonus of key k from worn gear and skills (0 in the Daily and Weekly Challenges)
-function heroV(k){if(!heroOn())return 0;let v=0;for(const sl of GEAR_SL){const g=gearEq(sl);if(!g)continue;if(GEAR[sl].k===k)v+=GEAR[sl].v[g.r];if(GEAR2.k===k)v+=GEAR2.v[g.r]}
+let HVC={};// heroV() results, cleared every frame, every update step and whenever gear, skills or the game change
+function heroV(k){const c=HVC[k];if(c!==undefined&&HVC._s===S)return c;if(HVC._s!==S)HVC={_s:S};return HVC[k]=heroV0(k)}
+function heroV0(k){if(!heroOn())return 0;let v=0;for(const sl of GEAR_SL){const g=gearEq(sl);if(!g)continue;if(GEAR[sl].k===k)v+=GEAR[sl].v[g.r];if(GEAR2.k===k)v+=GEAR2.v[g.r]}
  for(const s of SKILLS)if(s.k===k)v+=s.v*Math.min(SK_MAX,META.sk[s.id]|0);return Math.round(v*1e4)/1e4}
 function fuelMax(){return S.fuelMax*(1+heroV('fuel'))}
 function xpNeed(l){return 100+50*(l-1)}
@@ -2421,7 +2423,7 @@ function heroMiss(){const m=missDay(),left=missLeft();let h=`<h3>${T('he_mtoday'
   h+=`<div class="msr${done?' done':''}"><div class="msi"><b>${missTxt(id)}</b><span>${F('he_mrew',{n:MISS_SH,x:XPV.miss})}</span></div><div class="msp"><small>${done?T('he_done'):p+' / '+d.n}</small><div class="bar thin"><i style="width:${Math.round(p/d.n*1000)/10}%"></i></div></div></div>`}
  h+=`<div class="msr all${m.bonus?' done':''}"><div class="msi"><b>${T('he_mall_t')}</b><span>${F('he_mall_r',{n:MISS_ALL})}</span></div><div class="msp"><small>${m.bonus?T('he_done'):m.done.length+' / 3'}</small><div class="bar thin vio"><i style="width:${Math.round(m.done.length/3*1000)/10}%"></i></div></div></div></div>`;
  return h+`<p class="hrnote">${F('he_mnew',{h:left.h,m:left.m})} ${T('he_mnote')}</p>`}
-function heroAct(a){const was=META.pets.sel,i=a.indexOf(':'),k=i<0?a:a.slice(0,i),v=i<0?'':a.slice(i+1);
+function heroAct(a){HVC={};const was=META.pets.sel,i=a.indexOf(':'),k=i<0?a:a.slice(0,i),v=i<0?'':a.slice(i+1);
  if(k==='t'){if(['gear','sk','pet','ms'].includes(v)){hrTab=v;sfx('ui');renderHero();fresh('hero')}padNext=['data-hero','t:'+v];return}
  if(k==='e'){const g=META.gear.inv.find(x=>x.id===+v);if(!g)return;META.gear.eq[g.s]=g.id}
  else if(k==='u'){if(!META.gear.eq[v])return;delete META.gear.eq[v]}
@@ -2473,7 +2475,7 @@ function newRun(seed,sz,ld){NST={};setWorld(!ld&&(META.sel.mode==='daily'||META.
  if(S.tut>=0)P.tool=1;
  enemies=[];turrets=[];bullets=[];shells=[];eshots=[];arcs=[];parts=[];texts=[];rings=[];flashes=[];drops=[];bombs=[];stains=[];corpses=[];HSTOP=0;
  for(const k in NPCS)delete NPCS[k];PET=null;BFLY=[];FFLY=[];{const c=new Map(HQS),k=TQ.filter(m=>{const n=c.get(m)|0;if(n>0){c.set(m,n-1);return true}return false});TQ.length=0;TQ.push(...k)}
- applyRunSetup();if(!ld&&heroOn()){S.ore.c+=heroV('cu');S.bombs+=heroV('bomb')}NGEAR=[];HPET.on='';skinFix();farmFix();S.ore.r=0;S.drill=0;S.heart=0;S.hhp=0;S.ev=null;S.vein=null;S.storm=false;S.bst=0;METS=[];heartSpawn();placeFreeBolt();FF=null;ffDirty=true;
+ applyRunSetup();if(!ld&&heroOn()){S.ore.c+=heroV('cu');S.bombs+=heroV('bomb')}NGEAR=[];HPET.on='';skinFix();farmFix();S.ore.r=0;S.drill=0;S.heart=0;S.hhp=0;S.ev=null;S.vein=null;S.storm=false;S.bst=0;METS=[];heartSpawn();placeFreeBolt();FF=null;FFJ=null;ffDirty=true;
  cam.x=P.x-VW/2;cam.y=P.y-VH/2;mbT=0;
 }
 
@@ -3924,23 +3926,36 @@ function groundAI(e,dt){
   if(e.bestD===undefined||dc<e.bestD-8){e.bestD=dc;e.noProg=0}else if(!tgt&&S.time-(e.lastBrick||-9)>2)e.noProg=(e.noProg||0)+1;
   if(e.noProg>=7){e.noProg=0;e.bestD=undefined;burrow(e)}}}
 let FF=null,FFC=null,ffDirty=true,ffT=-9;// FF: dig-cost distance to the Core; FFC: the step cost of each tile used to build it
-function buildFF(){const N=W*H;if(!FF||FF.length!==N)FF=new Float64Array(N);FF.fill(1e9);const C=new Float32Array(N);
+// buildFF() builds the flow field at once (first use, tests). During a night a rebuild is spread over several update
+// steps (ffAsync(), at most FF_BUDGET ms of work per step) so it never stalls a frame; the old field stays in use until
+// the new one is complete. The new field is built in its own buffer and swapped in when done.
+let FFJ=null,FF2=null;const FF_BUDGET=1.5;
+function ffPrep(){const N=W*H;if(!FF2||FF2.length!==N)FF2=new Float64Array(N);const F=FF2;F.fill(1e9);const C=new Float32Array(N),TC=new Float64Array(256).fill(NaN);
  for(let i=0;i<N;i++){const t=tiles[i];if(t===BEDROCK||t===FOUND||t===HEARTWALL){C[i]=-1;continue}
   if(t===AIR||t===PLAT){const x=i%W,y=(i/W)|0;let tch=false;for(let dy=-1;dy<=1&&!tch;dy++)for(let dx=-1;dx<=1;dx++){if(!dx&&!dy)continue;const xx=x+dx,yy=y+dy;if(xx<0||xx>=W||yy>=H||(yy>=0&&tiles[yy*W+xx])){tch=true;break}}C[i]=tch?1:18}
-  else C[i]=1+Math.ceil(tileHP(t)/20)*1.6}
- const hp=[],hi=[];const push=(p,i)=>{let k=hp.length;hp.push(p);hi.push(i);while(k>0){const q=(k-1)>>1;if(hp[q]<=p)break;hp[k]=hp[q];hi[k]=hi[q];k=q}hp[k]=p;hi[k]=i};
+  else{let c=TC[t];if(c!==c)c=TC[t]=1+Math.ceil(tileHP(t)/20)*1.6;C[i]=c}}
+ // binary heap in typed arrays: each tile is pushed at most once per improvement (at most 4), so 4N+cells is enough (grows if ever needed)
+ const j={N,F,C,hp:new Float64Array(4*N+64),hi:new Int32Array(4*N+64),hn:0,w:W};
  const c0=Math.floor(core.x/TS),c1=Math.floor((core.x+core.w-1)/TS),r0=Math.floor(core.y/TS),r1=Math.floor((core.y+core.h-1)/TS);
- for(let y=r0;y<=r1;y++)for(let x=c0;x<=c1;x++){const i=y*W+x;FF[i]=0;push(0,i)}
- while(hp.length){const p=hp[0],i=hi[0],lp=hp.pop(),li=hi.pop();if(hp.length){let k=0;const n=hp.length;for(;;){let l=2*k+1;if(l>=n)break;if(l+1<n&&hp[l+1]<hp[l])l++;if(hp[l]>=lp)break;hp[k]=hp[l];hi[k]=hi[l];k=l}hp[k]=lp;hi[k]=li}
-  if(p>FF[i])continue;const x=i%W,ci=C[i]<0?1:C[i],nd=p+ci;
-  if(x>0&&C[i-1]>=0&&nd<FF[i-1]){FF[i-1]=nd;push(nd,i-1)}if(x<W-1&&C[i+1]>=0&&nd<FF[i+1]){FF[i+1]=nd;push(nd,i+1)}
-  if(i>=W&&C[i-W]>=0&&nd<FF[i-W]){FF[i-W]=nd;push(nd,i-W)}if(i<N-W&&C[i+W]>=0&&nd<FF[i+W]){FF[i+W]=nd;push(nd,i+W)}}
- FFC=C;ffDirty=false;ffT=S.time}
+ for(let y=r0;y<=r1;y++)for(let x=c0;x<=c1;x++){const i=y*W+x;F[i]=0;ffPush(j,0,i)}
+ ffDirty=false;ffT=S.time;return j}
+function ffPush(j,p,i){if(j.hn>=j.hp.length){const a=new Float64Array(j.hp.length*2),b=new Int32Array(j.hp.length*2);a.set(j.hp);b.set(j.hi);j.hp=a;j.hi=b}const hp=j.hp,hi=j.hi;let k=j.hn++;while(k>0){const q=(k-1)>>1;if(hp[q]<=p)break;hp[k]=hp[q];hi[k]=hi[q];k=q}hp[k]=p;hi[k]=i}
+// runs the job until it is done (returns true) or the time budget is spent
+function ffRun(j,budget){const F=j.F,C=j.C,N=j.N,Wd=j.w,t0=budget?performance.now():0;let n=0;
+ while(j.hn){if(budget&&(++n&511)===0&&performance.now()-t0>budget)return false;
+  const hp=j.hp,hi=j.hi,p=hp[0],i=hi[0];const hn=--j.hn;const lp=hp[hn],li=hi[hn];if(hn){let k=0;for(;;){let l=2*k+1;if(l>=hn)break;if(l+1<hn&&hp[l+1]<hp[l])l++;if(hp[l]>=lp)break;hp[k]=hp[l];hi[k]=hi[l];k=l}hp[k]=lp;hi[k]=li}
+  if(p>F[i])continue;const x=i%Wd,ci=C[i]<0?1:C[i],nd=p+ci;
+  if(x>0&&C[i-1]>=0&&nd<F[i-1]){F[i-1]=nd;ffPush(j,nd,i-1)}if(x<Wd-1&&C[i+1]>=0&&nd<F[i+1]){F[i+1]=nd;ffPush(j,nd,i+1)}
+  if(i>=Wd&&C[i-Wd]>=0&&nd<F[i-Wd]){F[i-Wd]=nd;ffPush(j,nd,i-Wd)}if(i<N-Wd&&C[i+Wd]>=0&&nd<F[i+Wd]){F[i+Wd]=nd;ffPush(j,nd,i+Wd)}}
+ FF2=FF&&FF.length===N?FF:null;FF=F;FFC=C;return true}
+function buildFF(){FFJ=null;ffRun(ffPrep(),0)}
+// a step of the spread-out rebuild (called once per update step at night); starts a new one when the field is out of date
+function ffAsync(){if(!FF||FF.length!==W*H){buildFF();return}if(FFJ&&FFJ.w!==W)FFJ=null;if(!FFJ){if(!(ffDirty&&S.time-ffT>.8))return;FFJ=ffPrep()}if(ffRun(FFJ,FF_BUDGET))FFJ=null}
 function spawnUnder(type,side,elite){const d=EDEF[type],cc=Math.floor(cxOf(core)/TS);let tx=clamp(cc+side*(9+Math.floor(Math.random()*(d.boss?14:22))),4,W-5),ty=clamp(surf[tx]+(d.boss?14:8)+Math.floor(Math.random()*16),SURF+5,H-6);
  if(tiles[ty*W+tx]===BEDROCK)ty-=3;const e=spawnAt(type,tx*TS+TS/2,ty*TS+TS/2+d.h/2,elite?ELITE_OPT:undefined);e.tx=tx;e.ty=ty;e.trail=[];burst(tx*TS+10,ty*TS+10,'#8a5a36',12,120);
  if(d.boss){if(type==='queen')banner(T('b_queen'),T('b_queen_s'),'red');else banner(eName(type).toUpperCase(),T('b_wyrm_s'),'red');shake(10);vsfx('roarQ',tx*TS+TS/2)}else if(!S.burWarn){S.burWarn=true;toast(T('t_burrow'))}return e}
 function trailPush(e){const c=[cxOf(e),cyOf(e)],l=e.trail[e.trail.length-1];if(!l||Math.hypot(c[0]-l[0],c[1]-l[1])>=4){e.trail.push(c);if(e.trail.length>32)e.trail.shift()}}
-function burrowAI(e,dt){if(!FF||(ffDirty&&S.time-ffT>.8))buildFF();if(!e.trail)e.trail=[];
+function burrowAI(e,dt){if(!FF||FF.length!==W*H)buildFF();if(!e.trail)e.trail=[];
  const cx=cxOf(e),cy=cyOf(e),ci=Math.floor(cx/TS),cj=Math.floor(cy/TS);e.inRock=solid(ci,cj);
  let mt=null;if(!P.dead&&ov(e,P,4))mt='p';else if(ov(e,core,4))mt='c';else for(const t of turrets){if(TDEF[t.type].trap)continue;if(ov(e,t,2)){mt=t;break}}
  if(mt){e.vx=0;e.vy=0;if(e.atk<=0){strike(e,mt);e.atk=e.cd;e.swing=.2}return}
@@ -4203,7 +4218,7 @@ function gameOver(){stCommit();safe(heroTick,'hero');const nights=S.day-1;let be
  refreshMenu();setMode('over');sfx('boom')}
 
 /* ================= UPDATE ================= */
-function update(dt){
+function update(dt){HVC={};
  S.time+=dt;META.st.time=(META.st.time||0)+dt;
  updateTut();if(S.tip){S.tip.life-=dt;if(S.tip.life<=0)S.tip=null}
  if(S.phase==='day'){if(!(S.tut>=0&&S.tut<4)&&!S.cozy)S.t-=dt;S.dawnT=Math.max(0,(S.dawnT||0)-dt);caveBats(dt);
@@ -4211,7 +4226,7 @@ function update(dt){
   if(S.t<=0)startNight(false)}
  else{if(S.spawnQ.length){S.spawnT-=dt;if(S.spawnT<=0){const it=S.spawnQ.shift(),ne=spawnEdge(it.type,it.side,it.elite);if(S.storm&&ne)ne.spd*=EVT.stormSpd;S.spawnT=it.gap}}else if(enemies.length===0){endNight();return}}
  if(S.mods.coreRegen&&core.hp<core.maxHp)core.hp=Math.min(core.maxHp,core.hp+S.mods.coreRegen*dt);if(S.mods.medic&&!P.dead&&P.hp<P.maxHp)P.hp=Math.min(P.maxHp,P.hp+S.mods.medic*dt);
- updatePlayer(dt);updateChests();updateFinds();updateBombs(dt);lavaCheck();updateVillage(dt);updateEnemies(dt);safe(()=>heartUpdate(dt),'heart');safe(()=>updateEvents(dt),'events');updateTurrets(dt);updateProjectiles(dt);safe(()=>petUpdate(dt),'pet');updateFx(dt);
+ updatePlayer(dt);updateChests();updateFinds();updateBombs(dt);lavaCheck();updateVillage(dt);if(FF&&(FFJ||ffDirty)&&enemies.some(e=>e.under))safe(ffAsync,'ff');updateEnemies(dt);safe(()=>heartUpdate(dt),'heart');safe(()=>updateEvents(dt),'events');updateTurrets(dt);updateProjectiles(dt);safe(()=>petUpdate(dt),'pet');updateFx(dt);
  S.revealT-=dt;if(S.revealT<=0&&!P.dead){S.revealT=.2;{const dp=Math.floor((P.y+P.h)/TS)-surf[clamp(Math.floor(cxOf(P)/TS),0,W-1)];S.maxD=Math.max(S.maxD||0,dp);if(dp>(META.st.depth||0))META.st.depth=dp;if(dp>=74)achv('deep');if(dp>=RIFT_D&&hasRift())achv('rift')}questTick();reveal(Math.floor(cxOf(P)/TS),Math.floor(cyOf(P)/TS),9)}
  const m=mw();S.hover=S.placing?null:turrets.find(t=>m.x>=t.x-3&&m.x<=t.x+TS+3&&m.y>=t.y-10&&m.y<=t.y+TS+2)||null;
  const tx=cxOf(P)-VW/2,ty=cyOf(P)-VH/2;
@@ -4346,10 +4361,16 @@ function drawLighting(cx,cy){
  // One fill: the gradient keeps its end colours above ys and below ye (separate fills leave a seam at half resolution).
  {const gg=lctx.createLinearGradient(0,ys,0,ye);gg.addColorStop(0,'rgba(5,7,22,'+(nA>.01?nA:0).toFixed(3)+')');gg.addColorStop(1,'rgba(5,7,22,.94)');lctx.fillStyle=gg;lctx.fillRect(0,0,VW,VH)}
  lctx.globalCompositeOperation='destination-out';
- for(const L of lights){const x=L.x-cx,y=L.y-cy;if(x<-L.r||x>VW+L.r||y<-L.r||y>VH+L.r)continue;const g=lctx.createRadialGradient(x,y,0,x,y,L.r);
-  g.addColorStop(0,'rgba(0,0,0,'+L.i+')');g.addColorStop(.55,'rgba(0,0,0,'+(L.i*.55)+')');g.addColorStop(1,'rgba(0,0,0,0)');lctx.fillStyle=g;lctx.beginPath();lctx.arc(x,y,L.r,0,6.283);lctx.fill()}
+ // every light is the same radial gradient drawn from one cached sprite (alpha = L.i), much cheaper than a gradient per light
+ const ls=lightSpr();lctx.imageSmoothingEnabled=true;
+ for(const L of lights){const x=L.x-cx,y=L.y-cy;if(x<-L.r||x>VW+L.r||y<-L.r||y>VH+L.r)continue;lctx.globalAlpha=Math.min(1,L.i);lctx.drawImage(ls,x-L.r,y-L.r,L.r*2,L.r*2)}lctx.globalAlpha=1;
  ctx.setTransform(1,0,0,1,0,0);const sm=ctx.imageSmoothingEnabled;ctx.imageSmoothingEnabled=true;ctx.drawImage(lcv,0,0,cvs.width,cvs.height);ctx.imageSmoothingEnabled=sm;ctx.setTransform(RD,0,0,RD,0,0)}
-function glow(x,y,r,col,a){if(LOWG){ctx.fillStyle='rgba('+col+','+(a*.3).toFixed(3)+')';ctx.beginPath();ctx.arc(x,y,r*.7,0,6.283);ctx.fill();return}const g=ctx.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,'rgba('+col+','+a+')');g.addColorStop(1,'rgba('+col+',0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,r,0,6.283);ctx.fill()}
+let LSPR=null;function lightSpr(){if(LSPR)return LSPR;const n=128,c=cv(n,n),g=c.getContext('2d'),gr=g.createRadialGradient(n/2,n/2,0,n/2,n/2,n/2);
+ gr.addColorStop(0,'rgba(0,0,0,1)');gr.addColorStop(.55,'rgba(0,0,0,.55)');gr.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=gr;g.beginPath();g.arc(n/2,n/2,n/2,0,6.283);g.fill();return LSPR=c}
+// glows: one cached gradient sprite per colour, drawn with globalAlpha = a (same look as a gradient per glow)
+const GSPR=new Map();function glowSpr(col){let c=GSPR.get(col);if(c)return c;if(GSPR.size>64)GSPR.clear();const n=64;c=cv(n,n);const g=c.getContext('2d'),gr=g.createRadialGradient(n/2,n/2,0,n/2,n/2,n/2);
+ gr.addColorStop(0,'rgba('+col+',1)');gr.addColorStop(1,'rgba('+col+',0)');g.fillStyle=gr;g.beginPath();g.arc(n/2,n/2,n/2,0,6.283);g.fill();GSPR.set(col,c);return c}
+function glow(x,y,r,col,a){if(!(r>0))return;if(LOWG){ctx.fillStyle='rgba('+col+','+(a*.3).toFixed(3)+')';ctx.beginPath();ctx.arc(x,y,r*.7,0,6.283);ctx.fill();return}const sm=ctx.imageSmoothingEnabled;ctx.imageSmoothingEnabled=true;ctx.globalAlpha=Math.max(0,Math.min(1,a));ctx.drawImage(glowSpr(col),x-r,y-r,r*2,r*2);ctx.globalAlpha=1;ctx.imageSmoothingEnabled=sm}
 function drawGlow(cx,cy){ctx.save();ctx.translate(-cx,-cy);ctx.globalCompositeOperation='lighter';
  for(const g of glows)glow(g[0],g[1],g[2],g[3],g[4]);
  for(const b of bullets){ctx.strokeStyle='rgba('+b.col+',.95)';ctx.lineWidth=b.p?2.6:2;ctx.beginPath();ctx.moveTo(b.x-b.vx*.02,b.y-b.vy*.02);ctx.lineTo(b.x,b.y);ctx.stroke();glow(b.x,b.y,9,b.col,.35)}
@@ -4473,7 +4494,7 @@ function hud(){{const ms=$('msn'),q=QUESTS[S.quest],show=mode==='play'&&S.tut<0&
 let last=performance.now();
 function safe(fn,tag){try{fn()}catch(e){reportErr(e,tag)}}
 let fpsA=0,fpsN=0,mapT=0;
-function frame(now){requestAnimationFrame(frame);const raw=now-last,dt=Math.min(.033,Math.max(0,raw/1000));last=now;
+function frame(now){requestAnimationFrame(frame);HVC={};const raw=now-last,dt=Math.min(.033,Math.max(0,raw/1000));last=now;
  if(mode==='play'&&!LOWG&&!SET.gfxTip&&raw>0&&raw<250){fpsA+=raw;if(++fpsN>=360){if(fpsA/fpsN>27){SET.gfxTip=1;saveSet();qtoast(T('t_slow'))}fpsA=0;fpsN=0}}
  safe(pollPad,'pad');safe(musicTick,'music');safe(()=>ambTick(dt),'amb');
  safe(()=>{if(mode==='play'){if(HSTOP>0)HSTOP-=dt;else update(dt)}else if(mode==='menu'){menuT+=dt;cam.x=clamp(W*TS/2-VW/2+Math.sin(menuT*.07)*760,0,Math.max(0,W*TS-VW));cam.y=clamp(SURF*TS-VH*.6,0,H*TS-VH);if(S)S.time+=dt}else if(mode==='photo')photoPan(dt);else if(mode==='map'&&now-mapT>300){mapT=now;drawBigMap()}},'update');
