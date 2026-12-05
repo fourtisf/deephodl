@@ -719,6 +719,7 @@ body.touch #savedTag.show{transform:none}
 .gcard.r1{border-left:3px solid #3ef0c3}.gcard.r2{border-left:3px solid #b58bff}.gcard.r3{border-left:3px solid #ffd36a;box-shadow:inset 0 0 22px rgba(255,211,106,.08)}
 .gcard.r1 .ct{color:#8ff7dc}.gcard.r2 .ct{color:#d2b8ff}.gcard.r3 .ct{color:#ffe08f}.gcard.empty{opacity:.55}
 .gcard .cf,.card .cf{gap:8px}
+.hrnew{margin:12px 0 0;padding:10px 14px;border-radius:12px;background:rgba(62,240,195,.08);border:1px solid rgba(62,240,195,.35);font-size:12.5px;line-height:1.6;color:#d9fff4}
 .hrnote,.hrnone{margin:14px 0 0;font-size:11.5px;line-height:1.55;color:var(--muted)}
 .ptl{margin-top:4px;color:#cfd4f3}
 .msl{display:flex;flex-direction:column;gap:8px}
@@ -943,6 +944,7 @@ body.touch #savedTag.show{transform:none}
   <div class="sheet">
     <header><div><h2 data-i18n="he_title"></h2><p data-i18n="he_sub"></p></div><div class="labr"><div class="chip shardchip"><img class="pix" id="hrShIc" alt=""><b id="hrShN">0</b><span data-i18n="l_shards"></span></div><button class="x" id="heroClose" data-i18n="x_close"></button></div></header>
     <div class="hrlv" id="hrLv"></div>
+    <div class="hrnew hidden" id="hrNote"></div>
     <div class="hrtabs" id="hrTabs"></div>
     <div id="hrBody"></div>
   </div>
@@ -2299,7 +2301,8 @@ const PETS=[{id:'glim',n:'Glim',cost:0},{id:'bolt',n:'Bolt',cost:60},{id:'gloop'
 const PETV={glim:8,bolt:4,gloop:3,digby:[2,30]};// Glim: pulls ore from 8 tiles; Bolt: damage per second; Gloop: seconds per 1 HP; Digby: Copper per 30 s by day
 // daily missions: 3 a day from the UTC date, counted from the records (q_<id>, not in Peaceful); 5 Shards + 50 XP each, 10 Shards + gear for all 3
 const MISS=[{id:'kills',n:40},{id:'mined',n:150},{id:'chest',n:2},{id:'nights',n:3},{id:'boss',n:1},{id:'elite',n:3}],MISS_K={kills:1,mined:1,chest:1,boss:1,elite:1},MISS_SH=5,MISS_ALL=10;
-let NGEAR=[];// gear found during a night: kept when the night ends (stCommit), so a replayed night does not find it twice
+let NGEAR=[];const HQS=new Set(),HNOTE=[];// hero notices not yet seen (shown on the Hero screen, or kept for the next game)
+function hq(m){HQS.add(m);qtoast(m)}// gear found during a night: kept when the night ends (stCommit), so a replayed night does not find it twice
 function heroFix(){const m=META;const g=m.gear&&typeof m.gear==='object'?m.gear:{};const inv=Array.isArray(g.inv)?g.inv.filter(x=>x&&GEAR[x.s]&&x.r>=0&&x.r<4&&x.id>0):[];
  const eq={};for(const sl of GEAR_SL){const id=g.eq&&g.eq[sl];if(inv.some(x=>x.id===id&&x.s===sl))eq[sl]=id}
  m.gear={inv,eq,n:Math.max(g.n|0,...inv.map(x=>x.id),0)};
@@ -2326,14 +2329,14 @@ function gearRoll(tab){let r=Math.random(),q=0;for(;q<3;q++){if(r<tab[q])break;r
 function gearName(g){return F('he_item',{r:T('rr_'+RAR[g.r]),s:T('gsl_'+g.s)})}
 function gearTxt(g){const a=GEAR[g.s],t=[gbTxt(a.k,a.v[g.r])];if(GEAR2.v[g.r])t.push(gbTxt(GEAR2.k,GEAR2.v[g.r]));return t.join(' · ')}
 function gbTxt(k,v){return F('gb_'+k,{n:k==='hp'||k==='core'||k==='cu'||k==='bomb'||k==='blk'?Math.round(v):Math.round(v*1000)/10})}
-function gearKeep(g){const it={id:++META.gear.n,s:g.s,r:g.r};if(META.gear.inv.length>=GEAR_MAX){const n=GEAR_SALV[g.r];META.shards+=n;META.earned+=n;qtoast(F('he_full',{t:gearName(g),n}))}else META.gear.inv.push(it);saveMeta();return it}
+function gearKeep(g){const it={id:++META.gear.n,s:g.s,r:g.r};if(META.gear.inv.length>=GEAR_MAX){const n=GEAR_SALV[g.r];META.shards+=n;META.earned+=n;hq(F('he_full',{t:gearName(g),n}))}else META.gear.inv.push(it);saveMeta();return it}
 // a chest or a boss found gear: by day it is kept at once (and the game is saved, so the chest stays open); at night at dawn
 function gearFound(tab,now){if(!S||S.peace)return null;const g=gearRoll(tab);
- if(S.phase==='night'&&!now){NGEAR.push(g);qtoast(F('he_foundn',{t:gearName(g)}))}else{gearKeep(g);qtoast(F('he_found',{t:gearName(g)}));if(mode==='play')autoSave(false,true)}
+ if(S.phase==='night'&&!now){NGEAR.push(g);hq(F('he_foundn',{t:gearName(g)}))}else{gearKeep(g);hq(F('he_found',{t:gearName(g)}));if(mode==='play')autoSave(false,true)}
  rings.push({x:cxOf(P),y:cyOf(P),r:36,life:.5,max:.5,col:RAR_COL[g.r].replace('#','').match(/../g).map(h=>parseInt(h,16)).join(',')});return g}
 function gearCommit(){for(const g of NGEAR)gearKeep(g);NGEAR=[]}
 // ---- level ----
-function heroTick(){missCheck();const l=lvOf(META.st.xp||0).l;if(!(META.lvSeen>=1))META.lvSeen=l;if(l>META.lvSeen){META.lvSeen=l;saveMeta();qtoast(F('he_lvup',{n:l}))}}
+function heroTick(){missCheck();const l=lvOf(META.st.xp||0).l;if(!(META.lvSeen>=1))META.lvSeen=l;if(l>META.lvSeen){META.lvSeen=l;saveMeta();hq(F('he_lvup',{n:l}))}}
 // ---- missions ----
 function missDay(){const k=dayKey();let m=META.miss;if(!m||typeof m!=='object'||m.k!==k||!Array.isArray(m.ids)||m.ids.length!==3){
   const ids=[],pool=MISS.map(x=>x.id);let s=daySeed(k+':missions');for(let q=0;q<60&&ids.length<3;q++){s=(Math.imul(s,1103515245)+12345)>>>0;const id=pool[(s>>>16)%pool.length];if(!ids.includes(id))ids.push(id)}
@@ -2344,8 +2347,8 @@ function missDef(id){return MISS.find(x=>x.id===id)}
 function missProg(id){const m=missDay(),d=missDef(id);return Math.min(d.n,Math.max(0,(META.st['q_'+id]||0)+((NST&&NST['q_'+id])||0)-(m.base[id]||0)))}
 function missTxt(id){return F('mi_'+id,{n:missDef(id).n})}
 function missCheck(){const m=missDay();let ch=false;
- for(const id of m.ids){if(m.done.includes(id))continue;if((META.st['q_'+id]||0)-(m.base[id]||0)>=missDef(id).n){m.done.push(id);META.shards+=MISS_SH;META.earned+=MISS_SH;META.st.xp=(META.st.xp||0)+XPV.miss;ch=true;qtoast(F('he_mdone',{t:missTxt(id),n:MISS_SH}))}}
- if(!m.bonus&&m.ids.every(id=>m.done.includes(id))){m.bonus=true;META.shards+=MISS_ALL;META.earned+=MISS_ALL;ch=true;const g=gearRoll(RAR_BOSS);gearKeep(g);qtoast(F('he_mall',{n:MISS_ALL,t:gearName(g)}))}
+ for(const id of m.ids){if(m.done.includes(id))continue;if((META.st['q_'+id]||0)-(m.base[id]||0)>=missDef(id).n){m.done.push(id);META.shards+=MISS_SH;META.earned+=MISS_SH;META.st.xp=(META.st.xp||0)+XPV.miss;ch=true;hq(F('he_mdone',{t:missTxt(id),n:MISS_SH}))}}
+ if(!m.bonus&&m.ids.every(id=>m.done.includes(id))){m.bonus=true;META.shards+=MISS_ALL;META.earned+=MISS_ALL;ch=true;const g=gearRoll(RAR_BOSS);gearKeep(g);hq(F('he_mall',{n:MISS_ALL,t:gearName(g)}))}
  if(ch)saveMeta();return ch}
 function missLeft(){const t=new Date(),n=Date.UTC(t.getUTCFullYear(),t.getUTCMonth(),t.getUTCDate()+1)-t.getTime();return{h:Math.floor(n/36e5),m:Math.floor(n/6e4)%60}}
 // ---- night end: XP for the night, the pet's night, the mission count (Peaceful never gets here) ----
@@ -2385,10 +2388,11 @@ function buildPetArt(){const mk=(w,h,fn)=>[0,1].map(fr=>{const c=cv(w,h),g=c.get
 // ---- the Hero screen (main menu): Gear, Skills, Pets, Daily missions ----
 let hrTab='gear';
 function heroBtnTxt(){const p=skPts();return F('m_hero',{n:lvOf(META.st.xp||0).l})+(p>0?` <i class="hrdot">${p}</i>`:'')}
-function openHero(tab){if(tab)hrTab=tab;missCheck();heroTick();renderHero();setMode('hero');fresh('hero')}
-function closeHero(){setMode('menu');refreshMenu()}
+function openHero(tab){if(tab)hrTab=tab;missCheck();heroTick();for(let i=TQ.length-1;i>=0;i--)if(HQS.has(TQ[i])){HNOTE.unshift(TQ[i]);HQS.delete(TQ[i]);TQ.splice(i,1)}renderHero();setMode('hero');fresh('hero')}
+function closeHero(){HNOTE.length=0;setMode('menu');refreshMenu()}
 function renderHero(){const lv=lvOf(META.st.xp||0),pts=skPts();$('hrShN').textContent=META.shards;$('hrShIc').src=ICON.shard;
  $('hrLv').innerHTML=`<div class="hrlvn"><b>${F('he_lv',{l:lv.l})}</b><span>${lv.need?F('he_xp',{a:lv.cur,b:lv.need}):T('he_max')}</span>${pts>0?`<em>${F('he_pts',{n:pts})}</em>`:''}</div><div class="bar thin vio"><i style="width:${lv.need?Math.round(lv.cur/lv.need*1000)/10:100}%"></i></div>`;
+ $('hrNote').innerHTML=HNOTE.map(m=>`<div>${String(m).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'})[c])}</div>`).join('');$('hrNote').classList.toggle('hidden',!HNOTE.length);
  $('hrTabs').innerHTML=['gear','sk','pet','ms'].map(t=>`<button class="hrtab${hrTab===t?' on':''}" data-hero="t:${t}">${T('he_t_'+t)}${t==='sk'&&pts>0?` <i class="hrdot">${pts}</i>`:''}</button>`).join('');
  $('hrBody').innerHTML=hrTab==='gear'?heroGear():hrTab==='sk'?heroSkills(pts):hrTab==='pet'?heroPets():heroMiss();}
 function gearCard(g,eq){return `<div class="card gcard r${g.r}${eq?' eq':''}"><div class="ic"><img class="pix" src="${ICON['g_'+g.s+'_'+g.r]}" alt=""></div><div class="cb"><div class="ct">${gearName(g)}<em>${eq?T('he_worn'):''}</em></div><div class="cd">${gearTxt(g)}</div>
@@ -2417,8 +2421,8 @@ function heroMiss(){const m=missDay(),left=missLeft();let h=`<h3>${T('he_mtoday'
   h+=`<div class="msr${done?' done':''}"><div class="msi"><b>${missTxt(id)}</b><span>${F('he_mrew',{n:MISS_SH,x:XPV.miss})}</span></div><div class="msp"><small>${done?T('he_done'):p+' / '+d.n}</small><div class="bar thin"><i style="width:${Math.round(p/d.n*1000)/10}%"></i></div></div></div>`}
  h+=`<div class="msr all${m.bonus?' done':''}"><div class="msi"><b>${T('he_mall_t')}</b><span>${F('he_mall_r',{n:MISS_ALL})}</span></div><div class="msp"><small>${m.bonus?T('he_done'):m.done.length+' / 3'}</small><div class="bar thin vio"><i style="width:${Math.round(m.done.length/3*1000)/10}%"></i></div></div></div></div>`;
  return h+`<p class="hrnote">${F('he_mnew',{h:left.h,m:left.m})} ${T('he_mnote')}</p>`}
-function heroAct(a){const i=a.indexOf(':'),k=i<0?a:a.slice(0,i),v=i<0?'':a.slice(i+1);
- if(k==='t'){if(['gear','sk','pet','ms'].includes(v)){hrTab=v;sfx('ui');renderHero();fresh('hero')}return}
+function heroAct(a){const was=META.pets.sel,i=a.indexOf(':'),k=i<0?a:a.slice(0,i),v=i<0?'':a.slice(i+1);
+ if(k==='t'){if(['gear','sk','pet','ms'].includes(v)){hrTab=v;sfx('ui');renderHero();fresh('hero')}padNext=['data-hero','t:'+v];return}
  if(k==='e'){const g=META.gear.inv.find(x=>x.id===+v);if(!g)return;META.gear.eq[g.s]=g.id}
  else if(k==='u'){if(!META.gear.eq[v])return;delete META.gear.eq[v]}
  else if(k==='x'){const j=META.gear.inv.findIndex(x=>x.id===+v);if(j<0||Object.values(META.gear.eq).includes(+v))return;const n=GEAR_SALV[META.gear.inv[j].r];META.gear.inv.splice(j,1);META.shards+=n;META.earned+=n}
@@ -2428,7 +2432,9 @@ function heroAct(a){const i=a.indexOf(':'),k=i<0?a:a.slice(0,i),v=i<0?'':a.slice
  else if(k==='pb'){const p=PETS.find(x=>x.id===v);if(!p||META.pets.own.includes(v)||META.shards<p.cost)return;META.shards-=p.cost;META.pets.own.push(v);META.pets.sel=v}
  else if(k==='ps'){if(v&&!META.pets.own.includes(v))return;META.pets.sel=v}
  else return;
- saveMeta();sfx(k==='x'||k==='xa'?'coin':k==='u'||k==='ps'&&!v?'ui':'buy');renderHero()}
+ saveMeta();sfx(k==='x'||k==='xa'?'coin':k==='u'||k==='ps'&&!v?'ui':'buy');renderHero();
+ const H='data-hero',g=k==='e'?META.gear.inv.find(x=>x.id===+v):null,nx=$('hrBody').querySelector('[data-hero^="x:"]');
+ padNext=k==='e'&&g?[H,'u:'+g.s]:k==='u'?[H,'e:'+(META.gear.inv.filter(x=>x.s===v).sort((a,b)=>b.id-a.id)[0]||{}).id]:k==='x'||k==='xa'?(nx?[H,nx.dataset.hero]:[H,'t:gear']):k==='r'?[H,'t:sk']:k==='pb'||k==='ps'?[H,'ps:'+(k==='ps'?(v?'':was):v)]:null}
 function buildArt(){buildTiles();buildActors();buildDecoArt();buildIcons();buildRiftArt();buildBlockArt();buildCharsets();buildGemArt();buildPetArt()}
 buildArt();
 
@@ -2466,13 +2472,13 @@ function newRun(seed,sz,ld){NST={};setWorld(!ld&&(META.sel.mode==='daily'||META.
   onGround:false,coyote:0,jumpBuf:0,jumpHeld:false,inv:0,anim:0,recall:0,mining:false,hitX:0,fuel:1,airT:0,lastHurt:-9,hurtFx:0,jetting:false,swingT:0,mineAim:0};
  if(S.tut>=0)P.tool=1;
  enemies=[];turrets=[];bullets=[];shells=[];eshots=[];arcs=[];parts=[];texts=[];rings=[];flashes=[];drops=[];bombs=[];stains=[];corpses=[];HSTOP=0;
- for(const k in NPCS)delete NPCS[k];PET=null;BFLY=[];FFLY=[];TQ.length=0;
+ for(const k in NPCS)delete NPCS[k];PET=null;BFLY=[];FFLY=[];{const k=TQ.filter(m=>HQS.has(m));TQ.length=0;TQ.push(...k)}
  applyRunSetup();if(!ld&&heroOn()){S.ore.c+=heroV('cu');S.bombs+=heroV('bomb')}NGEAR=[];HPET.on='';skinFix();farmFix();S.ore.r=0;S.drill=0;S.heart=0;S.hhp=0;S.ev=null;S.vein=null;S.storm=false;S.bst=0;METS=[];heartSpawn();placeFreeBolt();FF=null;ffDirty=true;
  cam.x=P.x-VW/2;cam.y=P.y-VH/2;mbT=0;
 }
 
 /* ================= SAVE / LOAD ================= */
-const SAVE_KEYS=['t','peace','bombs','bombN','daily','eliteWarn','tboost','iMined','blocksPlaced','cozy','ease','vil','deco','kt','quest','weather','maxD','npcUse','burK','xMined','torchN','day','kills','mined','cMined','ore','blaster','pick','vit','plate','repair','jet','walls','owned','weapons','wi','fuelMax','wallMul','perks','mods','endless','char','diff','dm','rerolls','bossK','chestsOpened','awN','awK','awB','counted','burWarn','lavaWarn','perkDue','drill','heart','hhp','hwoke','rMined','ev','vein','bst','farm','seeds','crops','meal','fmLog','curses','weekly','skb'];
+const SAVE_KEYS=['pkO','t','peace','bombs','bombN','daily','eliteWarn','tboost','iMined','blocksPlaced','cozy','ease','vil','deco','kt','quest','weather','maxD','npcUse','burK','xMined','torchN','day','kills','mined','cMined','ore','blaster','pick','vit','plate','repair','jet','walls','owned','weapons','wi','fuelMax','wallMul','perks','mods','endless','char','diff','dm','rerolls','bossK','chestsOpened','awN','awK','awB','counted','burWarn','lavaWarn','perkDue','drill','heart','hhp','hwoke','rMined','ev','vein','bst','farm','seeds','crops','meal','fmLog','curses','weekly','skb'];
 // Max health is saved without a paid skin's bonus (S.skb): the base values and skb {0,0}. Loading adds the bonus back
 // (skinFix()), so a save and load gives the same numbers, and a build that ignores skb (an older version on another
 // Steam branch) never sees the bonus, so it can never stack. P.hn / core.hn keep the real health when it is not above the
@@ -2656,7 +2662,7 @@ $('askNo').onclick=askClose;$('askYes').onclick=e=>{if(askDouble(e))return;const
 // Leaving a game: by day it is saved first; at night the player is told the night will be replayed.
 const canQuit=()=>!!(window.steamBridge&&window.steamBridge.quit);
 function quitApp(){try{window.steamBridge.quit()}catch(e){}}
-function leaveRun(quit){const go=()=>{if(S.daily&&S.tut<0)dailyScore(S.day-1);if(S.weekly&&S.tut<0)weeklyScore(S.day-1);autoSave(true);if(quit)quitApp();else{setMode('menu');refreshMenu()}};if(S.phase==='night'&&S.tut<0)ask(T('ask_leave_t'),T('ask_leave_s'),T('ask_leave_y'),go);else go()}
+function leaveRun(quit){const go=()=>{if(S.phase==='night'){NST={};NGEAR=[]}if(S.daily&&S.tut<0)dailyScore(S.day-1);if(S.weekly&&S.tut<0)weeklyScore(S.day-1);autoSave(true);if(quit)quitApp();else{setMode('menu');refreshMenu()}};if(S.phase==='night'&&S.tut<0)ask(T('ask_leave_t'),T('ask_leave_s'),T('ask_leave_y'),go);else go()}
 $('pMenuBtn').onclick=()=>leaveRun(false);$('pQuitBtn').onclick=()=>leaveRun(true);$('mQuitBtn').onclick=quitApp;
 $('pQuitBtn').classList.toggle('hidden',!canQuit());$('mQuitBtn').classList.toggle('hidden',!canQuit());
 $('howBtn').onclick=()=>openIntro('menu');
@@ -3074,9 +3080,10 @@ function padNav(dir){const it=padItems(),cur=padCur(),sc=padScroller(),step=sc?M
  // Long screens: when the next button is below or above the visible part (or there is none), scroll first.
  if((dir==='u'||dir==='d')&&sc){const v=sc.getBoundingClientRect(),r=best&&best.getBoundingClientRect();if(!best||(dir==='d'?r.top>v.bottom:r.bottom<v.top)){if(padScroll(dir==='u'?-step:step))return}}
  if(best)padFocus(best)}
+let padNext=null;// a screen can name the button to focus after a click that removed the focused one
 function padClick(){const cur=padCur();if(!cur){const it=padItems();if(it.length)padFocus(padDef(it));return}
  if(cur.disabled)return;if(!padVis(cur)){padFocus(cur);return}if(cur.type==='range')return;
- const m=mode,k=padKey(cur);cur.click();if(mode===m&&!cur.isConnected){PAD.key=k;PAD.kmode=m;PAD.cur=null;padCur()}}
+ const m=mode,k=padKey(cur);padNext=null;cur.click();if(mode===m&&!cur.isConnected){PAD.key=padNext&&padFind(padNext)?padNext:k;padNext=null;PAD.kmode=m;PAD.cur=null;padCur()}}
 function pollPad(){if(PAD.blocked)return;let gps=[];try{gps=navigator.getGamepads?(navigator.getGamepads()||[]):[]}catch(e){PAD.blocked=true;return}let gp=null;for(const g of gps)if(g&&g.connected){gp=g;break}
  if(!gp){if(PAD.on){PAD.on=false;PAD.ax=0;PAD.jump=false;PAD.down=false;if(PAD.held){mouse.l=mouse.r=false;PAD.held=false}}return}
  PAD.on=true;PAD.id=gp.id;const B=i=>!!(gp.buttons[i]&&gp.buttons[i].pressed),V=i=>gp.buttons[i]?gp.buttons[i].value:0,pr=i=>B(i)&&!PAD.prev[i];
@@ -3217,7 +3224,7 @@ $('lab').addEventListener('click',e=>{const b=e.target.closest('[data-lab]');if(
  else{const u=PERM.find(x=>x.id===v),l=META.perm[v]||0;if(l>=u.max)return;const c=u.cost(l);if(META.shards<c)return;META.shards-=c;META.perm[v]=l+1}
  saveMeta();sfx('buy');renderLab();refreshMenu();{const nb=document.querySelector('#lab [data-lab="'+b.dataset.lab+'"]');if(nb)nb.closest('.card').classList.add('bought')}});
 $('labClose').onclick=()=>setMode('menu');$('labBtn').onclick=openLab;$('overLabBtn').onclick=()=>{refreshMenu();openLab()};
-$('rerollBtn').onclick=()=>{if(S.rerolls>0){S.rerolls--;openPerks(perkN)}};
+$('rerollBtn').onclick=()=>{if(S.rerolls>0){S.rerolls--;S.pkO=null;openPerks(perkN)}};
 /* ----- gems shop (v1.6, docs/SHOP.md section 3) ----- */
 // Real money exists only in the Steam app: window.steamBridge.shop (preload.js) signs in with Steam, opens Steam's purchase
 // window (the overlay, or a web page on macOS and Steam Deck) and talks to the shop server. The shop is off without the
@@ -3500,7 +3507,7 @@ function sellTurret(t){const v=sellValue(t);pay(v,-1);if(!t.free)S.owned[t.type]
 /* ----- perks ----- */
 let perkOpts=[];
 let perkN=1;function openPerks(n){perkN=n;const pool=perkPool();for(let i=pool.length-1;i>0;i--){const j=(Math.random()*(i+1))|0;const t=pool[i];pool[i]=pool[j];pool[j]=t}
- perkOpts=pool.slice(0,3);if(!perkOpts.length){dawnDone(null);return}$('pkTag').textContent=F('p_tag',{n});const rec=perkRec(perkOpts);
+ {const keep=S.pkO&&S.pkO.n===n&&Array.isArray(S.pkO.ids)?S.pkO.ids.map(id=>pool.find(p=>p.id===id)).filter(Boolean):[];perkOpts=keep.length?keep:pool.slice(0,3);S.pkO=perkOpts.length?{n,ids:perkOpts.map(p=>p.id)}:null}if(!perkOpts.length){dawnDone(null);return}$('pkTag').textContent=F('p_tag',{n});const rec=perkRec(perkOpts);
  $('pgrid').innerHTML=perkOpts.map((p,k)=>{const st=S.perks[p.id]||0;const r=rec&&rec.k===k;return `<button class="pcard${r?' rec':''}" style="--c:${p.c};--i:${k}" data-perk="${k}"><kbd>${k+1}</kbd>${r?`<span class="prb">★ ${T('p_rec')}</span>`:''}<div class="hex">${ICON[PERK_IC[p.id]]?`<img class="pix" src="${ICON[PERK_IC[p.id]]}" alt="">`:pName(p)[0]}</div><div class="pn">${pName(p)}</div><div class="pd">${T('d_p_'+p.id)}</div><div class="ps">${st?F('p_owned',{n:st}):T('p_new')}</div>${r?`<div class="pw">${F(rec.why,{n:rec.n})}</div>`:''}</button>`}).join('');
  $('rerollBtn').classList.toggle('hidden',!(S.rerolls>0));$('rerollBtn').textContent=F('p_reroll',{n:S.rerolls||0});
  setMode('perk');fresh('perk');sfx('perk')}
@@ -3519,7 +3526,7 @@ function perkRec(opts){if(!opts.length)return null;const nt=turrets.filter(t=>!T
  return {k:bi,why,n}}
 function pickPerk(k){const p=perkOpts[k];if(!p)return;p.a();S.perks[p.id]=(S.perks[p.id]||0)+1;perkOpts=[];dawnDone(p)}
 // End of the dawn: the Cozy shards for the night are paid in the same step as the save, so a reload cannot pay them twice.
-function dawnDone(p){S.perkDue=0;if(S.cozy&&!S.peace){const a=calcShards(false);if(a>0){META.shards+=a;META.earned+=a;saveMeta();qtoast(F('o_shards',{n:a}))}}
+function dawnDone(p){S.perkDue=0;S.pkO=null;if(S.cozy&&!S.peace){const a=calcShards(false);if(a>0){META.shards+=a;META.earned+=a;saveMeta();qtoast(F('o_shards',{n:a}))}}
  setMode('play');banner(F('day_n',{n:S.day}),p?F('b_dawn',{p:pName(p),r:S.lastReward}):F('b_dawn0',{r:S.lastReward}),'teal');sfx('dawn');showTip(S.day);save()}
 
 /* ----- tutorial & tips ----- */
@@ -3839,7 +3846,7 @@ function pickupText(k,n,x,y){for(const t of texts){if(t.key===k&&S.time-t.born<.
 // Lifetime records earned during a night wait in NST until the night is over (a left or closed night is replayed).
 function stAdd(k,n){n=n||1;const nt=S&&S.phase==='night';if(nt)NST[k]=(NST[k]||0)+n;else META.st[k]=(META.st[k]||0)+n;
  if(S&&!S.peace&&MISS_K[k])stAdd('q_'+k,n);else if(!nt&&(k==='xp'||k.startsWith('q_')))heroTick()}
-function stV(k){return(META.st[k]||0)+(NST[k]||0)}function stCommit(){for(const k in NST)META.st[k]=(META.st[k]||0)+NST[k];NST={};gearCommit()}
+function stV(k){return(META.st[k]||0)+(NST[k]||0)}function stCommit(){safe(missDay,'hero');for(const k in NST)META.st[k]=(META.st[k]||0)+NST[k];NST={};gearCommit()}
 function onKill(e){addCorpse(e);if(e.boss)hitStop(.22);else if(e.elite)hitStop(.07);burst(cxOf(e),cyOf(e),e.col,e.boss?70:14,e.boss?280:150);burst(cxOf(e),cyOf(e),e.dark,e.boss?30:6,120);bleed(e,e.boss?44:12,0,e.boss?260:160);
  if(SET.blood!==false&&!e.fly){const ty=Math.floor((e.y+e.h+3)/TS),s={x:cxOf(e),y:ty*TS};if(stainOk(s))addStain(s.x,s.y,BLD[e.type]||BLD0,Math.max(14,Math.min(e.w+4,e.boss?56:24)))}
  S.kills++;eDieSfx(e);stAdd('kills');if(!S.peace)stAdd('xp',XPV.kill+(e.boss?XPV.boss:0));if(e.boss)gearFound(RAR_BOSS);if(S.kt)S.kt[e.type]=(S.kt[e.type]||0)+1;stAdd('k_'+e.type);if(e.type==='burrower'){stAdd('bur');if(stV('bur')>=50)achv('bur50')}if(e.boss){S.bossK=(S.bossK||0)+1;stAdd('boss');achv(e.type)}if(S.kills>=100)achv('k100');if(stV('kills')>=1000)achv('k1000');
@@ -4146,7 +4153,7 @@ function updateFx(dt){
 
 /* ================= DAY / NIGHT ================= */
 const ELITE_OK={crawler:1,brute:1,spitter:1,flyer:1,burrower:1},ELITE_OPT={elite:true,hpMul:2};
-function startNight(early){NST={};NGEAR=[];
+function startNight(early){NST={};NGEAR=[];safe(heroTick,'hero');
  if(S.phase!=='day')return;
  if(S.peace){peaceDawn();return}
  if(mode==='play')autoSave(false);
@@ -4165,7 +4172,7 @@ function startNight(early){NST={};NGEAR=[];
  S.spawnQ=list.map(t0=>{const el=t0.slice(-1)==='!',t=el?t0.slice(0,-1):t0;return{type:t,elite:el,side:Math.random()<.5?-1:1,gap:EDEF[t].boss?3:gap*(.6+Math.random()*.8)}});
  S.spawnT=2;S.nightTotal=list.length;
  if(S.storm)banner(T('storm_t'),F('storm_s',{n}),'red');else banner(F('night_n',{n}),F('b_night',{n:list.length}),'red');sfx('night')}
-const TQ=[];function qtoast(m){TQ.push(m)}
+const TQ=[];function qtoast(m){TQ.push(m)}function tqShift(){const m=TQ.shift();HQS.delete(m);return m}
 // Peaceful mode: there is no night. "Sleep" moves straight to the next morning (no monsters, no reward, no perk, no Shards).
 function peaceDawn(){if(S.dawnT>4)return;S.day++;S.t=dayLen();S.dawnT=6;S.caveT=14;S.warned=false;S.nextWave=waveFor(S.day);villageDawn();banner(F('day_n',{n:S.day}),T('b_peace'),'teal');sfx('dawn');if(mode==='play')autoSave(false,true)}
 function coreDormant(){core.hp=1;S.dormantNight=true;for(const e of enemies)burst(cxOf(e),cyOf(e),e.col,10,140);enemies=[];S.spawnQ=[];eshots=[];
@@ -4185,12 +4192,12 @@ function endNight(){stCommit();const lost=S.coreStart?(S.coreStart-core.hp)/core
  if(cleared===FINAL_NIGHT&&!S.endless){try{localStorage.setItem('deephold_won','1')}catch(e){}
   if(S.daily)dailyScore(cleared);curseWin(cleared);achv('win');if((S.diff|0)>=3)achv('win3');if((S.diff|0)>=5)achv('win5');awardShards(true,'winShards');S.endless=true;S.perkDue=FINAL_NIGHT;save();
   countUp('wK',S.kills);countUp('wM',S.mined);countUp('wT',turrets.length);countUp('wP',Object.values(S.perks).reduce((a,b)=>a+b,0));setMode('win');sfx('perk');return}
- openPerks(cleared)}
+ S.perkDue=cleared;S.pkO=null;openPerks(cleared);if(S.tut<0&&S.perkDue)save()}
 function caveBats(dt){if(P.dead||S.peace)return;const depth=Math.floor((P.y+P.h)/TS)-SURF;if(depth<20)return;S.caveT-=dt;
  if(S.caveT<=0){S.caveT=12+Math.random()*9;if(enemies.filter(e=>e.cave).length<3){const side=Math.random()<.5?-1:1;const tp=depth>=72?(Math.random()<.65?'cinder':'flyer'):depth>=48?(Math.random()<.65?'frostbat':'flyer'):'flyer';spawnAt(tp,P.x+side*13*TS,P.y-3*TS,{cave:true,hpMul:.8})}}}
 function nightFactor(){if(mode==='menu')return .62;if(!S)return 0;if(S.phase==='night')return S.duskT>0?1-S.duskT/2.2:1;if(S.cozy)return S.dawnT>0?S.dawnT/6:0;const el=dayLen()-S.t;if(S.day>1&&el<6)return 1-el/6;if(S.t<15)return(15-S.t)/15*.85;return 0}
 function demoEnd(){clearSave();awardShards(false,'demoShards');countUp('dmN',S.day-1);countUp('dmK',S.kills);countUp('dmM',S.mined);refreshMenu();setMode('demo');sfx('perk')}
-function gameOver(){stCommit();const nights=S.day-1;let best=bestRun();if(nights>best){best=nights;try{localStorage.setItem('deephold_best',String(nights))}catch(e){}}
+function gameOver(){stCommit();safe(heroTick,'hero');const nights=S.day-1;let best=bestRun();if(nights>best){best=nights;try{localStorage.setItem('deephold_best',String(nights))}catch(e){}}
  if(S.daily)dailyScore(nights);if(S.weekly)weeklyScore(nights);clearSave();awardShards(false,'overShards');countUp('stN',nights);countUp('stK',S.kills);countUp('stM',S.mined);countUp('stB',best);
  $('overSub').textContent=nights===0?T('o_sub0'):F('o_sub',{n:nights});
  refreshMenu();setMode('over');sfx('boom')}
@@ -4211,7 +4218,7 @@ function update(dt){
  cam.x+=(tx-cam.x)*Math.min(1,dt*7);cam.y+=(ty-cam.y)*Math.min(1,dt*7);
  cam.x=clamp(cam.x,0,Math.max(0,W*TS-VW));cam.y=clamp(cam.y,0,Math.max(0,H*TS-VH));
  if(core.hp<=0){core.hp=0;if(S.cozy)coreDormant();else gameOver()}
- S.duskT=Math.max(0,(S.duskT||0)-dt);if(TQ.length&&!$('toast').classList.contains('show'))toast(TQ.shift())}
+ S.duskT=Math.max(0,(S.duskT||0)-dt);if(TQ.length&&!$('toast').classList.contains('show'))toast(tqShift())}
 
 /* ================= RENDER ================= */
 function drawSky(cx,cy){const f=nightFactor(),hy=SURF*TS-cy;
@@ -4478,7 +4485,7 @@ if((!window.steamBridge&&(location.protocol==='file:'||/^(localhost|127\.0\.0\.1
  start,cont,startNight,tutTarget,pickPerk,buildFF,markDirty,get chests(){return chests},get lava(){return lava},get FF(){return FF},tick:n=>{for(let i=0;i<n;i++){if(mode!=='play')break;update(1/30)}},setModeRaw:m=>{mode=m},spawnAt,villageDawn,comfort,openNpc,openShop,buy,tryPlace,spawnEdge,upgradeTurret,sellTurret,keys,mouse,cam,endNight,save,readSave,get META(){return META},PERKS,QUESTS,VIL,DECO_DEF,perkPool,tStat,tCost,hurtPlayer,damageCore,gameOver,dayKey,openLab,openMap,openPhoto,closePhoto,openRecords,openCredits,seedCode,parseSeed,SKINS,get WS(){return WS},get LOWG(){return LOWG},peaceDawn,questTick,get finds(){return finds},get bombs(){return bombs},FINDS,MAST,EDEF,throwBomb,takeFind,openMast,pickMast,waveFor,frostPulse,lobFire,openJournal,get ACH(){return ACH},NPCS,TQ,get eshots(){return eshots},get torches(){return torches},get explored(){return explored},reveal,perkRec,get perkOpts(){return perkOpts},bombSpot,T,KL,setDev,get INDEV(){return INDEV},get W(){return W},get H(){return H},get WSZ(){return WSZ},get surf(){return surf},WSIZES,worldCode,parseSize,newRun,load,get mini(){return mini},get HRT(){return HRT},get METS(){return METS},BSTYLES,cycleBlock,placeBlock,moveBody,get PAD(){return PAD},dayEventOf,stormNight,dayEvent,launchMeteor,traderOffers,TRADES,openNpc,nearNpc,STORM_BONUS,EVT,HEART,UPS,WDEF,fire,damageTile,breakTile,get drops(){return drops},hasRift,growWorld,
  get lights(){return lights},CROPS,RECIPES,openFarm,nearFarm,talkPick,plantCrop,harvestPlot,cook,canCook,mealFx,plotX,plotGY,fireX,farmFix,get fmAt(){return fmAt},renderShop,hud,CURSES,curseBonus,curseWave,weekKey,weekSeed,weekCurses,playerLightR,calcShards,expireWeekly,weeklyScore,openModes,
  get SHOP(){return SHOP},skinFx,skinFix,wornSkin,shopCall,shopInit,openTopup,closeTopup,renderTopup,openGemShop,openPreview,SHOP_PV,SHOP_BV,bunList,bunSave,bunState,LINKS,tuBuy,get tuPrev(){return tuPrev},gemLeft,SHOP_MS,F,set shopReMs(v){shopReMs=v},fmtPrice,renderLab,gemSkin,get CHAR(){return CHAR},SKINSETS,CHARSETS,get bullets(){return bullets},get shells(){return shells},WFIRE,wStat,TDEF,openMBook,closeMBook,mbKills,MB_ORDER,MB_TR,L,bossNight,ESPR,ICON,get mbSel(){return mbSel},get NST(){return NST},EDEF,HEART,onPress,heartDie,
- heroV,heroFix,heroOn,lvOf,xpNeed,skPts,skUsed,gearFound,gearKeep,gearRoll,gearCommit,get NGEAR(){return NGEAR},missDay,missCheck,missProg,heroTick,heroNight,openHero,closeHero,heroAct,renderHero,petLv,petM,petOn,petMagnet,HPET,PSPR,PETS,PETV,SKILLS,GEAR,GEAR2,RAR_CHEST,RAR_BOSS,GEAR_SALV,GEAR_MAX,MISS,fuelMax,stAdd,stCommit,openChest,tileHP,refreshMenu};
+ heroV,heroFix,heroOn,lvOf,xpNeed,skPts,skUsed,gearFound,gearKeep,gearRoll,gearCommit,get NGEAR(){return NGEAR},missDay,missCheck,missProg,heroTick,heroNight,openHero,closeHero,heroAct,renderHero,petLv,petM,petOn,petMagnet,HPET,PSPR,PETS,PETV,SKILLS,GEAR,GEAR2,RAR_CHEST,RAR_BOSS,GEAR_SALV,GEAR_MAX,MISS,fuelMax,stAdd,stCommit,openChest,tileHP,refreshMenu,leaveRun};
 })();
 </script>
 </body>

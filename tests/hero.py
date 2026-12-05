@@ -121,6 +121,29 @@ async def main():
           M.pets.sel='digby';D.S.phase='day';D.tick(2);const c=D.S.ore.c;D.tick(30*30+5);const g=D.S.ore.c-c;M.pets.sel='glim';D.tick(2);return[h,g,D.petMagnet(),D.HPET.on]}""")
         check('Gloop heals 1 health every 3 s; Digby brings 2 Copper every 30 s by day; Glim pulls ore from 8 tiles',gl[0]>=1 and gl[0]<=2 and gl[1]==2 and gl[2]==8 and gl[3]=='glim',gl)
         await ev("()=>{__DH.setModeRaw('menu')}")
+        # ---- review fixes ----
+        await ev(RESET)
+        await ev(SETUP,[16])
+        pk=await ev("""()=>{const D=__DH,M=D.META;D.S.day=2;D.startNight(false);D.enemies.length=0;D.S.spawnQ=[];D.gearFound(D.RAR_BOSS);D.endNight();
+          const sv=JSON.parse(localStorage.getItem('deephold_save_ch'));const o=D.perkOpts.map(p=>p.id);const g=M.gear.inv.length,x=M.st.xp;
+          D.setModeRaw('menu');D.cont('ch');return[sv.S.day,sv.S.perkDue,D.mode,JSON.stringify(D.perkOpts.map(p=>p.id))===JSON.stringify(o),M.gear.inv.length-g,M.st.xp-x,D.S.day]}""")
+        check('after a night the game is saved with its rewards; closing on the perk screen does not replay the night or reroll the perks',
+              pk[0]==3 and pk[1]==2 and pk[2]=='perk' and pk[3] and pk[4]==0 and pk[5]==0 and pk[6]==3,pk)
+        await ev("()=>{const D=__DH;D.pickPerk(0);D.setModeRaw('play');D.S.phase='day'}")
+        lv=await ev("""()=>{const D=__DH;D.S.day=4;D.startNight(false);D.enemies.length=0;D.S.spawnQ=[];D.stAdd('kills',30);D.gearFound(D.RAR_BOSS);D.leaveRun();const a=[JSON.stringify(D.NST),D.NGEAR.length];D.onPress&&0;return a}""")
+        await pg.wait_for_timeout(200)
+        await ev("()=>{const y=document.querySelector('#askYes');if(y)y.click()}");await pg.wait_for_timeout(200)
+        lv2=await ev("()=>[JSON.stringify(__DH.NST),__DH.NGEAR.length,__DH.mode]")
+        check('leaving in the middle of a night throws its records and loot away',lv2[0]=='{}' and lv2[1]==0 and lv2[2]=='menu',[lv,lv2])
+        rl=await ev("""()=>{const D=__DH,M=D.META;M.miss={k:'2000-01-01',ids:['kills','mined','chest'],base:{},done:[],bonus:false};D.setModeRaw('menu');D.META.sel.mode='challenge';D.start(17);D.setModeRaw('play');D.S.tut=-1;D.S.tip=null;
+          D.S.day=2;D.S.phase='day';D.startNight(false);D.enemies.length=0;D.S.spawnQ=[];M.miss.k='2000-01-01';const pre={};for(const k of ['kills','mined','chest','boss','elite','nights'])pre[k]=M.st['q_'+k]||0;
+          for(const k of ['kills','mined','chest','boss','elite'])D.stAdd(k,1);D.endNight();return[M.miss.k===D.dayKey(),M.miss.ids.every(id=>M.miss.base[id]===pre[id])]}""")
+        check('a night across UTC midnight counts for the new day',rl==[True,True],rl)
+        await ev("()=>{const D=__DH;D.pickPerk(0)}")
+        nt2=await ev("""()=>{const D=__DH,M=D.META;M.st.xp=(M.st.xp||0);const l=D.lvOf(M.st.xp).l;M.lvSeen=l;M.st.xp+=D.xpNeed(l)+1;D.heroTick();D.closeHero();D.openHero('ms');
+          return[document.querySelector('#hrNote').classList.contains('hidden'),document.querySelector('#hrNote').textContent]}""")
+        check('hero notices not seen in a game show on the Hero screen',nt2[0]==False and len(nt2[1])>3,nt2)
+        await ev("()=>{__DH.closeHero()}")
         # ---- level up toast and the screen ----
         await ev(RESET)
         await ev("()=>{const D=__DH,M=D.META;M.st.xp=900;D.heroTick();for(let i=0;i<6;i++)D.gearKeep(D.gearRoll(D.RAR_CHEST));D.closeHero()}")
@@ -153,6 +176,16 @@ async def main():
         check('Indonesian, Spanish and Chinese: no left-over English or raw keys',not bad,bad)
         pad=await ev("()=>{const D=__DH;D.openHero('sk');return[...document.querySelectorAll('#hero [data-hero]')].length>0}")
         check('the Hero buttons carry data-hero keys for the gamepad',pad)
+        # gamepad: after Wear the focus moves to the worn item's Take off button
+        await ev("""()=>{window.__gp={id:'Mock Xbox Controller',connected:true,axes:[0,0,0,0],buttons:Array.from({length:17},()=>({pressed:false,value:0}))};navigator.getGamepads=()=>[window.__gp];
+          const D=__DH,M=D.META;M.gear.eq={};D.closeHero();D.openHero('gear')}""")
+        await pg.wait_for_timeout(300)
+        async def btn(i,on): await ev(f"()=>{{__gp.buttons[{i}].pressed={str(on).lower()};__gp.buttons[{i}].value={1 if on else 0}}}")
+        await btn(13,True);await pg.wait_for_timeout(120);await btn(13,False);await pg.wait_for_timeout(120)
+        slot=await ev("()=>{const b=document.querySelector('#hrBody [data-hero^=\"e:\"]');b.focus();const g=__DH.META.gear.inv.find(x=>x.id===+b.dataset.hero.slice(2));return g.s}")
+        await btn(0,True);await pg.wait_for_timeout(150);await btn(0,False);await pg.wait_for_timeout(150)
+        fk=await ev("()=>document.activeElement&&document.activeElement.dataset.hero")
+        check('gamepad: after Wear the focus is on the worn item',fk=='u:'+slot,[fk,slot])
         await ev("()=>{__DH.closeHero()}")
         print(len(errs),'page error(s)');[print(e) for e in errs[:10]]
         await b.close()
