@@ -37,7 +37,7 @@ async def main():
         await ev("()=>{localStorage.clear();localStorage.setItem('deephold_tut','1');localStorage.setItem('deephold_set',JSON.stringify({lang:'en'}))}");await pg.reload();await pg.wait_for_timeout(400)
         # --- settings screen: new controls exist
         await ev("()=>__DH.openSettings()");await pg.wait_for_timeout(300)
-        for sel in ['#vShake','#vVib','#tCb','#tFlash','#tHc','#pgrid [data-pb=jump]','#pReset']:
+        for sel in ['#vShake','#vVib','#tCb','#tFlash','#tHc','#pbgrid [data-pb=jump]','#pReset']:
             check('settings has '+sel,await ev(f"()=>!!document.querySelector('{sel}')"))
         # --- colour-blind mode: cycles, applies a CSS url() filter to the canvas and the HUD, saved, can be turned off
         seen=[]
@@ -129,11 +129,11 @@ async def main():
         await ev("()=>{__DH.coopSet(0);window.__pads=[window.__gp]}");await pg.wait_for_timeout(200)
         # --- remap with the pad on the Settings screen: focus a remap button, A, then press a button
         await ev("()=>{__DH.padReset();__DH.setModeRaw('menu');__DH.openSettings()}");await pg.wait_for_timeout(250)
-        await ev("()=>{const b=document.querySelector('#pgrid [data-pb=map]');b.focus();b.scrollIntoView({block:'center'})}");await pg.wait_for_timeout(100)
+        await ev("()=>{const b=document.querySelector('#pbgrid [data-pb=map]');b.focus();b.scrollIntoView({block:'center'})}");await pg.wait_for_timeout(100)
         await tap(A);await pg.wait_for_timeout(150)
         check('A on a remap button waits for a button',await ev("()=>__DH.prebind")=='map',await ev("()=>__DH.prebind"))
         await tap(R3);await pg.wait_for_timeout(150)
-        r=await ev("()=>({map:__DH.PB.map,journal:__DH.PB.journal,wait:__DH.prebind,mode:__DH.mode,txt:document.querySelector('#pgrid [data-pb=map]').textContent})")
+        r=await ev("()=>({map:__DH.PB.map,journal:__DH.PB.journal,wait:__DH.prebind,mode:__DH.mode,txt:document.querySelector('#pbgrid [data-pb=map]').textContent})")
         check('pad press assigns the button',r['map']==R3 and r['journal']==VIEW and r['wait'] is None and r['mode']=='settings' and r['txt']=='R3',r)
         check('focus stays on the remapped row',await ev("()=>document.activeElement&&document.activeElement.dataset.pb")=='map')
         await tap(A);await pg.wait_for_timeout(150);await tap(START);await pg.wait_for_timeout(150)
@@ -153,6 +153,13 @@ async def main():
             await ev("()=>{document.querySelector('#settings .sheet').scrollTop=520}")
             await pg.screenshot(path=str(OUT/f'access_settings_{lg}.png'))
         await ev("()=>__DH.setLang('en')")
+        # regression: the pad button list once reused the perk screen's id, so the perk cards went into Settings and the perk screen was empty
+        d=await ev("()=>{const c={};for(const e of document.querySelectorAll('[id]'))c[e.id]=(c[e.id]||0)+1;return Object.keys(c).filter(k=>c[k]>1)}")
+        check('no two elements share an id',d==[],d)
+        pk=await ev("""()=>{const D=__DH;D.setModeRaw('menu');D.META.sel.mode='cozy';D.start(5);D.setModeRaw('play');D.S.tut=-1;D.S.day=4;D.startNight(false);D.enemies.length=0;D.S.spawnQ=[];D.endNight();
+          const c=[...document.querySelectorAll('#perk .pcard')];return [D.mode,c.length,c.every(x=>x.getBoundingClientRect().width>100)]}""")
+        check('the perk screen shows 3 visible cards',pk==['perk',3,True],pk)
+        await ev("()=>__DH.setModeRaw('menu')")
         print('\n'.join('ok  '+x for x in ok))
         print('\n'.join('ERR '+x for x in errs) if errs else 'NO ERRORS')
         await b.close()
