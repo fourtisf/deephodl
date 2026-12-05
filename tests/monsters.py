@@ -101,7 +101,7 @@ async def main():
         ch=await ev("""()=>{const D=__DH;const w=D.S.nextWave,box=document.getElementById('phW');
           return {boss:[...box.querySelectorAll('.wv')].map(e=>e.classList.contains('boss'))[0],chips:[...box.querySelectorAll('.wv[data-wv]')].map(e=>[e.dataset.wv,e.querySelector('b').textContent,!!e.querySelector('img'),e.title]),
           label:box.querySelector('.wvh span').textContent,names:Object.fromEntries(Object.keys(w).map(k=>[k,D.EDEF[k].name]))}}""")
-        check('day panel: TONIGHT label, the Wyrm chip first, then one icon chip with count per monster (name as tooltip)',ch['label']=='TONIGHT' and ch['boss']==True and len(ch['chips'])>=9 and all(c[2] and c[1].startswith('×') and c[3]==ch['names'][c[0]] for c in ch['chips']),ch)
+        check('day panel: MONSTERS TONIGHT label, the Wyrm chip first, then one icon chip with count per monster (name as tooltip)',ch['label']=='MONSTERS TONIGHT' and ch['boss']==True and len(ch['chips'])>=9 and all(c[2] and c[1].startswith('×') and c[3]==ch['names'][c[0]] for c in ch['chips']),ch)
         # art, icons, journal, book
         art=await ev("()=>{const D=__DH;return ['splitter','mite','driller','mender','wyrm','wseg'].every(k=>D.ESPR[k]&&D.ESPR[k].length===2&&D.ESPR[k][0].width>0)&&['splitter','mite','driller','mender','wyrm'].every(k=>D.ICON['e_'+k])}")
         check('pixel art (2 frames) and icons for every new monster',art)
