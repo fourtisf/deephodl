@@ -25,15 +25,15 @@ async def main():
         await ev("()=>{const D=__DH;D.META.sel.mode='cozy';D.start(777,'m');D.S.tip=null;D.TQ.length=0;D.S.ore.b=50;D.P.inv=1e9}");await pg.wait_for_timeout(300)
 
         # ---- picking a style
-        check('five styles, Brick first',await ev("()=>__DH.BSTYLES.map(s=>s[0]).join(',')")=='brick,wood,glass,plat,door')
+        check('six styles, Brick first, Soil last',await ev("()=>__DH.BSTYLES.map(s=>s[0]).join(',')")=='brick,wood,glass,plat,door,soil')
         await ev("()=>{__DH.P.tool=2}");await pg.wait_for_timeout(100)
         await pg.keyboard.press('q');await pg.wait_for_timeout(350)
         st=await ev("()=>({bst:__DH.S.bst,wi:__DH.S.wi,tool:__DH.P.tool,label:document.getElementById('slotL2').textContent})")
         check('the switch key changes the block while the Block tool is held',st['bst']==1 and st['tool']==2 and st['label']=='Wood',st)
         toast=await ev("()=>[...document.querySelectorAll('.toast,#toast,.tst')].map(e=>e.textContent).join(' | ')")
         check('a message names the style and the key',('Wood' in toast and 'Q' in toast) or toast=='',toast)
-        await ev("()=>{const D=__DH;for(let k=0;k<4;k++)D.cycleBlock()}")
-        check('it goes round back to Brick',await ev("()=>__DH.S.bst")==0)
+        await ev("()=>{const D=__DH;for(let k=0;k<5;k++)D.cycleBlock()}")
+        check('it goes round back to Brick (after Soil)',await ev("()=>__DH.S.bst")==0)
         await ev("()=>{__DH.P.tool=0}");await pg.keyboard.press('q');await pg.wait_for_timeout(100)
         check('with the blaster the key still switches weapons (no block change)',await ev("()=>__DH.S.bst")==0)
         await ev("()=>{const D=__DH;D.P.tool=2;D.setDev('pad')}")
@@ -46,10 +46,12 @@ async def main():
         SKY="""()=>{const D=__DH,cc=Math.floor((D.core.x+D.core.w/2)/20)+30,ty=D.surf[cc]-14;return {cc,ty}}"""
         sk=await ev(SKY);cc,ty=sk['cc'],sk['ty']
         pl=await ev("""([cc,ty])=>{const D=__DH,out=[];D.P.x=cc*20;D.P.y=(ty+2)*20;D.P.vy=0;
-          for(let s=0;s<5;s++){D.S.bst=s;D.P.useCd=0;const b0=D.S.ore.b;D.placeBlock({x:(cc+s-2)*20+10,y:ty*20+10});out.push([D.tiles[ty*D.W+cc+s-2],b0-D.S.ore.b])}return out}""",[cc,ty])
-        check('each style places its own block for 1 Block',[x[0] for x in pl]==[8,15,16,17,18] and all(x[1]==1 for x in pl),pl)
+          for(let s=0;s<6;s++){D.S.bst=s;D.P.useCd=0;const b0=D.S.ore.b;D.placeBlock({x:(cc+s-2)*20+10,y:ty*20+10});out.push([D.tiles[ty*D.W+cc+s-2],b0-D.S.ore.b])}return out}""",[cc,ty])
+        check('each style places its own block for 1 Block (Soil too)',[x[0] for x in pl]==[8,15,16,17,18,19] and all(x[1]==1 for x in pl),pl)
         hp=await ev("""([cc,ty])=>{const D=__DH,i=ty*D.W+cc-1,a=D.damageTile(cc-1,ty,89,true),t=D.tiles[i],b0=D.S.ore.b,c=D.damageTile(cc-1,ty,2,true);return {first:!!a,tile:t,broke:!!c,back:D.S.ore.b-b0,now:D.tiles[i]}}""",[cc,ty])
         check('built blocks have the health of a Brick and give the Block back',not hp['first'] and hp['tile']==15 and hp['broke'] and hp['back']==1 and hp['now']==0,hp)
+        so=await ev("""([cc,ty])=>{const D=__DH,i=ty*D.W+cc+3,a=D.damageTile(cc+3,ty,89,true),t=D.tiles[i],b0=D.S.ore.b,c=D.damageTile(cc+3,ty,2,true);return {first:!!a,tile:t,broke:!!c,back:D.S.ore.b-b0,now:D.tiles[i]}}""",[cc,ty])
+        check('a Soil block has the health of a Brick and gives the Block back',not so['first'] and so['tile']==19 and so['broke'] and so['back']==1 and so['now']==0,so)
         # a door and a platform can be placed where the player stands
         pp=await ev("""([cc,ty])=>{const D=__DH,P=D.P;P.x=cc*20+3;P.y=(ty+4)*20-P.h+2;const tx=cc,yy=ty+3,out={};
           for(const [s,k] of [[0,'brick'],[4,'door']]){D.S.bst=s;P.useCd=0;D.tiles[yy*D.W+tx]=0;D.placeBlock({x:tx*20+10,y:yy*20+10});out[k]=D.tiles[yy*D.W+tx]}D.tiles[yy*D.W+tx]=0;return out}""",[cc,ty])
