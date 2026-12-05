@@ -2315,7 +2315,7 @@ function heroOn(){return !!S&&!S.daily&&!S.weekly}
 function gearEq(sl){const id=META.gear.eq[sl];return id?META.gear.inv.find(g=>g.id===id&&g.s===sl)||null:null}
 // the total bonus of key k from worn gear and skills (0 in the Daily and Weekly Challenges)
 let HVC={};// heroV() results, cleared every frame, every update step and whenever gear, skills or the game change
-function heroV(k){const c=HVC[k];if(c!==undefined&&HVC._s===S)return c;if(HVC._s!==S)HVC={_s:S};return HVC[k]=heroV0(k)}
+function heroV(k){const on=heroOn();if(HVC._s!==S||HVC._on!==on)HVC={_s:S,_on:on};const c=HVC[k];return c!==undefined?c:(HVC[k]=heroV0(k))}
 function heroV0(k){if(!heroOn())return 0;let v=0;for(const sl of GEAR_SL){const g=gearEq(sl);if(!g)continue;if(GEAR[sl].k===k)v+=GEAR[sl].v[g.r];if(GEAR2.k===k)v+=GEAR2.v[g.r]}
  for(const s of SKILLS)if(s.k===k)v+=s.v*Math.min(SK_MAX,META.sk[s.id]|0);return Math.round(v*1e4)/1e4}
 function fuelMax(){return S.fuelMax*(1+heroV('fuel'))}
@@ -3955,7 +3955,7 @@ function spawnUnder(type,side,elite){const d=EDEF[type],cc=Math.floor(cxOf(core)
  if(tiles[ty*W+tx]===BEDROCK)ty-=3;const e=spawnAt(type,tx*TS+TS/2,ty*TS+TS/2+d.h/2,elite?ELITE_OPT:undefined);e.tx=tx;e.ty=ty;e.trail=[];burst(tx*TS+10,ty*TS+10,'#8a5a36',12,120);
  if(d.boss){if(type==='queen')banner(T('b_queen'),T('b_queen_s'),'red');else banner(eName(type).toUpperCase(),T('b_wyrm_s'),'red');shake(10);vsfx('roarQ',tx*TS+TS/2)}else if(!S.burWarn){S.burWarn=true;toast(T('t_burrow'))}return e}
 function trailPush(e){const c=[cxOf(e),cyOf(e)],l=e.trail[e.trail.length-1];if(!l||Math.hypot(c[0]-l[0],c[1]-l[1])>=4){e.trail.push(c);if(e.trail.length>32)e.trail.shift()}}
-function burrowAI(e,dt){if(!FF||FF.length!==W*H)buildFF();if(!e.trail)e.trail=[];
+function burrowAI(e,dt){if(!FF||FF.length!==W*H||(ffDirty&&!FFJ&&S.time-ffT>5))buildFF();if(!e.trail)e.trail=[];
  const cx=cxOf(e),cy=cyOf(e),ci=Math.floor(cx/TS),cj=Math.floor(cy/TS);e.inRock=solid(ci,cj);
  let mt=null;if(!P.dead&&ov(e,P,4))mt='p';else if(ov(e,core,4))mt='c';else for(const t of turrets){if(TDEF[t.type].trap)continue;if(ov(e,t,2)){mt=t;break}}
  if(mt){e.vx=0;e.vy=0;if(e.atk<=0){strike(e,mt);e.atk=e.cd;e.swing=.2}return}
@@ -4168,7 +4168,7 @@ function updateFx(dt){
 
 /* ================= DAY / NIGHT ================= */
 const ELITE_OK={crawler:1,brute:1,spitter:1,flyer:1,burrower:1},ELITE_OPT={elite:true,hpMul:2};
-function startNight(early){NST={};NGEAR=[];safe(heroTick,'hero');
+function startNight(early){NST={};NGEAR=[];if(FF&&ffDirty&&!FFJ&&FF.length===W*H)safe(()=>{FFJ=ffPrep()},'ff');safe(heroTick,'hero');
  if(S.phase!=='day')return;
  if(S.peace){peaceDawn();return}
  if(mode==='play')autoSave(false);
@@ -4226,7 +4226,7 @@ function update(dt){HVC={};
   if(S.t<=0)startNight(false)}
  else{if(S.spawnQ.length){S.spawnT-=dt;if(S.spawnT<=0){const it=S.spawnQ.shift(),ne=spawnEdge(it.type,it.side,it.elite);if(S.storm&&ne)ne.spd*=EVT.stormSpd;S.spawnT=it.gap}}else if(enemies.length===0){endNight();return}}
  if(S.mods.coreRegen&&core.hp<core.maxHp)core.hp=Math.min(core.maxHp,core.hp+S.mods.coreRegen*dt);if(S.mods.medic&&!P.dead&&P.hp<P.maxHp)P.hp=Math.min(P.maxHp,P.hp+S.mods.medic*dt);
- updatePlayer(dt);updateChests();updateFinds();updateBombs(dt);lavaCheck();updateVillage(dt);if(FF&&(FFJ||ffDirty)&&enemies.some(e=>e.under))safe(ffAsync,'ff');updateEnemies(dt);safe(()=>heartUpdate(dt),'heart');safe(()=>updateEvents(dt),'events');updateTurrets(dt);updateProjectiles(dt);safe(()=>petUpdate(dt),'pet');updateFx(dt);
+ updatePlayer(dt);updateChests();updateFinds();updateBombs(dt);lavaCheck();updateVillage(dt);if(FF&&(FFJ||ffDirty&&enemies.some(e=>e.under)))safe(ffAsync,'ff');updateEnemies(dt);safe(()=>heartUpdate(dt),'heart');safe(()=>updateEvents(dt),'events');updateTurrets(dt);updateProjectiles(dt);safe(()=>petUpdate(dt),'pet');updateFx(dt);
  S.revealT-=dt;if(S.revealT<=0&&!P.dead){S.revealT=.2;{const dp=Math.floor((P.y+P.h)/TS)-surf[clamp(Math.floor(cxOf(P)/TS),0,W-1)];S.maxD=Math.max(S.maxD||0,dp);if(dp>(META.st.depth||0))META.st.depth=dp;if(dp>=74)achv('deep');if(dp>=RIFT_D&&hasRift())achv('rift')}questTick();reveal(Math.floor(cxOf(P)/TS),Math.floor(cyOf(P)/TS),9)}
  const m=mw();S.hover=S.placing?null:turrets.find(t=>m.x>=t.x-3&&m.x<=t.x+TS+3&&m.y>=t.y-10&&m.y<=t.y+TS+2)||null;
  const tx=cxOf(P)-VW/2,ty=cyOf(P)-VH/2;

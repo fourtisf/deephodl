@@ -112,7 +112,7 @@ python tests/run_all.py --soak   # + 13-night soak in both modes
 4. **Steam Deck / controller:** test the Gamepad API with Steam Input on and off. Every menu must be navigable with D-pad + A/B.
 5. **Performance:**
    - Profile on a low-end laptop.
-   - Hot spots: `buildFF()` (a flow-field rebuild of about 6-8 ms on a desktop since the float64 fix, throttled to 0.8 s; a typed-array heap would speed it up), the lighting pass and particle counts.
+   - Hot spots: `buildFF()` (a flow-field rebuild of about 7 ms on a desktop; since v1.7 it uses a typed-array heap and, at night, `ffAsync()` spreads a rebuild over update steps at most `FF_BUDGET` ms each while the old field stays in use; `buildFF()` stays synchronous for first use and tests), the lighting pass (lights and glows are drawn from cached sprites since v1.7) and particle counts. `heroV()` is cached per frame in `HVC`.
    - `buildFF()` distances must stay in a `Float64Array`: with float32, rounding made the Dijkstra skip most of the map and sometimes grow its heap until `RangeError: Invalid array length`. `tests/flowfield.py` guards this.
    - Target 60 fps at 1080p.
 6. **Optional, only if ALFA approves:** split `game/index.html` into modules (for example with Vite) while keeping one bundled HTML output and identical behaviour.
