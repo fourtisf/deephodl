@@ -100,6 +100,9 @@ async def main():
           for(let k=0;k<40;k++){D.S.sporeT=0;D.tick(1)}const s=D.enemies.filter(e=>e.type==='sporeling');r.max=s.length;r.cave=s.every(e=>e.cave);r.inF=s.every(e=>D.inFungT(Math.floor((e.x+e.w/2)/20),Math.floor((e.y+e.h-1)/20)));
           r.near=s.every(e=>Math.abs(e.x-D.P.x)<15*20);return r}""")
         check('a Sporeling appears by day near a player in the fungal caves, at most 3 at once',sp['first']==1 and sp['max']==3 and sp['cave'] and sp['inF'] and sp['near'],sp)
+        cb=await ev("""()=>{const D=__DH;D.S.sporeT=1e9;const r=[];for(let k=0;k<5;k++){D.S.caveT=0;D.tick(1);r.push(D.enemies.filter(e=>e.cave&&!e.spore).length)}
+          const sp=D.enemies.filter(e=>e.spore).length;D.S.caveT=1e9;for(const e of D.enemies)if(!e.spore)e.dead=true;D.tick(1);return{r,sp}}""")
+        check('Sporelings do not use up the cave-bat limit: bats still come (at most 3) next to 3 Sporelings',cb['r']==[1,2,3,3,3] and cb['sp']==3,cb)
         ni=await ev("""()=>{const D=__DH;D.S.phase='night';D.sporeTick(1/30);D.tick(1);const n=D.enemies.filter(e=>e.type==='sporeling').length;D.S.sporeT=0;D.sporeTick(1/30);const m=D.enemies.filter(e=>e.type==='sporeling').length;D.S.phase='day';return[n,m]}""")
         check('at night Sporelings leave and no new ones come',ni==[0,0],ni)
         out=await ev("""()=>{const D=__DH;D.enemies.length=0;const s=D.P.x,y=D.P.y;let x=0;while(D.FX[x])x++;D.P.x=x*20+3;D.P.y=(D.surf[x]+30)*20;const a=D.inFung(D.P);D.S.sporeT=0;D.sporeTick(1/30);const n=D.enemies.length;D.P.x=s;D.P.y=y;return[a,n]}""")

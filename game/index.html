@@ -4437,7 +4437,7 @@ function endNight(){stCommit();const lost=S.coreStart?(S.coreStart-core.hp)/core
   countUp('wK',S.kills);countUp('wM',S.mined);countUp('wT',turrets.length);countUp('wP',Object.values(S.perks).reduce((a,b)=>a+b,0));setMode('win');sfx('perk');return}
  S.perkDue=cleared;S.pkO=null;openPerks(cleared)}
 function caveBats(dt){if(P.dead||S.peace)return;const depth=Math.floor((P.y+P.h)/TS)-SURF;if(depth<20)return;S.caveT-=dt;
- if(S.caveT<=0){S.caveT=12+Math.random()*9;if(enemies.filter(e=>e.cave).length<3){const side=Math.random()<.5?-1:1;const tp=depth>=72?(Math.random()<.65?'cinder':'flyer'):depth>=48?(Math.random()<.65?'frostbat':'flyer'):'flyer';spawnAt(tp,P.x+side*13*TS,P.y-3*TS,{cave:true,hpMul:.8})}}}
+ if(S.caveT<=0){S.caveT=12+Math.random()*9;if(enemies.filter(e=>e.cave&&!e.spore).length<3){const side=Math.random()<.5?-1:1;const tp=depth>=72?(Math.random()<.65?'cinder':'flyer'):depth>=48?(Math.random()<.65?'frostbat':'flyer'):'flyer';spawnAt(tp,P.x+side*13*TS,P.y-3*TS,{cave:true,hpMul:.8})}}}
 /* ----- Fungal Caves (v1.7) ----- */
 // Sporelings: by day, while a player is in the fungal caves, at most FUNG.maxSpore at once (timer like caveBats()). They leave at
 // night and when no player is within 40 tiles. When one dies it bursts into a spore cloud: players and monsters within FUNG.sporeR
