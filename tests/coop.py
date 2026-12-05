@@ -57,6 +57,11 @@ async def main():
         check('new game with two gamepads: pad 1 plays player 1, pad 2 plays player 2',tp[0]<-20 and tp[1]>20,tp)
         mp=await ev("""()=>{const D=__DH,g=__gps[1],q=D.P2;D.setModeRaw('paused');g.buttons[1].pressed=true;D.pollPad();D.setModeRaw('play');D.pollPad();g.buttons[1].pressed=false;D.pollPad();return q.recall}""")
         check('a button held while a menu closes does not count as a new press for player 2',mp==0,mp)
+        ps=await ev("""()=>{const D=__DH,g=__gps[1];D.pollPad();g.buttons[9].pressed=true;D.pollPad();g.buttons[9].pressed=false;D.pollPad();const m1=D.mode;g.buttons[9].pressed=true;D.pollPad();g.buttons[9].pressed=false;D.pollPad();return[m1,D.mode]}""")
+        check('two pads: player 2 Start pauses and Start again resumes',ps==['paused','play'],ps)
+        kp=await ev("""()=>{const D=__DH;D.setModeRaw('menu');D.META.sel.mode='challenge';D.META.sel.coop=1;D.start(9);D.setModeRaw('play');D.S.tut=-1;const a=D.P1,q=D.P2;a.vx=q.vx=0;const ax=a.x,qx=q.x;
+          __gps[1].axes[0]=1;for(let i=0;i<10;i++){D.pollPad();D.tick(1)}__gps[1].axes[0]=0;D.pollPad();return[q.x-qx,Math.abs(a.x-ax)]}""")
+        check('a new game keeps player 2 on the same pad',kp[0]>20 and kp[1]<3,kp)
         await ev("()=>{navigator.getGamepads=()=>[];__DH.pollPad()}")
         # ---- shooting with the pad ----
         await ev(SETUP,[6]);await ev(MOCK,[1])

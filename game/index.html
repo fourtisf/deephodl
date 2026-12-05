@@ -1904,7 +1904,7 @@ function wantTrack(){if(!S||mode==='menu'||mode==='lab'||mode==='over'||mode==='
 // Deep-cave music from 50 tiles down, back to the day music above 42 (so it does not flip at one depth).
 function musDeep(){if(!P)return false;const dp=Math.floor((P.y+P.h)/TS)-SURF;if(dp>=50)MUSIC.deep=true;else if(dp<42)MUSIC.deep=false;return!!MUSIC.deep}
 function musicTick(){if(!AC||!MUS||!NB)return;const now=AC.currentTime,vol=SET.snd?SET.mus*(mode==='paused'||mode==='settings'?.35:1):0;MUS.gain.setTargetAtTime(vol,now,.4);if(vol<=.001)return;
- let cut=9000;if(S&&mode==='play'&&S.phase==='day'){const dp=(P.y+P.h)/TS-SURF;cut=MUSIC.track==='deep'?5000:dp>8?Math.max(900,9000-(dp-8)*160):9000}MUSF.frequency.setTargetAtTime(cut,now,.6);
+ let cut=9000;if(S&&mode==='play'&&S.phase==='day'){const dp=(P.y+P.h)/TS-SURF;cut=MUSIC.track==='boss'?9000:MUSIC.track==='deep'?5000:dp>8?Math.max(900,9000-(dp-8)*160):9000}MUSF.frequency.setTargetAtTime(cut,now,.6);
  MUSIC.boss=mode==='play'&&enemies.some(e=>e.boss);const want=wantTrack();if(want!==MUSIC.track&&(MUSIC.step%16===0||!MUSIC.track)){MUSIC.track=want;MUSIC.step=0}
  const tr=TRK[MUSIC.track],sp=60/tr.bpm/4;if(MUSIC.next<now)MUSIC.next=now+.05;let n=0;while(MUSIC.next<now+.15&&n++<8){mstep(MUSIC.track,MUSIC.step,MUSIC.next,sp);MUSIC.next+=sp;MUSIC.step=(MUSIC.step+1)%64}}
 window.addEventListener('pointerdown',()=>ensureAC(),{once:false});window.addEventListener('keydown',()=>ensureAC());
@@ -3118,9 +3118,9 @@ function padClick(){const cur=padCur();if(!cur){const it=padItems();if(it.length
 function pollPad(){if(PAD.blocked)return;let gps=[];try{gps=navigator.getGamepads?(navigator.getGamepads()||[]):[]}catch(e){PAD.blocked=true;return}const pads=[];for(const g of gps)if(g&&g.connected)pads.push(g);let gp=pads[0]||null;
  // Co-op: the second pad plays player 2; with one pad, that pad plays player 2 and player 1 keeps keyboard and mouse.
  // Player 2 keeps its pad by gamepad index: if that pad disconnects, the other pad stays with player 1.
- const g2=P2?p2Pad(pads):null;if(g2&&pads.length>1){gp=pads.find(g=>g!==g2);PIN.p1=gp.index}
+ const g2=P2&&wantTrack()!=='menu'?p2Pad(pads):null;if(g2&&pads.length>1){gp=pads.find(g=>g!==g2);PIN.p1=gp.index}
  if(P2&&mode==='play'&&S){if(!g2)pinOff();else{pollP2(g2);if(pads.length<2){if(PAD.on){PAD.ax=0;PAD.jump=false;PAD.down=false;PAD.dn=0;if(PAD.held){mouse.l=mouse.r=false;PAD.held=false;PAD.rt=PAD.lt=false}}PAD.prev=g2.buttons.map(x=>x.pressed);return}}}
- else if(P2){pinOff();if(g2)PIN.prev=g2.buttons.map(x=>x.pressed)}
+ else if(P2){pinOff();if(g2&&g2!==gp&&mode!=='play'&&((g2.buttons[9]&&g2.buttons[9].pressed&&!PIN.prev[9])||(g2.buttons[1]&&g2.buttons[1].pressed&&!PIN.prev[1])))onPress('escape');if(g2)PIN.prev=g2.buttons.map(x=>x.pressed)}
  if(!gp){if(PAD.on){PAD.on=false;PAD.ax=0;PAD.jump=false;PAD.down=false;if(PAD.held){mouse.l=mouse.r=false;PAD.held=false}}return}
  PAD.on=true;PAD.id=gp.id;const B=i=>!!(gp.buttons[i]&&gp.buttons[i].pressed),V=i=>gp.buttons[i]?gp.buttons[i].value:0,pr=i=>B(i)&&!PAD.prev[i];
  const ax=gp.axes[0]||0,ay=gp.axes[1]||0,rx=gp.axes[2]||0,ry=gp.axes[3]||0;
@@ -3792,7 +3792,9 @@ function p2Char(){const c=CHARS.find(o=>o.id!==S.char);return c?c.id:'miner'}
 function mkP2(){const q=JSON.parse(JSON.stringify(P1));Object.assign(q,{x:core.x-22,y:core.y+core.h-P1.h-2,vx:0,vy:0,hp:P1.maxHp,maxHp:P1.maxHp,dead:false,respawnT:0,tool:0,inv:1,fuel:fuelMax(),wi:0,recall:0,mining:false,offT:0,p2:1,inp:PIN});
  q.chs=CHARSETS[p2Char()]||CHARSETS.miner;Object.defineProperty(q,'_s',{value:S,enumerable:false});return q}
 // Called at the end of newRun() and loadRaw(): player 2 is not saved, a loaded game gets a fresh one at the Core.
-function coopFix(){P1=P;if(!coopOn()){P2=null;return}if(!P2||P2._s!==S){P2=mkP2();PIN.idx=PIN.p1=null}}
+function coopFix(){P1=P;if(!coopOn()){P2=null;return}if(!P2||P2._s!==S){P2=mkP2();padKeep()}}
+// A new game keeps who holds which pad while player 2's pad is still connected.
+function padKeep(){let ids=[];try{ids=Array.from((navigator.getGamepads&&navigator.getGamepads())||[]).filter(g=>g&&g.connected).map(g=>g.index)}catch(e){}if(!ids.includes(PIN.idx))PIN.idx=PIN.p1=null}
 function coopSet(v){META.sel.coop=v?1:0;saveMeta();coopUI();if(S&&mode!=='menu'&&mode!=='modes')coopFix()}
 function coopUI(){const on=!!META.sel.coop;document.querySelectorAll('#coopSeg [data-co]').forEach(b=>b.classList.toggle('on',(b.dataset.co==='1')===on));const h=$('coopH');if(h)h.textContent=on?T('co_h'):''}
 function pAim(p){const I=p.inp;return I&&performance.now()-I.mt<700?{x:cxOf(p)+I.rx*150,y:cyOf(p)-6+I.ry*150}:{x:cxOf(p)+p.face*150,y:cyOf(p)-6}}
