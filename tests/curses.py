@@ -196,8 +196,8 @@ async def main():
         ww=await ev("""()=>{const D=__DH;D.META.sel.mode='weekly';D.start();D.S.day=10;D.S.kills=50;D.S.phase='night';D.S.spawnQ=[];D.enemies.length=0;D.endNight();
           return {mode:D.mode,ach:!!D.META.ach.weekly,best:D.META.weekly.n,saved:D.readSave('wk')&&D.readSave('wk').S.awN}}""")
         check('Weekly Warrior: survive 10 nights in a Weekly Challenge',ww['mode']=='win' and ww['ach'] and ww['best']==10 and ww['saved']==10,ww)
-        ac=await ev("()=>{const D=__DH;return D.ACH.slice(-2).map(a=>a.id+':'+a.n)}")
-        check('the two achievements are appended at the end of the list',ac==['cursed3:Curse Breaker','weekly:Weekly Warrior'],ac)
+        ac=await ev("()=>{const D=__DH;return D.ACH.slice(34,36).map(a=>a.id+':'+a.n)}")
+        check('the two achievements are appended after the first 34',ac==['cursed3:Curse Breaker','weekly:Weekly Warrior'],ac)
         docs=(pathlib.Path(__file__).resolve().parent.parent/'docs'/'ACHIEVEMENTS.md').read_text(encoding='utf-8')
         check('docs/ACHIEVEMENTS.md lists them with the same names','`cursed3` | Curse Breaker' in docs and '`weekly` | Weekly Warrior' in docs)
         await ev("()=>__DH.setModeRaw('menu')")

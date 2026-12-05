@@ -23,7 +23,7 @@ Burrowlight (called DEEPHOLD until v1.3; ALFA chose the name in v1.4) is a 2D pi
   - **Weekly Challenge**: like the Daily, but the world is seeded from the UTC ISO week (`weekKey()` like "2026-W49", `weekSeed()`) and it adds 2 curses picked from the week's seed (`weekCurses()`). Own save `deephold_save_wk`, best score per week in `META.weekly`.
   - **Peaceful** (`S.peace`, Cozy rules): no monsters and no nights (`peaceDawn()`), quests about fighting skipped (`PEACE_SKIP`), no shards and no achievements, not in the demo.
   - **Demo build** (`DEMO`): any mode, but it stops after `DEMO_NIGHTS` (3) nights. See `deploy/web.sh --demo` and the app's `--demo` option.
-- **Meta-progression:** Rift Shards, 4 characters, 5 costumes (`SKINS`), permanent upgrades, 6 difficulty levels, 36 achievements, lifetime records (`META.st`).
+- **Meta-progression:** Rift Shards, 4 characters, 5 costumes (`SKINS`), permanent upgrades, 6 difficulty levels, 44 achievements, lifetime records (`META.st`).
 - **World code:** every world has a short code (`seedCode(WS)`, `parseSeed()`); the mode picker takes one to replay or share a world. A size suffix (`-S`, `-M`, `-L`) picks the world size (`worldCode()`, `parseSize()`); a code without one (old worlds, typed words) follows the size picker.
 - **World size** (v1.5): Small 180×160, Medium 240×160 (default), Large 320×160 (`WSIZES`, `setWorld()`, picker in the mode screen, `META.sel.size`, saved as `sz`). Saves from before v1.5 are 240×130 (`'o'`) and grow 30 rows deeper with the Rift Depths when loaded (`growWorld()`).
 - **v1.5 content:** the Rift Depths layer from depth 92 (Rift Rock, Rift Ore, the Rift Drill upgrade, the Rift Lance weapon) and the Rift Heart boss at the bottom; day events (meteor shower, Wandering Trader, glowing Crystal vein) and a Rift Storm night in every 6 nights; building styles (Brick, Wood, Glass, Platform, Door, and from v1.7 Soil) picked with the weapon-switch key while the Block tool is held.
@@ -39,7 +39,7 @@ Burrowlight (called DEEPHOLD until v1.3; ALFA chose the name in v1.4) is a 2D pi
 | `steam_appid.txt` | `480` = Valve's Spacewar test app. Replace it with the real App ID. |
 | `tests/` | Playwright regression tests (Python) plus the Node shop tests. `python tests/run_all.py`, add `--soak` for the long run. |
 | `server/`, `shop_client.js`, `shop.json`, `deploy/shop.sh`, `docs/SHOP.md` | Gems shop (v1.6): server, app client, app config (empty url = off), VPS setup, contract. |
-| `docs/ACHIEVEMENTS.md` | The 36 achievement API names to create in Steamworks. |
+| `docs/ACHIEVEMENTS.md` | The 44 achievement API names to create in Steamworks. |
 | `docs/STEAM_LAUNCH_KIT.md` | Name check, store copy, assets, trailer plan, Next Fest dates. |
 | `art/` | Capsules (all Steam sizes), library hero and logo, 6 screenshots at 1920×1080, and the 60 s trailer in `art/trailer/`. All rendered from the real game; the launch kit still suggests commissioned key art. |
 | `tools/steam_screenshots.py` | Renders the store screenshots from the real game (`python tools/steam_screenshots.py [lang]`). Re-run after UI changes. |
@@ -53,7 +53,7 @@ npm install                 # electron, electron-builder, steamworks.js
 npm start                   # run in Electron
 npm run dist:win            # Windows build -> dist/
 pip install playwright && python -m playwright install chromium
-python tests/run_all.py     # fast suite (smoke, tutorial, cozy, gamepad, flowfield, i18n, save, touch, demo, content, extras, combat, padui, world, farm, curses, build, shop, bestiary, monsters, hero, coop, music, access) + Node shop tests (shop_server, shop_client, shop_e2e) + Electron shell test
+python tests/run_all.py     # fast suite (smoke, tutorial, cozy, gamepad, flowfield, i18n, save, touch, demo, content, extras, combat, padui, world, farm, curses, build, shop, bestiary, monsters, hero, coop, music, access, achv17) + Node shop tests (shop_server, shop_client, shop_e2e) + Electron shell test
 npm run test:electron       # Electron shell test only (saves, fullscreen, __DH hidden when packaged)
 python tests/run_all.py --soak   # + 13-night soak in both modes
 ```
@@ -105,7 +105,7 @@ python tests/run_all.py --soak   # + 13-night soak in both modes
    - The exe has an icon (`build/icon.png`, a placeholder made from the Core sprite) and the company name from `author` in `package.json`. ALFA chose the game name as the publisher name, so `author` is "Burrowlight" (app id `com.burrowlight.game`).
 3. **Steam integration** (once ALFA has created the app in Steamworks):
    - Set the App ID.
-   - Create the 36 achievements from `docs/ACHIEVEMENTS.md`.
+   - Create the 44 achievements from `docs/ACHIEVEMENTS.md`.
    - Configure Auto-Cloud (root `%APPDATA%/Burrowlight`, subdirectory `saves`, `*.json`).
    - Add the Steamworks redistributable binaries to the build.
    - Upload with SteamPipe to a private branch.
@@ -145,6 +145,7 @@ Sections are marked with `/* ===== NAME` or `/* ----- name ----- */` comments.
 | Monster Book | `MB_ORDER`, `MB_TR` (traits, `bt_*`), `mbKills()` (lifetime `META.st.k_<type>` + `NST` + `S.kt`), `mbData()`, `mbImg()`, `renderMBook()`, `openMBook(back)`/`closeMBook()`, mode `mbook`, texts `d_e_*`/`te_*`, `data-mb` |
 | Hero screen (v1.7, `/* ----- hero: gear, level and skills, pets, daily missions ----- */`) | `GEAR`/`GEAR2`/`RAR_*`, `gearFound()` (night drops wait in `NGEAR` until `stCommit()`), `gearKeep()`; `SKILLS`, `lvOf()`, `skPts()`; `PETS`, `PETV`, `HPET`, `petUpdate()`, `drawPet()`, `buildPetArt()`; `MISS`, `missDay()`, `missCheck()` (`q_<id>` counters from `stAdd()`); `heroV(k)` (0 in Daily/Weekly) used by `skinFx()`, `skinFix()`, `hurtPlayer()`, `tileHP()`, `tCost()`, `fuelMax()`; `heroFix()` repairs `META.gear/sk/pets`; screen `openHero()`/`renderHero()`/`heroAct()`, mode `hero`, `data-hero`, texts `he_*`, `gb_*`, `gsl_*`, `rr_*`, `mi_*`, `d_pt_*` |
 | Co-op (v1.7, `/* ----- co-op: a second player on the same screen ----- */`) | `P` is the player being updated or drawn, `P1` player 1, `P2` player 2 (or null); `PLS()`, `asP(p,fn)`, `nearPl(x,y)` (used per monster in `updateEnemies()` and per drop), `PIN` (player 2 input from `pollP2()`, called in `pollPad()`), `pAim()`, `curW()` (player 2 weapon `P2.wi`), `coopOn()` (`META.sel.coop`, off in Daily/Weekly), `coopFix()` (end of `newRun()`/`loadRaw()`, player 2 is never saved), `camFocus()`, `coopTick()`, `drawTag()`, mode picker `#coopSeg`/`data-co`, HUD `#p2Row` |
+| v1.7 achievements | `ACH` entries 37-44 (`coop`, `hero10`, `hero30`, `legend`, `pets`, `missions`, `wyrm`, `mender`); `heroAch()` (level, Legendary, pets; called from `heroTick()`, the pet purchase in `heroAct()`, `newRun()` and `loadRaw()`), `gearKeep()` (Legendary), `missCheck()` (all 3 missions), `onKill()` (Wyrm via `achv(e.type)`, Menders via `mbKills('mender')`), `endNight()` (co-op if `P2`); test `tests/achv17.py` |
 | Credits | `openCredits()`, mode `cred`, `CREDIT_BY` |
 | World size | `WSIZES`, `setWorld()`, `sizeOf()`, `sizeUI()`, `worldCode()`/`parseSize()`; old saves: `growWorld()` (keeps the dug rows, regenerates the rest) |
 | Rift Depths and Rift Heart | tiles `RIFTROCK`, `RIFTORE`, `HEARTWALL`, `RIFT_D`; `genRift()`, `hasRift()`, `riftSeen()`; `HEART`, `heartSpawn()`, `heartUpdate()`, `hurtHeart()`, `heartDie()` (pays once, saved in the same step), `drawHeart()`, `buildRiftArt()`; `S.drill`, `S.heart`, `S.hhp` |

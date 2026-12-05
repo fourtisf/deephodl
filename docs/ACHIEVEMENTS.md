@@ -40,7 +40,15 @@ Create these in Steamworks (App Admin → Stats & Achievements). Use the **API n
 | 34 | `heart` | Heartbreaker | Destroy the Rift Heart. |
 | 35 | `cursed3` | Curse Breaker | Win a Challenge game with 3 or more curses. |
 | 36 | `weekly` | Weekly Warrior | Survive 10 nights in a Weekly Challenge. |
+| 37 | `coop` | Better Together | Survive a night in a 2-player co-op game. |
+| 38 | `hero10` | Seasoned | Reach Hero level 10. |
+| 39 | `hero30` | Living Legend | Reach Hero level 30. |
+| 40 | `legend` | Legendary | Own a Legendary item. |
+| 41 | `pets` | Pet Collector | Own all 4 pets. |
+| 42 | `missions` | Busy Day | Finish all 3 daily missions in one day. |
+| 43 | `wyrm` | Wyrm Hunter | Defeat the Rift Wyrm. |
+| 44 | `mender` | No More Healing | Defeat 25 Menders. |
 
 Translated names and descriptions for Steam's achievement localisation are in the game's language tables in `game/index.html`: keys `n_a_<api name>` (name) and `d_a_<api name>` (description) in `L.id`, `L.es` and `L.zh`.
 
-Achievements are not given in Peaceful mode (no monsters). Achievements 22-32 were added in version 1.3, 33-36 in version 1.5 (Rift Depths, curses and the Weekly Challenge).
+Achievements are not given in Peaceful mode (no monsters). Achievements 22-32 were added in version 1.3, 33-36 in version 1.5 (Rift Depths, curses and the Weekly Challenge), 37-44 in version 1.7 (co-op, the Hero screen, daily missions and the new monsters). The Hero achievements (38-41) count Hero level, gear and pets, which are kept across all modes, so they can also unlock from the Hero screen or at the start of a game for players who already qualify. Busy Day (42) unlocks only at the moment the third daily mission of a day is finished.

@@ -51,7 +51,7 @@ Renaming is a one-string change in the game plus regenerating the capsules.
 - Dig-and-defend loop: mining by day, tower defense plus action by night.
 - Smart Burrower AI that uses your own tunnels against you.
 - 7 defenses with masteries, 6 weapons, bombs, 24 perks, 13 monsters including 5 bosses plus the Rift Heart, 4 underground layers.
-- 4 characters, 5 costumes, permanent upgrades, 6 difficulty levels, 36 achievements, lifetime records.
+- 4 characters, 5 costumes, permanent upgrades, 6 difficulty levels, 44 achievements, lifetime records.
 - Optional Gem Suits: six suits bought with gems (an in-game purchase through Steam). Each gives a small +5% bonus while you wear it (damage, digging, health, speed, turret damage or Core health), only one at a time, and never in the Daily or Weekly Challenge. Rift Shards are never sold.
 - Full controller support, touch controls, rebindable keys, photo mode, low-graphics option.
 - Languages: English, Indonesian, Spanish, Simplified Chinese.
@@ -120,7 +120,7 @@ Each game can take part in **only one** Next Fest, so pick carefully.
 
 1. Choose the final name, then check the trademark, domain and X handle.
 2. Create the app in Steamworks (Steam Direct fee). Put the App ID in `steam_appid.txt`.
-3. Create the 36 achievements from `ACHIEVEMENTS.md`.
+3. Create the 44 achievements from `ACHIEVEMENTS.md`.
 4. Set up Auto-Cloud (see README).
 5. Final capsules, 5+ screenshots and the trailer.
 6. Publish the store page as "Coming Soon" as early as possible to start collecting wishlists.
