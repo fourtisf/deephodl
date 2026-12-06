@@ -9,7 +9,8 @@ MOCK="""()=>{window.__gp={id:'Mock Xbox Controller',connected:true,axes:[0,0,0,0
 async def ev(pg,js): return await pg.evaluate(js)
 async def btn(pg,i,on): await ev(pg,f"()=>{{__gp.buttons[{i}].pressed={str(on).lower()};__gp.buttons[{i}].value={1 if on else 0}}}")
 async def tap(pg,i):
-    await btn(pg,i,True);await pg.wait_for_timeout(80);await btn(pg,i,False);await pg.wait_for_timeout(80)
+    # held for 150 ms: right after a screen opens, a headless frame can take over 100 ms and a shorter press may fall between frames
+    await btn(pg,i,True);await pg.wait_for_timeout(150);await btn(pg,i,False);await pg.wait_for_timeout(80)
 async def main():
     async with async_playwright() as p:
         b=await p.chromium.launch(executable_path=CHROME)

@@ -28,6 +28,7 @@ async def main():
         await ev(pg,"()=>{__DH.S.cMined=20;__DH.tick(10)}");print('quest idx',await ev(pg,"()=>__DH.S.quest"),'copper',await ev(pg,"()=>__DH.S.ore.c"))
         # night via button, auto-shoot, dormant
         await ev(pg,"()=>{__DH.S.day=2}");await pg.click('#nightBtn');await pg.wait_for_timeout(200)
+        if await ev(pg,"()=>__DH.mode")=='brief': await pg.click('#brGo');await pg.wait_for_timeout(200)  # the night briefing (Risky/Danger) asks first
         print('phase',await ev(pg,"()=>__DH.S.phase"),'queued',await ev(pg,"()=>__DH.S.spawnQ.length"))
         await ev(pg,"()=>{const D=__DH;for(let k=0;k<3;k++)D.spawnAt('crawler',D.P.x+120+k*20,D.P.y+D.P.h)}")
         b0=await ev(pg,"()=>__DH.S.kills");await ev(pg,"()=>__DH.tick(120)");print('auto-shoot kills',await ev(pg,"()=>__DH.S.kills")-b0)
