@@ -54,9 +54,9 @@ Renaming is a one-string change in the game plus regenerating the capsules.
 - 4 characters, 5 costumes, permanent upgrades, 6 difficulty levels, 45 achievements, lifetime records.
 - Optional Gem Suits: six suits bought with gems (an in-game purchase through Steam). Each gives a small +5% bonus while you wear it (damage, digging, health, speed, turret damage or Core health), only one at a time, and never in the Daily or Weekly Challenge. Rift Shards are never sold.
 - Full controller support, touch controls, rebindable keys, photo mode, low-graphics option.
-- Languages: English, Indonesian, Spanish, Simplified Chinese.
+- Languages (interface and subtitles; there is no voice acting): English, Indonesian, Spanish (Spain), Simplified Chinese, Portuguese (Brazil), Russian, German, Japanese. In Steamworks, tick "Interface" and "Subtitles" for all 8 (for Spanish, the game text is neutral and works for Latin America as well).
 
-**Suggested tags:** Cozy · Roguelite · Tower Defense · Mining · Base Building · Pixel Graphics · 2D · Action Roguelike · Survival · Procedural Generation · Singleplayer · Controller · Atmospheric
+**Suggested tags:** Cozy · Roguelite · Tower Defense · Mining · Base Building · Pixel Graphics · 2D · Action Roguelike · Survival · Procedural Generation · Singleplayer · Local Co-Op · Controller · Atmospheric
 
 **AI disclosure:** Steam's content survey asks how AI was used. Fill it in honestly. For example: game code was drafted with AI assistance and reviewed by the developer.
 
@@ -116,9 +116,30 @@ Each game can take part in **only one** Next Fest, so pick carefully.
 
 **Recommendation: June 2027.** February is too tight. There are only about 5 weeks until the deadline, and the rename, store page, Electron build and final capsules all still need to be done.
 
-**Demo scope:** nights 1–3 plus the Rift Lab preview. Progress carries over to the full game, so make sure saves are compatible.
+**Demo scope:** nights 1–3 plus the Rift Lab preview. The demo does **not** promise that progress carries over, and the game never says so: the demo end screen clears the demo's game save, Steam Cloud keeps a separate store per App ID (the demo app and the full game do not share it), and the web demo keeps its data in the browser. Only on the same PC, where the demo app and the full game share the `%APPDATA%/Burrowlight` folder, Rift Shards and unlocks from the demo stay. If ALFA wants a real carry-over later, it needs its own feature (for example an export code).
 
-## 6. Launch checklist
+**Wishlist button:** set `LINKS.steam` in `game/index.html` to the store URL (`https://store.steampowered.com/app/<id>/Burrowlight/`) before building the demo. The demo menu then shows a big "Wishlist on Steam" button (`#dmWish`) with a one-line note, and the demo end screen shows it first (`#dmSteam`). In the Steam app the link opens in the Steam overlay (`steamBridge.openStore` -> `steam.overlay.activateToStore`; with the overlay off Steam opens the store in the client), in a browser it opens a new tab. While `LINKS.steam` is empty the buttons stay hidden.
+
+## 6. Steam Remote Play Together and store features
+
+Burrowlight's local co-op (2 players on one screen, v1.7) works through **Remote Play Together** without any code for it: the host plays with keyboard and mouse (or a controller), and the guest's controller shows up in the game as a new gamepad. The game picks up a controller that connects mid-game as player 2 and shows "Player 2 joined with a controller"; while player 2 has no controller it shows "press a button on a controller to join" (browsers and Steam only report a controller after its first button press). Co-op is chosen in the mode picker (1 player / 2 players) and is off in the Daily and Weekly Challenge.
+
+Steps in Steamworks (App Admin):
+1. **Store page > Edit store page > Basic info > Features** (or the "Steam features" section of the app's store settings): tick
+   - **Shared/Split Screen Co-op** (and **Shared/Split Screen**),
+   - **Remote Play Together**,
+   - **Remote Play on TV**, **Remote Play on Phone** and **Remote Play on Tablet** if you want them (touch controls exist for phones and tablets),
+   - **Full Controller Support**,
+   - **Steam Achievements**, **Steam Cloud**, **In-App Purchases** (the Gem Suits).
+2. **Remote Play settings:** Steam turns Remote Play Together on for games that list a local multiplayer feature (Shared/Split Screen). Check in Steamworks (Edit Steamworks Settings > Application > Steam Remote Play, the exact menu name can change) that it is not opted out, then publish the change. The partner page "Steam Remote Play" in the Steamworks docs has the current steps.
+3. **Steam Input:** in App Admin > Steam Input, choose "Gamepad" (the game reads the standard gamepad layout) so the guest's controller, whatever brand, arrives as an Xbox-style pad. Test with Steam Input on and off.
+4. **Steam Deck:** request a Deck compatibility review (App Admin > Steam Deck compatibility). The game has full controller support, readable text at 1280x800 (Settings > Accessibility > Text size goes up to Extra large there), and no launcher.
+5. **Languages:** in App Admin > Supported languages tick Interface and Subtitles for English, Indonesian, Spanish (Spain), Simplified Chinese, Portuguese (Brazil), Russian, German and Japanese (no voice acting).
+6. Test Remote Play Together before release: host on a PC, invite a friend from the Steam overlay (Shift+Tab > friend > Remote Play Together), start a game with 2 players, and check that the friend's controller moves player 2.
+
+**Store feature tags:** Shared/Split Screen Co-op · Remote Play Together · Full Controller Support · Steam Deck (Verified once the review passes) · Steam Achievements · Steam Cloud · In-App Purchases · 8 languages (English, Indonesian, Spanish, Simplified Chinese, Portuguese (Brazil), Russian, German, Japanese). Add "Local Co-Op" and "Co-op" to the user tags list next to the suggested tags in section 2.
+
+## 7. Launch checklist
 
 1. Choose the final name, then check the trademark, domain and X handle.
 2. Create the app in Steamworks (Steam Direct fee). Put the App ID in `steam_appid.txt`.

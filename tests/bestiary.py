@@ -5,7 +5,7 @@ import asyncio
 from playwright.async_api import async_playwright
 # Monster Book: opens from the main menu and from the Journal, every monster stays "???" until the player has defeated
 # one (lifetime kills in META.st 'k_<type>', night kills in NST until dawn, this game's S.kt, the old Burrower record),
-# the numbers are the real base numbers from EDEF / HEART, traits/lines/tips exist in all 4 languages, Escape and the
+# the numbers are the real base numbers from EDEF / HEART, traits/lines/tips exist in every language, Escape and the
 # controller go back to where it was opened, and nothing is cut off on a desktop or a phone in any language.
 TR=['fly','dig','ranged','bomb','boss','freeze','fire','drain','cave','endless','final','summon','breaks','fast','tank','split','drill','heal','spores']
 SETUP="""(seed)=>{const D=__DH;D.setModeRaw('menu');D.META.sel.mode='challenge';D.start(seed);D.setModeRaw('play');D.S.tip=null;D.S.tut=-1;
@@ -60,14 +60,14 @@ async def main():
         a=await ev("()=>__DH.mode");await pg.keyboard.press('Escape');await pg.wait_for_timeout(200);bk=await ev("()=>__DH.mode")
         check('Journal -> Monster Book -> Escape -> Journal',a=='mbook' and bk=='journal',[a,bk])
         await ev("()=>__DH.setModeRaw('menu')")
-        # every entry has traits from the list, a line and a tip in all 4 languages
+        # every entry has traits from the list, a line and a tip in every language
         c=await ev("""(TR)=>{const D=__DH,L=D.L,bad=[];for(const t of D.MB_ORDER){const tr=D.MB_TR[t];if(!Array.isArray(tr)||!tr.length||tr.some(k=>!TR.includes(k)))bad.push(t+' traits');
-          for(const lg of ['en','id','es','zh']){for(const k of ['d_e_'+t,'te_'+t])if(!L[lg][k])bad.push(lg+' '+k);for(const k of (tr||[]))if(!L[lg]['bt_'+k])bad.push(lg+' bt_'+k)}}return bad}""",TR)
-        check('every monster: traits from the list, a line and a tip in en/id/es/zh',c==[],c)
-        # layout: everything unlocked, all entries, 4 languages, desktop and phone
+          for(const lg of Object.keys(L)){for(const k of ['d_e_'+t,'te_'+t])if(!L[lg][k])bad.push(lg+' '+k);for(const k of (tr||[]))if(!L[lg]['bt_'+k])bad.push(lg+' bt_'+k)}}return bad}""",TR)
+        check('every monster: traits from the list, a line and a tip in every language',c==[],c)
+        # layout: everything unlocked, all entries, 6 languages, desktop and phone
         lay={}
         for vw,vh in [(1280,720),(844,390)]:
-            for lg in ['en','id','es','zh']:
+            for lg in ['en','id','es','zh','de','ja']:
                 q=await b.new_page(viewport={'width':vw,'height':vh});q.on('pageerror',lambda e: errs.append('PAGEERROR: '+str(e)))
                 await q.goto(GAME);await q.wait_for_function("()=>!!window.__DH")
                 await q.evaluate("(lg)=>{__DH.setModeRaw('menu');localStorage.clear();localStorage.setItem('deephold_tut','1');localStorage.setItem('deephold_set',JSON.stringify({lang:lg}))}",lg);await q.reload();await q.wait_for_function("()=>!!window.__DH")
@@ -79,7 +79,7 @@ async def main():
                   D.setModeRaw('menu');return bad}""")
                 if r: lay[f'{lg} {vw}x{vh}']=r[:6]
                 await q.close()
-        check('layout: all 20 entries fit in 4 languages at 1280x720 and 844x390 (6-digit kill counts)',not lay,lay)
+        check('layout: all 20 entries fit in 6 languages at 1280x720 and 844x390 (6-digit kill counts)',not lay,lay)
         print(len(errs),'page error(s)');[print(e) for e in errs[:10]]
         await b.close()
         print('NO ERRORS' if not fails and not errs else 'FAILED: '+str(fails))

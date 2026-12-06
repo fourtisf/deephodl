@@ -64,6 +64,7 @@ async function closeSettings(win) { await win.click('#setClose'); await win.wait
   check('steamBridge exposed', await win.evaluate(() => typeof window.steamBridge === 'object'));
   // Gems shop bridge (docs/SHOP.md): exposed, and off in the test run (no Steam, shop.json url empty).
   check('steamBridge.shop has info/open/buy/unlock/cancel/onUpdate', await win.evaluate(() => !!window.steamBridge.shop && ['info', 'open', 'buy', 'unlock', 'cancel', 'onUpdate'].every((k) => typeof window.steamBridge.shop[k] === 'function')));
+  check('steamBridge.openStore refuses links that are not https', await win.evaluate(async () => typeof window.steamBridge.openStore === 'function' && (await window.steamBridge.openStore('javascript:alert(1)')) === false && (await window.steamBridge.openStore('http://example.com/')) === false && (await window.steamBridge.openStore('')) === false));
   const shopCancel = await win.evaluate(() => window.steamBridge.shop.cancel());
   check('steamBridge.shop.cancel() with no purchase -> {ok:true}', !!shopCancel && shopCancel.ok === true && Object.keys(shopCancel).length === 1, shopCancel);
   check('steamBridge.shop.onUpdate(cb) accepts a callback', await win.evaluate(() => { try { window.steamBridge.shop.onUpdate(() => {}); return true; } catch (e) { return false; } }));

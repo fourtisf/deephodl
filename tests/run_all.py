@@ -6,7 +6,7 @@ Set CHROME=/path/to/chrome to use an installed Chrome instead of Playwright's Ch
 After `npm install`, the Electron shell test (tests/electron_app.js) runs too."""
 import os,shutil,subprocess,sys,pathlib
 here=pathlib.Path(__file__).resolve().parent
-suite=['smoke.py','tutorial.py','cozy.py','gamepad.py','flowfield.py','i18n.py','save.py','touch.py','demo.py','content.py','extras.py','combat.py','padui.py','world.py','farm.py','curses.py','build.py','shop.py','bestiary.py','monsters.py','hero.py','coop.py','music.py','access.py','achv17.py','fungal.py','regrow.py']+(['soak_challenge.py','soak_cozy.py'] if '--soak' in sys.argv else [])
+suite=['smoke.py','tutorial.py','cozy.py','gamepad.py','flowfield.py','i18n.py','save.py','touch.py','demo.py','content.py','extras.py','combat.py','padui.py','world.py','farm.py','curses.py','build.py','shop.py','bestiary.py','monsters.py','hero.py','coop.py','music.py','access.py','achv17.py','fungal.py','regrow.py','polish.py']+(['soak_challenge.py','soak_cozy.py'] if '--soak' in sys.argv else [])
 failed=[]
 def run(name,cmd):
     print(f'\n=== {name}',flush=True)

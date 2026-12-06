@@ -145,7 +145,7 @@ async def main():
         await tap(RIGHT);await pg.wait_for_timeout(100)
         check('D-pad moves the vibration slider',abs(await ev("()=>__DH.SET.vib")-.65)<1e-9,await ev("()=>__DH.SET.vib"))
         # --- phone layout and long languages
-        for lg in ['es','zh']:
+        for lg in ['es','zh','de','ru','ja']:
             await pg.set_viewport_size({'width':844,'height':390})
             await ev(f"()=>{{__DH.setLang('{lg}');__DH.renderSettings()}}");await pg.wait_for_timeout(200)
             r=await ev("""()=>{const sh=document.querySelector('#settings .sheet'),vw=innerWidth;const bad=[...document.querySelectorAll('#settings .tgl,#settings .kb,#settings .srow')].filter(x=>{const r=x.getBoundingClientRect();return r.right>vw+1||r.left<-1||x.scrollWidth>x.clientWidth+2}).map(x=>x.id||x.dataset.pb||x.className);return {bad,scroll:sh.scrollHeight>sh.clientHeight,ow:/auto|scroll/.test(getComputedStyle(sh).overflowY),hs:document.documentElement.scrollWidth<=vw}}""")

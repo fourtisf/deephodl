@@ -235,7 +235,7 @@ async def main():
         pg=await ctx.new_page();ev=pg.evaluate
         pg.on('pageerror',lambda e: errs.append('PAGEERROR: '+str(e)))
         await pg.goto(GAME);await pg.wait_for_timeout(300)
-        for lg in ['es','zh']:
+        for lg in ['es','zh','de','ru']:
             await ev("(lg)=>{if(window.__DH)__DH.setModeRaw('menu');localStorage.clear();localStorage.setItem('deephold_tut','1');localStorage.setItem('deephold_set',JSON.stringify({lang:lg}))}",lg);await pg.reload();await pg.wait_for_timeout(600)
             await pg.tap('#startBtn');await pg.wait_for_timeout(600)
             await pg.eval_on_selector('#cuGrid [data-curse="dark"]',"e=>e.scrollIntoView({block:'center'})");await pg.wait_for_timeout(200)

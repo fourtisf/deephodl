@@ -118,7 +118,7 @@ async def main():
         check('the save holds player 1 health even when player 2 is hurt',rv[0]>=90,rv)
         check('the campfire heals player 2 too',rv[1],rv)
         # ---- languages ----
-        lg=await ev("""()=>{const D=__DH,r={};for(const l of ['en','id','es','zh']){D.setLang(l);r[l]=[D.T('co_l'),D.T('co_2'),D.T('h_p2')]}D.setLang('en');return r}""")
+        lg=await ev("""()=>{const D=__DH,r={};for(const l of Object.keys(D.L)){D.setLang(l);r[l]=[D.T('co_l'),D.T('co_2'),D.T('h_p2')]}D.setLang('en');return r}""")
         check('co-op texts exist in every language',all(all(x and not x.startswith('co_') and not x.startswith('h_') for x in v) for v in lg.values()),lg)
         await ev("()=>{const D=__DH;D.setModeRaw('menu');D.META.sel.coop=0;D.saveMeta&&D.saveMeta()}")
         print(len(errs),'page error(s)');[print(e) for e in errs[:10]]

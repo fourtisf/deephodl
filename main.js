@@ -91,6 +91,19 @@ ipcMain.handle('steam:achieve', (_e, id) => {
   try { return steam.achievement.activate(id); } catch { return false; }
 });
 
+// Store links (the demo's Wishlist on Steam button): a store.steampowered.com/app/<id>/ link opens in the Steam overlay
+// (Steam shows the store in the Steam client when the player turned the overlay off). Without Steam, or for any other
+// https link, it opens in the player's browser. Only the game window may ask; anything that is not https is refused.
+ipcMain.handle('link:store', (e, url) => {
+  if (gameWin && e.sender !== gameWin.webContents) return false;
+  const u = String(url || '');
+  if (!/^https:\/\/[^\s]+$/.test(u) || u.length > 500) return false;
+  const m = /^https:\/\/store\.steampowered\.com\/app\/(\d+)/.exec(u);
+  if (steam && m) { try { steam.overlay.activateToStore(Number(m[1]), 0); return true; } catch (err) { logError('store link: ' + err.message); } }
+  shell.openExternal(u);
+  return true;
+});
+
 // ---------- Gems shop (v1.6, docs/SHOP.md) ----------
 // shop.json next to main.js (inside the app when packaged) holds the shop server's address, its pinned TLS
 // certificate and the key that signs entitlements. A missing or invalid file, or an empty url, turns the shop off.

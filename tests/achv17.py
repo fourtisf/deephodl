@@ -32,9 +32,9 @@ async def main():
         for f in ['CLAUDE.md','README.md','docs/STEAM_LAUNCH_KIT.md']:
             t=(ROOT/f).read_text(encoding='utf-8')
             check(f'{f} no longer says 36 achievements','36 achievements' not in t and ('45 achievements' in t or '45 API names' in t or '45 in all' in t))
-        tx=await ev("""()=>{const D=__DH,o={};for(const l of ['en','id','es','zh'])o[l]=['coop','hero10','hero30','legend','pets','missions','wyrm','mender'].map(k=>D.L[l]['d_a_'+k]||'');
+        tx=await ev("""()=>{const D=__DH,o={};for(const l of Object.keys(D.L))o[l]=['coop','hero10','hero30','legend','pets','missions','wyrm','mender'].map(k=>D.L[l]['d_a_'+k]||'');
           o.id_n=['coop','hero10','hero30','legend','pets','missions','wyrm','mender'].map(k=>D.L.id['n_a_'+k]||'');o.es_n=['coop','hero10','hero30','legend','pets','missions','wyrm','mender'].map(k=>D.L.es['n_a_'+k]||'');o.zh_n=['coop','hero10','hero30','legend','pets','missions','wyrm','mender'].map(k=>D.L.zh['n_a_'+k]||'');return o}""")
-        check('descriptions in all 4 languages, different from English',all(all(tx[l]) for l in ['en','id','es','zh']) and all(tx[l][i]!=tx['en'][i] for l in ['id','es','zh'] for i in range(8)),tx)
+        check('descriptions in every language, different from English',all(all(tx[l]) for l in tx) and all(tx[l][i]!=tx['en'][i] for l in tx if l!='en' for i in range(8)),tx)
         check('Indonesian, Spanish and Chinese translate the names',all(tx['id_n']) and all(tx['es_n']) and all(tx['zh_n']),[tx['id_n'],tx['es_n'],tx['zh_n']])
         # ---- Peaceful blocks everything ----
         await ev(RESET)
@@ -133,7 +133,7 @@ async def main():
         check('Rift Lab lists 45 achievements and counts out of 45',lab['cards']==45 and lab['n'].endswith('/ 45') and 'No More Healing' in lab['txt'] and 'Defeat 25 Menders.' in lab['txt'],lab['n'])
         rc=await ev("()=>{const D=__DH;D.openRecords&&D.openRecords();const e=document.getElementById('recGrid')||document.body;return e.textContent}")
         check('records screen counts out of 45','/ 45' in rc or '/ 36' not in rc)
-        for lang in ['es','zh']:
+        for lang in ['es','zh','pt','ru','de','ja']:
             await ev(f"()=>{{__DH.setLang('{lang}');__DH.renderLab()}}")
             t=await ev("()=>document.getElementById('gridAch').textContent")
             nm=await ev(f"()=>__DH.L.{lang}.n_a_mender")

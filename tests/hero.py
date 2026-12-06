@@ -169,7 +169,7 @@ async def main():
         import re
         RAW=re.compile(r'\b(?:[a-z]{1,4}_[a-z0-9_]+)\b')
         bad={}
-        for lg in ['id','es','zh']:
+        for lg in ['id','es','zh','pt','ru','de','ja']:
             await ev(f"()=>{{document.querySelector('#langSw [data-lang=\"{lg}\"]').click()}}");await pg.wait_for_timeout(200)
             await pg.click('#heroBtn');await pg.wait_for_timeout(300)
             for t in ['gear','sk','pet','ms']:

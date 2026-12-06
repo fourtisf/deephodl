@@ -1,13 +1,13 @@
 """Renders the Steam store screenshots (1920x1080) from the real game into art/screenshots/.
    pip install playwright && python -m playwright install chromium
    python tools/steam_screenshots.py            # English
-   python tools/steam_screenshots.py id         # another language: en, id, es, zh (files get a _<lang> suffix)
-Set CHROME=/path/to/chrome to use an installed Chrome. Re-run it after UI changes or a rename."""
+   python tools/steam_screenshots.py id         # another language: en, id, es, zh, pt, ru, de, ja (files get a _<lang> suffix)
+Set CHROME=/path/to/chrome to use an installed Chrome, SHOTS_OUT=/some/folder to write somewhere else. Re-run it after UI changes or a rename."""
 import asyncio,os,sys,pathlib
 from playwright.async_api import async_playwright
 ROOT=pathlib.Path(__file__).resolve().parent.parent
 GAME=(ROOT/'game'/'index.html').as_uri()
-OUT=ROOT/'art'/'screenshots'
+OUT=pathlib.Path(os.environ.get('SHOTS_OUT') or ROOT/'art'/'screenshots')
 LANG=sys.argv[1] if len(sys.argv)>1 else 'en'
 SUF='' if LANG=='en' else '_'+LANG
 CHROME=os.environ.get('CHROME') or None
@@ -31,6 +31,8 @@ async def main():
         pg.on('pageerror',lambda e: errs.append(str(e)))
         ev=pg.evaluate
         await pg.goto(GAME);await pg.wait_for_timeout(300)
+        langs=await ev("()=>Object.keys(__DH.L)")
+        if LANG not in langs: sys.exit(f'unknown language {LANG!r}; the game has: {", ".join(langs)}')
         async def scene(mode,seed,day):
             await ev("()=>{if(window.__DH)__DH.setModeRaw('menu')}")
             await ev("(l)=>{localStorage.clear();localStorage.setItem('deephold_tut','1');localStorage.setItem('deephold_set',JSON.stringify({lang:l,gfx:'high'}));localStorage.setItem('deephold_meta',JSON.stringify({shards:0}))}",LANG)

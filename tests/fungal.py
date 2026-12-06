@@ -123,8 +123,8 @@ async def main():
 
         # ---- Monster Book ----
         mb=await ev("""()=>{const D=__DH,L=D.L,o=D.MB_ORDER;return{i:o.indexOf('sporeling'),after:o[o.indexOf('sporeling')-1],tr:D.MB_TR.sporeling,icon:!!D.ICON.e_sporeling,
-          txt:['en','id','es','zh'].every(l=>L[l].d_e_sporeling&&L[l].te_sporeling&&L[l].bt_spores),voice:D.EVOICE.sporeling,spr:!!(D.ESPR.sporeling&&D.ESPW.sporeling)}}""")
-        check('Monster Book: Sporeling after the Cinder Shade, cave and spore-cloud traits, texts in 4 languages, sprite, voice',mb['i']>0 and mb['after']=='cinder' and mb['tr']==['cave','spores'] and mb['icon'] and mb['txt'] and mb['voice']=='squish' and mb['spr'],mb)
+          txt:Object.keys(L).every(l=>L[l].d_e_sporeling&&L[l].te_sporeling&&L[l].bt_spores),voice:D.EVOICE.sporeling,spr:!!(D.ESPR.sporeling&&D.ESPW.sporeling)}}""")
+        check('Monster Book: Sporeling after the Cinder Shade, cave and spore-cloud traits, texts in every language, sprite, voice',mb['i']>0 and mb['after']=='cinder' and mb['tr']==['cave','spores'] and mb['icon'] and mb['txt'] and mb['voice']=='squish' and mb['spr'],mb)
         bk=await ev("""()=>{const D=__DH;D.setModeRaw('menu');D.META.st.k_sporeling=3;D.openMBook('menu');const b=document.querySelector('[data-mb="sporeling"]');b.click();const t=document.getElementById('mbook').innerText;D.closeMBook();delete D.META.st.k_sporeling;return[!!b,t.includes('Sporeling'),t.includes('34')]}""")
         check('the Sporeling page opens in the Monster Book with its numbers',bk==[True,True,True],bk)
 
@@ -169,9 +169,9 @@ async def main():
         await pg.screenshot(path=str(pathlib.Path(__file__).resolve().parent/'out'/'fungal.png'))
 
         # ---- languages ----
-        lg=await ev("""()=>{const L=__DH.L,keys=['bs_bounce','bsd_bounce','t_fung','d_e_sporeling','te_sporeling','bt_spores','d_a_fungal'];const bad=[];for(const l of ['en','id','es','zh'])for(const k of keys)if(!L[l][k])bad.push(l+' '+k);
-          for(const l of ['id','es','zh'])if(!L[l].n_a_fungal)bad.push(l+' n_a_fungal');for(const l of ['es','zh'])if(!L[l].n_e_sporeling)bad.push(l+' n_e_sporeling');return bad}""")
-        check('new texts in all 4 languages (names translated in Spanish and Chinese)',lg==[],lg)
+        lg=await ev("""()=>{const L=__DH.L,keys=['bs_bounce','bsd_bounce','t_fung','d_e_sporeling','te_sporeling','bt_spores','d_a_fungal'];const bad=[];for(const l of Object.keys(L))for(const k of keys)if(!L[l][k])bad.push(l+' '+k);
+          for(const l of Object.keys(L).filter(l=>l!=='en'))if(!L[l].n_a_fungal)bad.push(l+' n_a_fungal');for(const l of Object.keys(L).filter(l=>l!=='en'&&l!=='id'))if(!L[l].n_e_sporeling)bad.push(l+' n_e_sporeling');return bad}""")
+        check('new texts in every language (names translated in all but English and Indonesian)',lg==[],lg)
         await pg.wait_for_timeout(300);await b.close()
         print(len(errs),'page error(s)');[print(e) for e in errs[:10]]
         print('NO ERRORS' if not fails and not errs else 'FAILED: '+str(fails))

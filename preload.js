@@ -48,6 +48,8 @@ contextBridge.exposeInMainWorld('steamBridge', {
   // The game calls flush() right after it saves (pause, leaving, quitting), so the file never lags behind.
   flush: () => { try { return ipcRenderer.sendSync('store:saveSync', collect()); } catch (e) { return false; } },
   quit: () => ipcRenderer.send('app:quit'),
+  // Wishlist on Steam: a store page link opens in the Steam overlay; any other https link opens in the browser.
+  openStore: (url) => ipcRenderer.invoke('link:store', String(url || '')),
   demo: process.argv.includes('--dh-demo'),
   logError: (text) => ipcRenderer.send('log:error', String(text).slice(0, 4000)),
   // Gems shop (v1.6, docs/SHOP.md). Steam and the shop server are reached from main.js; every call resolves

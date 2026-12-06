@@ -116,7 +116,7 @@ async def main():
           for(const y in rows)if(new Set(rows[y]).size>1)bad.push(tab+' stat/price rows not aligned '+rows[y])}return bad}"""
         lay={}
         for vw,vh in [(1280,720),(844,390)]:
-            for lg in ['en','id','es','zh']:
+            for lg in ['en','id','es','zh','de','ru']:
                 q=await b.new_page(viewport={'width':vw,'height':vh});q.on('pageerror',lambda e: errs.append('PAGEERROR: '+str(e)))
                 await q.goto(GAME);await q.wait_for_function("()=>!!window.__DH")
                 await q.evaluate("(lg)=>{__DH.setModeRaw('menu');localStorage.clear();localStorage.setItem('deephold_tut','1');localStorage.setItem('deephold_set',JSON.stringify({lang:lg}))}",lg);await q.reload();await q.wait_for_function("()=>!!window.__DH")
@@ -124,7 +124,7 @@ async def main():
                 r=await q.evaluate(CHK)
                 if r: lay[f'{lg} {vw}x{vh}']=r
                 await q.evaluate("()=>__DH.setModeRaw('menu')");await q.close()
-        check('Shop cards (all 4 tabs): stats and prices fit and line up in 4 languages at 1280x720 and 844x390 (strong Blaster x3)',not lay,lay)
+        check('Shop cards (all 4 tabs): stats and prices fit and line up in 6 languages at 1280x720 and 844x390 (strong Blaster x3)',not lay,lay)
         await ev("()=>__DH.setModeRaw('menu')")
         print(len(errs),'page error(s)');[print(e) for e in errs[:10]]
         await b.close()
