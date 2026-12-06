@@ -36,20 +36,27 @@ async def main():
         st="()=>({mode:__DH.mode,ph:__DH.S.phase,day:__DH.S.day,q:__DH.S.spawnQ.length})"
         # ================= settings =================
         pg=await page(1280,800);ev=pg.evaluate
-        check('setting: default is "When in danger"',await ev("()=>__DH.SET.brief")=='danger')
+        check('setting: default is "Always" (the briefing opens on every night)',await ev("()=>__DH.SET.brief")=='on')
         await ev("()=>document.getElementById('setBtn').click()");await pg.wait_for_timeout(200)
-        lab=await pg.inner_text('#tBrief');check('setting: Night briefing toggle in Settings',(await ev("()=>__DH.T('g_brief')")).upper() in lab.upper() and (await ev("()=>__DH.T('g_br_d')")).upper() in lab.upper(),lab)
+        lab=await pg.inner_text('#tBrief');check('setting: Night briefing toggle in Settings',(await ev("()=>__DH.T('g_brief')")).upper() in lab.upper() and (await ev("()=>__DH.T('g_br_on')")).upper() in lab.upper(),lab)
         seq=[]
         for i in range(3):
             await pg.click('#tBrief');await pg.wait_for_timeout(60);seq.append([await ev("()=>__DH.SET.brief"),await ev("()=>JSON.parse(localStorage.getItem('deephold_set')).brief")])
-        check('setting: When in danger -> Always -> Off -> When in danger, saved',seq==[['on','on'],['off','off'],['danger','danger']],seq)
+        check('setting: Always -> Off -> When in danger -> Always, saved',seq==[['off','off'],['danger','danger'],['on','on']],seq)
         await pg.close()
         for bad in ['"x"','5','null']:
             pg=await page(1280,800,setup="()=>{localStorage.clear();localStorage.setItem('deephold_tut','1');localStorage.setItem('deephold_set','{\"brief\":"+bad+",\"vol\":0.4}')}")
             r=await pg.evaluate("()=>[__DH.SET.brief,Math.round(__DH.SET.vol*10)]")
-            check(f'setting: a broken saved value ({bad}) is repaired to "When in danger", other settings kept',r==['danger',4],r);await pg.close()
+            check(f'setting: a broken saved value ({bad}) is repaired to "Always", other settings kept',r==['on',4],r);await pg.close()
+        for old,want in [('"danger"','on'),('"off"','off')]:
+            pg=await page(1280,800,setup="()=>{localStorage.clear();localStorage.setItem('deephold_tut','1');localStorage.setItem('deephold_set','{\"brief\":"+old+"}')}")
+            r=await pg.evaluate("()=>__DH.SET.brief")
+            check(f'setting: an older saved {old} becomes {want} once (new default Always; Off is kept)',r==want,r);await pg.close()
+        pg=await page(1280,800,setup="()=>{localStorage.clear();localStorage.setItem('deephold_tut','1');localStorage.setItem('deephold_set','{\"brief\":\"danger\",\"briefV\":2}')}")
+        check('setting: a player who picked "When in danger" after the change keeps it',await pg.evaluate("()=>__DH.SET.brief")=='danger');await pg.close()
         # ================= readiness model =================
         pg=await page(1280,800);ev=pg.evaluate
+        await ev("()=>{__DH.SET.brief='danger'}")  # these checks are written for "When in danger"
         await ev(START,['challenge'])
         n1=await ev(SETUP,dict(day=1,t=[]));n1b=await ev(SETUP,dict(day=1,t=[['bolt',2]]));n8b=await ev(SETUP,dict(day=8,t=[['bolt',2]]))
         n8t=await ev(SETUP,dict(day=8,t=[['bolt',6,2],['mortar',2]],w=4))
@@ -110,6 +117,7 @@ async def main():
         await pg.close()
         # ================= the {K_night} gate =================
         pg=await page(1280,800);ev=pg.evaluate
+        await ev("()=>{__DH.SET.brief='danger'}")  # these checks are written for "When in danger"
         await ev(START,['challenge']);await ev(SETUP,dict(day=3,t=[]));await pg.wait_for_timeout(400)
         chip=await ev("()=>{const c=document.getElementById('advChip');return{vis:c.offsetParent!==null,cls:c.className,txt:c.textContent}}")
         check('day panel: readiness chip shows Danger',chip['vis'] and 'lv0' in chip['cls'] and 'Danger' in chip['txt'],chip)
@@ -178,6 +186,7 @@ async def main():
         await pg.close()
         # ================= gamepad =================
         pg=await page(1280,800);ev=pg.evaluate
+        await ev("()=>{__DH.SET.brief='danger'}")  # these checks are written for "When in danger"
         async def btn(i,on,k=0): await ev(f"()=>{{const g=__gps[{k}];g.buttons[{i}].pressed={str(on).lower()};g.buttons[{i}].value={1 if on else 0}}}")
         async def tap(i,k=0):
             await btn(i,True,k);await pg.wait_for_timeout(90);await btn(i,False,k);await pg.wait_for_timeout(120)
@@ -205,6 +214,7 @@ async def main():
         await ev("()=>{__DH.briefClose();__DH.padReset()}");await pg.close()
         # co-op: player 2's pad opens the briefing and can start the night
         pg=await page(1280,800);ev=pg.evaluate
+        await ev("()=>{__DH.SET.brief='danger'}")  # these checks are written for "When in danger"
         await ev(MOCK,2);await ev(START,['challenge',1]);await ev(SETUP,dict(day=3,t=[]));await pg.wait_for_timeout(300)
         p2=await ev("()=>!!__DH.P2");await tap(12,1);s=await ev(st)
         check('co-op: player 2 pressing the night button opens the briefing',p2 and s['mode']=='brief' and s['ph']=='day',[p2,s])

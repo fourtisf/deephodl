@@ -5485,7 +5485,9 @@ function updateFx(dt){
 const ADV={travel:10,burst:4.9,wUp:.32,tEff:{bolt:1,frost:1.6,mortar:2.2,flame:1,tesla:1,spike:.35,mine:1},chain:.25,mineHit:3,frostSlow:.12,frostMax:.36,near:30,far:.4,
  wt:{boss:.7,fly:1.2,under:1.3,heal:1.5,bomb:1.2,ranged:1.1},coreLo:.55,coreRef:500,coreExp:.25,wallR:7,wallPer:.004,wallMax:.15,ready:1,risky:.6,bar:1.6,
  air:['bolt','frost','flame','tesla'],pick:['bolt','tesla','flame','mortar','frost','spike'],maxN:6,coreRep:.7,wShare:.25,bombN:20,spendC:40,tips:7,every:.3,max:4,wCap:.3,airShare:1,near2:['flame','tesla']};
-const BRIEF_SET=['danger','on','off'];if(!BRIEF_SET.includes(SET.brief))SET.brief='danger';
+const BRIEF_SET=['danger','on','off'];if(!BRIEF_SET.includes(SET.brief))SET.brief='on';
+// v2: the briefing shows on every night by default (owner's wish); settings saved with the old default 'danger' move to 'on' once.
+if(SET.briefV!==2){if(SET.brief==='danger')SET.brief='on';SET.briefV=2}
 function briefOn(){return SET.brief!=='off'&&!!S&&!S.peace&&S.tut<0}
 function advWave(){let w=curseWave(waveFor(S.day));if(S.cozy)w=cozyWave(w);return w}
 // One turret's damage per second for the model (a Proximity Mine counts its blast spread over the night).
@@ -5533,7 +5535,7 @@ function advRecs(a){const r=[],ks=a.kinds,has=k=>turrets.some(t=>t.type===k),add
  if(a.lv<2&&a.wdps/a.pl<a.need*ADV.wShare){const u=UPS.find(x=>x.id==='blaster'),l=u.lv();if(l<u.max){const c=u.cost(l);add(5,F('adv_r_wup',{u:NM('n_u_blaster',u.name),l:l+1,c:advCost(c)}),c)}
   else{let cur=0;for(const k of S.weapons){const s=wStat(k);cur=Math.max(cur,s.dmg*s.n*s.rate)}let bk=null,bd=cur;for(const k in WDEF){if(S.weapons.includes(k)||!WDEF[k].cost)continue;const s=wStat(k),v=s.dmg*s.n*s.rate;if(v>bd){bd=v;bk=k}}
    if(bk)add(5,F('adv_r_wbuy',{w:wName(bk),d:Math.round(bd),c:advCost(WDEF[bk].cost)}),WDEF[bk].cost)}}
- if(a.lv<2&&turrets.length){let bt=null,bc=1e9;for(const t of turrets){if(t.lvl>=3)continue;const c=TDEF[t.type].up[t.lvl-1],wc=(c.c||0)+1.6*(c.i||0)+3*(c.x||0);if(wc<bc){bc=wc;bt=t}}
+ if(turrets.length){let bt=null,bc=1e9;for(const t of turrets){if(t.lvl>=3)continue;const c=TDEF[t.type].up[t.lvl-1],wc=(c.c||0)+1.6*(c.i||0)+3*(c.x||0);if(wc<bc){bc=wc;bt=t}}
   if(bt){const c=TDEF[bt.type].up[bt.lvl-1];add(4,F('adv_r_up',{t:tName(bt.type),l:bt.lvl+1,c:advCost(c)}),c)}}
  if(a.L+a.R>=2&&(a.L===0||a.R===0))add(6.5,F('adv_r_side',{s:T(a.L?'adv_left':'adv_right')}));
  const bomb=UPS.find(u=>u.id==='bomb');if(bomb&&!(S.bombs>0)&&a.cnt>=ADV.bombN){const c=bomb.cost(0);add(3,F('adv_r_bomb',{u:NM('n_u_bomb',bomb.name),c:advCost(c)}),c)}
