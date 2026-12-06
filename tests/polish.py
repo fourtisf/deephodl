@@ -4,7 +4,7 @@ GAME=(pathlib.Path(__file__).resolve().parent.parent/"game"/"index.html").as_uri
 import asyncio
 from playwright.async_api import async_playwright
 # Launch polish: (A) the Text size setting, (B) first-game hints, (C) the demo's Wishlist on Steam button,
-# (D) co-op join notices for a controller that connects mid-game (Steam Remote Play Together). __DH.tick(n) runs n frames of 1/30 s.
+# (D) co-op join notices for a controller that connects mid-game (Steam Remote Play Together), (E) overflow sweep for long languages. __DH.tick(n) runs n frames of 1/30 s.
 MOCK="""(n)=>{window.__gps=Array.from({length:n},(_,k)=>({id:'Mock Pad '+k,index:k,connected:true,axes:[0,0,0,0],buttons:Array.from({length:17},()=>({pressed:false,value:0}))}));navigator.getGamepads=()=>window.__gps}"""
 START="""(a)=>{const D=__DH;D.setModeRaw('menu');D.META.sel.mode=a[0];D.META.sel.diff=0;D.META.sel.curses=[];D.META.sel.coop=a[1]||0;D.start(a[2]||11);D.setModeRaw('play');D.S.tip=null;D.enemies.length=0;D.S.spawnQ=[]}"""
 async def main():
@@ -84,6 +84,14 @@ async def main():
         await ev(START,['challenge']);r=await ev("""()=>{const D=__DH;D.S.mined=3;D.S.freeBolt=true;D.placeFreeBolt();D.startNight(false);D.enemies.length=0;D.S.spawnQ=[{type:'crawler',side:1,gap:99}];D.S.spawnT=99;D.S.tip=null;
           D.damageCore(1);D.tick(2);const near=D.S.tip&&D.S.tip.k;D.P.x=D.core.x+40*20;D.damageCore(1);D.tick(2);return[near,D.S.tip&&D.S.tip.k]}""")
         check('hint core: Core attacked while the player is far -> return to Core hint (not when near)',r==[None,'hn_core'],r)
+        w=await ev("""()=>{const L=__DH.L,o=[];for(const lg in L)for(const k in L[lg]){const v=String(L[lg][k]);if(/(клавиш[а-яё]*|key|Taste|tecla|キー)\\s*(<kbd>)?\\{K_/i.test(v))o.push(lg+'.'+k)}
+          return[o,L.ru.hn_dig.slice(0,8),L.ru.bt_drain,L.de.sh_have,L.ru.hn_shop.indexOf('Нажмите <kbd>{K_shop}</kbd>')>=0]}""")
+        check('hint texts work on every device: no "key" word in front of a {K_*} label (ru hn_shop), fixed ru/de wording',w==[[],'Наведите','Опустошает джетпак','IM BESITZ',True],w)
+        # co-op: the hint looks at the player nearest the Core, not at whichever player P points to
+        await ev(START,['challenge',1]);r=await ev("""()=>{const D=__DH;delete D.META.hint.core;D.S.mined=3;D.S.freeBolt=true;D.placeFreeBolt();D.startNight(false);D.enemies.length=0;D.S.spawnQ=[{type:'crawler',side:1,gap:99}];D.S.spawnT=99;D.S.tip=null;
+          const far=D.core.x+40*20,o=[];const go=(x1,x2)=>{D.P1.x=x1;D.P2.x=x2;D.P1.y=D.P2.y=D.core.y-20;D.S.tip=null;D.damageCore(1);D.tick(2);o.push(D.S.tip&&D.S.tip.k)};
+          go(far,D.core.x);go(D.core.x,far);go(far,far-40);return[!!D.P2,...o]}""")
+        check('hint core in co-op: not while either player is by the Core, shown when both are far',r==[True,None,None,'hn_core'],r)
         await ev("()=>__DH.setModeRaw('menu')")
         # off: Daily, Weekly, Hints setting, tutorial, veterans
         offs={}
@@ -132,7 +140,9 @@ async def main():
         await ev("()=>{navigator.getGamepads=()=>[]}")
         await ev(START,['cozy',1])
         tt="()=>document.getElementById('toast').textContent"
-        await ev("()=>{for(let i=0;i<120;i++)__DH.pollPad()}")
+        await ev("()=>{for(let i=0;i<120;i++)__DH.pollPad(1/144)}")
+        check('the join notice counts real time: 120 frames at 144 Hz (0.8 s) show no toast yet',await ev(tt)!=await ev("()=>__DH.T('co_wait')"),await ev(tt))
+        await ev("()=>{for(let i=0;i<120;i++)__DH.pollPad(1/144)}")
         check('co-op without a pad for player 2: "press a button on a controller to join"',await ev(tt)==await ev("()=>__DH.T('co_wait')"),await ev(tt))
         await ev(MOCK,[1]);await ev("()=>__DH.pollPad()")
         j=await ev(tt)
@@ -144,6 +154,28 @@ async def main():
         h=await ev("()=>__DH.T('co_h')")
         check('the co-op hint in the mode picker tells how to join',len(h)>40 and 'Remote Play' in h,h)
         await pg.close()
+        # ================= E) long languages: nothing cut off or spilling on phone and desktop screens =================
+        SCAN="""()=>{const W=innerWidth,H=innerHeight,bad=[];let n=0;for(const e of document.querySelectorAll('body *')){if(e.closest('#game,canvas,svg,script,style,#banner,#toast'))continue;// the banner and toast scale in and out
+          if(![...e.childNodes].some(x=>x.nodeType===3&&x.textContent.trim()))continue;const cs=getComputedStyle(e);if(cs.visibility==='hidden'||cs.display==='none'||+cs.opacity===0)continue;
+          const r=e.getBoundingClientRect();if(!r.width||!r.height||r.right<0||r.left>W||r.bottom<0||r.top>H)continue;n++;const sc=e.closest('.sheet'),sr=sc?sc.getBoundingClientRect():{left:0,right:W};
+          if(r.left<Math.max(-1,sr.left-1)||r.right>Math.min(W+1,sr.right+1))bad.push('outside: '+e.tagName+'.'+e.className+' '+e.textContent.trim().slice(0,30));
+          else if(e.clientWidth>0&&e.scrollWidth>e.clientWidth+1)bad.push('cut: '+e.tagName+'.'+e.className+' '+e.textContent.trim().slice(0,30))}return[n,bad]}"""
+        SCR={'menu':"()=>__DH.setModeRaw('menu')",'modes':"()=>__DH.openModes()",'hud+shop':"()=>{const D=__DH;D.setModeRaw('menu');D.META.sel.mode='challenge';D.start(11);D.setModeRaw('play');D.openShop()}",
+             'lab':"()=>{__DH.setModeRaw('menu');__DH.openLab()}",'hero':"()=>{__DH.setModeRaw('menu');__DH.openHero()}",'mbook':"()=>{__DH.setModeRaw('menu');__DH.openMBook()}",
+             'records':"()=>{__DH.setModeRaw('menu');__DH.openRecords()}",'settings':"()=>{__DH.setModeRaw('menu');__DH.openSettings()}",'credits':"()=>{__DH.setModeRaw('menu');__DH.openCredits()}"}
+        for (w,h,lang) in [(844,390,'ru'),(844,390,'de'),(844,390,'ja'),(844,390,'pt'),(1280,720,'ru')]:
+            pg=await page(w,h,setup="()=>{localStorage.clear();localStorage.setItem('deephold_tut','1');localStorage.setItem('deephold_set',JSON.stringify({lang:'%s'}))}"%lang)
+            out={}
+            for k,js in SCR.items():
+                await pg.evaluate(js);await pg.wait_for_timeout(450)
+                n,bad=await pg.evaluate(SCAN)
+                if bad or n<3: out[k]=[n]+bad[:4]
+            check(f'{lang} at {w}x{h}: no text cut off or outside its sheet on menu, modes, HUD, Shop, Lab, Hero, Monster Book, Records, Settings, Credits',out=={},out)
+            if lang=='ru' and w==844:
+                await pg.evaluate(SCR['settings']);await pg.wait_for_timeout(300)
+                n,bad=await pg.evaluate("(s)=>{const t=document.querySelector('#settings .tgl');t.textContent='Очень длинная надпись '.repeat(12);t.style.whiteSpace='nowrap';return eval(s)()}",SCAN)
+                check('the overflow scan catches a label that is too long (guard works)',len(bad)>0,bad[:2])
+            await pg.close()
         await b.close()
         for e in errs: print(e)
         if errs: fails.append('errors')

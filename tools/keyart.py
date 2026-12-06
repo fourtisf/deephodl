@@ -32,15 +32,17 @@ SEED = 7
 # of it (x, y, w, h in art pixels) scaled up by a whole number with nearest-neighbour, then centre-cropped.
 # name -> (file, out w, out h, scale, crop centre x, crop top y, layout)
 #   logo_w: logo width as a share of the picture (0 = none); logo_y: logo centre height as a share
-#   tag: tagline size relative to the logo (None = none); dim: darkening behind the logo
+#   tag: tagline size relative to the logo (None = none). Steam capsules allow only artwork and the game name, so only
+#        keyart_logo (not a capsule) carries the tagline. dim: darkening behind the logo
+# Crops keep the Core with its pedestal and the moon at least 5% inside every edge (docs/ARTIST_BRIEF.md safe area).
 CAPS = {
     'keyart':      ('keyart_3840x2160.png',             3840, 2160, 16, 245, 70, dict(logo_w=0)),
     'keyart_logo': ('keyart_logo_3840x2160.png',        3840, 2160, 16, 245, 70, dict(logo_w=.60, logo_y=.15, tag=.20, dim=.30)),
-    'header':      ('header_capsule_920x430.png',        920,  430,  3, 240, 36, dict(logo_w=.84, logo_y=.21, tag=.21, dim=.35)),
+    'header':      ('header_capsule_920x430.png',        920,  430,  2, 250, 24, dict(logo_w=.84, logo_y=.21, tag=None, dim=.35)),
     'small':       ('small_capsule_462x174.png',         462,  174,  2, 240, 64, dict(logo_w=.94, logo_y=.47, tag=None, dim=.55)),
-    'main':        ('main_capsule_1232x706.png',        1232,  706,  5, 245, 68, dict(logo_w=.66, logo_y=.15, tag=.21, dim=.30)),
-    'vertical':    ('vertical_capsule_748x896.png',      748,  896,  4, 240,  0, dict(logo_w=.90, logo_y=.15, tag=.24, dim=.35)),
-    'library':     ('library_capsule_600x900.png',       600,  900,  3, 242,  0, dict(logo_w=.92, logo_y=.14, tag=.25, dim=.35)),
+    'main':        ('main_capsule_1232x706.png',        1232,  706,  4, 245, 54, dict(logo_w=.66, logo_y=.15, tag=None, dim=.30)),
+    'vertical':    ('vertical_capsule_748x896.png',      748,  896,  4, 240,  0, dict(logo_w=.90, logo_y=.15, tag=None, dim=.35)),
+    'library':     ('library_capsule_600x900.png',       600,  900,  3, 264,  0, dict(logo_w=.92, logo_y=.14, tag=None, dim=.35)),
     'hero':        ('library_hero_3840x1240.png',       3840, 1240,  8, 240, 48, dict(logo_w=0)),
 }
 
