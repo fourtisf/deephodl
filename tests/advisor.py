@@ -9,9 +9,10 @@ from playwright.async_api import async_playwright
 # the setting (When in danger / Always / Off = the old behaviour), Peaceful and the tutorial never see it, gamepad and
 # player 2's pad, and every language at phone (844x390) and Steam Deck (1280x800) size. __DH.tick(n) runs n frames of 1/30 s.
 START="""(a)=>{const D=__DH;D.setModeRaw('menu');D.META.sel.mode=a[0];D.META.sel.diff=0;D.META.sel.curses=[];D.META.sel.coop=a[1]||0;D.start(11);D.setModeRaw('play');D.S.tip=null;D.enemies.length=0;D.S.spawnQ=[];D.ADVC=null}"""
-# A defense setup: day, turrets [[type,count,level]], Weapon Power level, ore. Turrets alternate left and right of the Core.
+# A defense setup: day, turrets [[type,count,level]], Weapon Power level, ore. Turrets alternate left and right of the Core; S.owned matches them.
 SETUP="""(a)=>{const D=__DH,S=D.S;S.day=a.day;S.nextWave=D.waveFor(a.day);D.turrets.length=0;const cx=Math.floor(D.core.x/20);let k=0;
  for(const [t,n,l] of a.t)for(let i=0;i<n;i++){const side=a.one?-1:(k%2?1:-1),tx=cx+side*(3+(a.one?k:k>>1));let ty=0;while(ty<D.H-2&&!D.tiles[(ty+1)*D.W+tx])ty++;D.turrets.push({type:t,tx,ty,x:tx*20,y:ty*20,w:20,h:20,lvl:l||1});k++}
+ for(const k in D.TDEF)S.owned[k]=0;for(const t of D.turrets)S.owned[t.type]++;  // as in a real game: each placed turret raises the next one's price
  S.blaster=a.w||1;if(a.ore)Object.assign(S.ore,a.ore);D.core.hp=D.core.maxHp*(a.core||1);D.ADVC=null;const r=D.advGet(true);
  return {lv:r.lv,score:r.score,noAir:r.noAir,recs:D.advRecs(r).map(x=>x.t),costs:D.advRecs(r).map(x=>x.c)}}"""
 # The shopping list of the current state: groups (id, count, cost, text), total, ore, plan's next/mine, and the readiness level.
@@ -72,7 +73,7 @@ async def main():
         check('calibration: night 8 with 1 Bolt Turret and Weapon Power 6 is not Ready (Danger)',w8['lv']==0,w8['score'])
         check('calibration: night 8 with no turret and Weapon Power 6 = Danger',w80['lv']==0,w80['score'])
         bx=await ev(SETUP,dict(day=8,t=[['bolt',2]]))
-        check('a gap bigger than 6 turrets says "at least" and to upgrade',bx['recs'][0].startswith('Build at least Bolt Turret ×6') and 'not enough' in bx['recs'][0],bx['recs'][0])
+        check('a gap bigger than 6 turrets says "at least" and to upgrade',bx['recs'][0].startswith('Build at least ') and '×6' in bx['recs'][0] and 'not enough' in bx['recs'][0],bx['recs'][0])
         stx=await ev("()=>__DH.T('adv_r_storm')");sp=await ev("()=>__DH.advGet(true).spd")
         check('Rift Storm night (8): the advice says monsters are faster, and the threat counts their speed',any(r==stx for r in bx['recs']) and 'faster' in stx and sp>1,[stx,sp])
         r6=await ev(SETUP,dict(day=6,t=[['mortar',6,3],['frost',1]]));r6b=await ev(SETUP,dict(day=6,t=[['mortar',6,3],['frost',1],['bolt',1]]))
@@ -114,7 +115,8 @@ async def main():
         check('cannot afford: says what to mine ("Mine 10 Copper more first.")',any(x.startswith('no|') and 'Copper' in x and 'Mine' in x for x in poor),poor)
         await ev("()=>{__DH.briefClose();Object.assign(__DH.S.ore,{c:999,i:999,x:999})}");await ev("()=>__DH.openBrief()");await pg.wait_for_timeout(150)
         rich=await ev("()=>[...document.querySelectorAll('#brRecs small')].map(x=>x.className+'|'+x.textContent)")
-        check('can afford: says so',rich and all(x.startswith('ok|') for x in rich),rich)
+        nsl=await ev("()=>document.querySelectorAll('#brSL .sl').length")
+        check('can afford: says so (the buying advice is on the shopping list then)',all(x.startswith('ok|') for x in rich) and (rich or nsl>0),[rich,nsl])
         tip=await ev("()=>document.getElementById('brTip').textContent");check('a strategy tip is shown',len(tip)>20,tip)
         await ev("()=>__DH.briefClose()")
         await pg.close()
@@ -128,6 +130,11 @@ async def main():
         check("owner's case (night 21, 19 turrets, 431 Copper · 47 Iron · 64 Crystal): a shopping list of 3-5 lines that fits the ore",3<=len(pl['g'])<=5 and fitsore(pl) and sum(pl['tot'].values())>100,[pl['g'],pl['tot'],pl['ore']])
         check("owner's case: every line is a real Shop item (or an upgrade of a placed turret) with a reason",all(any(g['id'].endswith(':'+k) for k in ['bolt','frost','mortar','flame','tesla','spike','mine','scatter','arc','rail','rocket','lance','blaster','plate','repair','walls','bomb']) and len(g['why'])>8 for g in pl['g']),pl['g'])
         check("owner's case: the left-over ore line is replaced by the list",not any(r.startswith(pl['spend']) for r in pl['recs']),pl['recs'])
+        check("owner's case: the list spends the Copper (no cap of a few turrets per line leaves most of it)",pl['left'].get('c',0)<60,[pl['g'],pl['left']])
+        lt=await ev("()=>__DH.T('adv_r_list')")
+        check("owner's case: \"What to do\" points at the list and gives no build, weapon, repair or bomb order of its own",lt in pl['recs'] and not any(r!=lt and r.startswith(('Build','Your weapon is weak','Get a stronger','The Core is at','Buy ')) for r in pl['recs']),pl['recs'])
+        u1=await ev("()=>__DH.slText({kind:'up',k:'bolt',n:1,l:3})");u3=await ev("()=>__DH.slText({kind:'up',k:'bolt',n:3,l:3})")
+        check('an upgrade line for one turret has no "×1" (several: "×3")','×' not in u1 and '×3' in u3,[u1,u3])
         await ev("()=>__DH.openBrief()");await pg.wait_for_timeout(200)
         li=await ev("()=>[...document.querySelectorAll('#brSL .sl')].map(b=>b.innerText.replace(/\\s+/g,' '))");tot=await ev("()=>document.getElementById('brSLT').innerText")
         check("owner's case: the briefing shows the lines with item names and costs, and the total",len(li)==len(pl['g']) and all(any(n in x for n in names) for x in li) and 'Total' in tot and 'left' in tot,[li,tot])
@@ -148,6 +155,11 @@ async def main():
         await ev(SETUP,dict(day=3,t=[['mortar',4,3]],ore={'c':60,'i':20,'x':10}));fp=await ev(PLAN)
         air=[g for g in fp['g'] if g['id'] in ['t:bolt','t:frost','t:flame','t:tesla']]
         check('flyers night without anti-air: an air turret is on the list, first, and the reason names the flyers',air and fp['g'][0]['id']==air[0]['id'] and 'Shade' in air[0]['why'],fp['g'])
+        # flyers that one air turret cannot cover, ground defence already at the cap: the list still buys enough air turrets
+        cl=await ev(SETUP,dict(day=10,t=[['mortar',6,3],['spike',4,2]],w=6,ore={'c':200,'i':80,'x':40}));cp=await ev(PLAN)
+        air=[g for g in cp['g'] if g['id'] in ['t:bolt','t:frost','t:flame','t:tesla']]
+        cv=await ev("()=>{const D=__DH;const p=D.advPlan(),T0=D.turrets.length,cx=D.core.x;for(const g of p.groups)if(g.kind==='t')for(let i=0;i<g.n;i++)D.turrets.push({type:g.k,lvl:1,x:cx,y:D.core.y,w:20,h:20});const a=D.advEval();D.turrets.length=T0;return a.noAir}")
+        check('flyers need several air turrets (night 10, Mortars and Spikes, score at the cap): the list buys air turrets that cover them',cl['noAir'] and air and air[0]==cp['g'][0] and sum(g['n'] for g in air)>=2 and not cv and fitsore(cp),[cl['noAir'],cp['g'],cv])
         # nothing affordable: one line that says what to mine
         await ev(SETUP,dict(day=4,t=[],ore={'c':3,'i':0,'x':0}));pp=await ev(PLAN)
         await ev("()=>__DH.openBrief()");await pg.wait_for_timeout(150)
@@ -273,27 +285,33 @@ async def main():
         await tap(1);await tap(12);await tap(1);s=await ev(st);check('pad: B closes the briefing',s['mode']=='play' and s['ph']=='day',s)
         await tap(12);await tap(3);s=await ev(st);check('pad: the Shop button (Y) in the briefing opens the Shop',s['mode']=='shop',s)
         await tap(1)
-        await ev(START,['challenge']);await ev(SETUP,dict(day=3,t=[]));await tap(12);await pg.wait_for_timeout(100)
+        await ev(START,['challenge']);await ev(SETUP,dict(day=3,t=[],ore={'c':0,'i':0,'x':0}));await tap(12);await pg.wait_for_timeout(100)
         kh=await ev("()=>document.getElementById('brKeys').textContent");lb=await ev("()=>__DH.KL('night')")
-        check('pad: the key hint names the pad night button',lb in kh and kh==await ev("()=>__DH.T('adv_keys')"),[kh,lb])
+        check('pad, no shopping-list lines: the key hint names the pad night button',lb in kh and kh==await ev("()=>__DH.T('adv_keys')"),[kh,lb])
         await tap(12);s=await ev(st);check('pad: the night button (D-pad up) again starts the night, as the hint says',s['mode']=='play' and s['ph']=='night',s)
         await ev("()=>__DH.setPad('night',0)");await ev(START,['challenge']);await ev(SETUP,dict(day=3,t=[]));await ev("()=>__DH.openBrief()");await pg.wait_for_timeout(100)
         kh=await ev("()=>document.getElementById('brKeys').textContent")
         check('pad: night on A (it presses the focused button): the hint does not promise it',kh==await ev("()=>__DH.T('adv_keys2')"),kh)
         await ev("()=>{__DH.briefClose();__DH.padReset()}")
-        # the D-pad's up is the night button in the briefing (it starts the night), so the stick moves up to the list
-        async def stick(v):
-            await ev(f"()=>{{__gps[0].axes[1]={v}}}");await pg.wait_for_timeout(90);await ev("()=>{__gps[0].axes[1]=0}");await pg.wait_for_timeout(120)
+        # with shopping-list lines the D-pad (also when its up is the night button) moves the focus up to the list, never starts the night
         await ev(START,['challenge']);await ev(SETUP,dict(day=21,t=[['bolt',8,2],['mortar',4,2],['tesla',3,1],['frost',2,1],['flame',2,1]],w=4,ore={'c':431,'i':47,'x':64}));await tap(12);await pg.wait_for_timeout(100)
+        kh=await ev("()=>document.getElementById('brKeys').textContent")
+        check('pad, shopping list shown: the key hint does not promise the D-pad night button',kh==await ev("()=>__DH.T('adv_keys2')"),kh)
+        await tap(12);s=await ev(st);f=await ev("()=>{const a=document.activeElement;return a&&a.dataset&&a.dataset.sl||''}")
+        check('pad: D-pad up (the night button) from Prepare first moves to a list line and does not start the night',s['mode']=='brief' and s['ph']=='day' and f!='',[s,f])
         for i in range(8):
             f=await ev("()=>{const a=document.activeElement;return a&&a.dataset&&a.dataset.sl||''}")
             if f and not f.startswith('up:'): break
-            await stick(-1 if not f else 1)
-        await stick(1);await stick(-1)  # the focus survives moving away and back
-        f=await ev("()=>{const a=document.activeElement;return a&&a.dataset&&a.dataset.sl||''}")
-        await tap(0);s=await ev("()=>({mode:__DH.mode,b:document.activeElement&&document.activeElement.dataset.buy})")
-        check('pad: the stick reaches a shopping-list line and A opens the Shop on that item',f!='' and not f.startswith('up:') and s['mode']=='shop' and s['b']==f,[f,s])
-        await tap(1);await pg.close()
+            await tap(12 if not f else 13)
+        await tap(13);await tap(12)  # the focus survives moving away and back
+        f=await ev("()=>{const a=document.activeElement;return a&&a.dataset&&a.dataset.sl||''}");s=await ev(st)
+        await tap(0);s2=await ev("()=>({mode:__DH.mode,b:document.activeElement&&document.activeElement.dataset.buy})")
+        check('pad: the D-pad reaches a shopping-list line and A opens the Shop on that item',s['ph']=='day' and f!='' and not f.startswith('up:') and s2['mode']=='shop' and s2['b']==f,[f,s,s2])
+        await tap(1);await pg.wait_for_timeout(200);m0=await ev("()=>__DH.mode");await tap(12);await pg.wait_for_timeout(100);m1=await ev("()=>__DH.mode")
+        for i in range(6): await tap(13)
+        await tap(15);await tap(15);g=await ev("()=>document.activeElement&&document.activeElement.id");await tap(0);s=await ev(st)
+        check('pad, shopping list shown: A on Start night starts the night',m1=='brief' and g=='brGo' and s['mode']=='play' and s['ph']=='night',[m0,m1,g,s])
+        await pg.close()
         # co-op: player 2's pad opens the briefing and can start the night
         pg=await page(1280,800);ev=pg.evaluate
         await ev("()=>{__DH.SET.brief='danger'}")  # these checks are written for "When in danger"
