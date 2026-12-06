@@ -76,6 +76,8 @@ Library art is a separate set:
 
 Placeholders rendered from the real game are in `art/`, made by `python tools/capsules.py` (re-run it after art or UI changes). Use them for internal review and "coming soon" drafts. For launch, commission hand-drawn key art plus a proper logo, because capsules are the biggest driver of clicks.
 
+**Key-art draft and artist brief.** `python tools/keyart.py` renders a composed poster (the Core in its chamber, the hero in a torch-lit tunnel, Burrowers bursting through the rock, the village under a violet night sky) from the game's own sprites, plus a full capsule set rebuilt from it, into `art/keyart/` (it never overwrites `art/*.png`; ALFA picks which set to upload). `docs/ARTIST_BRIEF.md` is a ready-to-send brief for commissioning a human artist (sizes, safe areas, logo, palette, prices, where to find artists, timeline).
+
 | File | Status |
 |---|---|
 | `header_capsule_920x430.png` | Placeholder |
