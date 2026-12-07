@@ -22,11 +22,11 @@ async def main():
             print(('ok   ' if ok else 'FAIL ')+name+(f' -> {detail}' if detail!='' else ''))
             if not ok: fails.append(name)
         await pg.goto(GAME);await ev("()=>{localStorage.clear();localStorage.setItem('deephold_tut','1')}");await pg.reload();await pg.wait_for_function("()=>!!window.__DH")
-        # a new player: the button on the menu, 0 of 20, everything locked
+        # a new player: the button on the menu, 0 of 22, everything locked
         check('menu: Monster Book button',await ev("()=>{const b=document.getElementById('mbBtn');return b.offsetParent!==null&&b.textContent===__DH.T('m_mb')&&b.textContent==='Monster Book'}"))
         await pg.click('#mbBtn');await pg.wait_for_timeout(300);r=await ev(DET)
         n=await ev("()=>__DH.MB_ORDER.length")
-        check('new player: 0 of 20 discovered, every entry ???, the detail says how to unlock it',r['mode']=='mbook' and n==20 and r['sub']=='0 of 20 monsters discovered' and all(r['unk']) and set(r['names'])=={'???'} and r['lock'] and not r['stats'] and r['h']=='???',r)
+        check('new player: 0 of 22 discovered, every entry ???, the detail says how to unlock it',r['mode']=='mbook' and n==22 and r['sub']=='0 of 22 monsters discovered' and all(r['unk']) and set(r['names'])=={'???'} and r['lock'] and not r['stats'] and r['h']=='???',r)
         check('Monster Book is a .sheet screen with data-mb keys for the controller',await ev("()=>!!document.querySelector('#mbook > .sheet')&&[...document.querySelectorAll('#mbGrid .mbi')].every(b=>b.tagName==='BUTTON'&&b.dataset.mb)"))
         await pg.keyboard.press('Escape');await pg.wait_for_timeout(200)
         check('Escape goes back to the menu',await ev("()=>__DH.mode")=='menu')
@@ -36,7 +36,7 @@ async def main():
         check('a Crawler killed by day counts for life (META.st.k_crawler) and in this game',k['st']==1 and k['kt']==1 and k['n']==1,k)
         await ev("()=>{__DH.setModeRaw('menu');__DH.openMBook('menu')}");await pg.click('[data-mb="crawler"]');await pg.wait_for_timeout(200);r=await ev(DET)
         ed=await ev("()=>{const d=__DH.EDEF.crawler;return [d.hp,d.dmg,d.spd]}")
-        check('Crawler entry: name, HEALTH, DAMAGE, SPEED (tiles/s) from EDEF and 1 defeated',r['h']=='Crawler' and r['stats']=={'hp':str(ed[0]),'dmg':str(ed[1]),'spd':('%.1f'%(ed[2]/20)).rstrip('0').rstrip('.')+' tiles/s','kills':'1'} and r['sub']=='1 of 20 monsters discovered' and not r['lock'],[r,ed])
+        check('Crawler entry: name, HEALTH, DAMAGE, SPEED (tiles/s) from EDEF and 1 defeated',r['h']=='Crawler' and r['stats']=={'hp':str(ed[0]),'dmg':str(ed[1]),'spd':('%.1f'%(ed[2]/20)).rstrip('0').rstrip('.')+' tiles/s','kills':'1'} and r['sub']=='1 of 22 monsters discovered' and not r['lock'],[r,ed])
         check('Crawler entry: traits, a line and a tip',r['d']!='' and r['tip']!='',r)
         # a kill at night shows at once (NST) but is only kept for life at dawn, like every record
         await ev(SETUP,4243)
@@ -79,7 +79,7 @@ async def main():
                   D.setModeRaw('menu');return bad}""")
                 if r: lay[f'{lg} {vw}x{vh}']=r[:6]
                 await q.close()
-        check('layout: all 20 entries fit in 6 languages at 1280x720 and 844x390 (6-digit kill counts)',not lay,lay)
+        check('layout: all 22 entries fit in 6 languages at 1280x720 and 844x390 (6-digit kill counts)',not lay,lay)
         print(len(errs),'page error(s)');[print(e) for e in errs[:10]]
         await b.close()
         print('NO ERRORS' if not fails and not errs else 'FAILED: '+str(fails))

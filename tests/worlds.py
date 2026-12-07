@@ -176,14 +176,14 @@ async def main():
         # ---- Cozy: the night key away ----
         r=await ev("""()=>{const D=__DH;D.setModeRaw('play');D.owTravel(0);D.onPress(D.KB.night);const t=document.getElementById('toast').textContent;const nb=document.getElementById('nightBtn');D.hud();
           return{t,want:D.T('ow_nightkey'),phase:D.S.phase,away:!!D.AWAY,mode:D.mode,nb:nb.classList.contains('hidden'),ph:document.getElementById('phS').textContent}}""")
-        check('Cozy away: the night key only shows "Go back home first" (no night, no briefing); the night button is hidden; the day panel names the world',r['t']==r['want'] and r['phase']=='day' and r['away'] and r['mode']=='play' and r['nb'] and 'Crystal Desert' in r['ph'],r)
+        check('Cozy away: the night key only shows "Go back home first" (no night, no briefing); the night button is hidden; the day panel names the world',r['t']==r['want'] and r['phase']=='day' and r['away'] and r['mode']=='play' and r['nb'] and 'Crystal Wilds' in r['ph'],r)
         # ---- no turrets away; Shop says why ----
         r=await ev("""()=>{const D=__DH;const o=D.S.owned.bolt,c=JSON.stringify(D.S.ore);D.S.ore.c+=500;D.S.ore.i+=500;D.S.ore.x+=500;D.openShop();const btn=[...document.querySelectorAll('#gridDef [data-buy]')],vb=[...document.querySelectorAll('#gridVil [data-buy]')];
           const why=document.querySelector('#gridDef .owno');D.buy('t:bolt');const pl=D.S.placing;const wb=[...document.querySelectorAll('#gridArm [data-buy]')].some(b=>!b.disabled);D.closeShop();D.S.ore.c-=500;D.S.ore.i-=500;D.S.ore.x-=500;
           return{dis:btn.every(b=>b.disabled),vdis:vb.every(b=>b.disabled),why:why&&why.textContent,want:D.T('ow_shop'),pl,o,o2:D.S.owned.bolt,wb}}""")
         check('away: every turret and village button in the Shop is off with a reason line; buying a turret does nothing; weapons can still be bought',r['dis'] and r['vdis'] and r['why']==r['want'] and r['pl'] is None and r['o']==r['o2'] and r['wb'],r)
         r=await ev("()=>{const D=__DH;D.openMap();const t=document.querySelector('#map header h2').textContent;const w=D.mini.width;D.setModeRaw('play');D.owHome('quiet');D.openMap();const t2=document.querySelector('#map header h2').textContent;D.setModeRaw('play');return{t,w,t2,W:D.W}}")
-        check('the map shows the other world with its name; at home the normal title',r['t']=='MAP · Crystal Desert' and r['w']==240 and r['t2']=='MAP',r)
+        check('the map shows the other world with its name; at home the normal title',r['t']=='MAP · Crystal Wilds' and r['w']==240 and r['t2']=='MAP',r)
 
         # ---- Challenge: dusk warning and pulled home before the night ----
         await ev(SETUP,[606,'challenge','m'])
@@ -207,7 +207,7 @@ async def main():
           and r['lbl']=='HOME CORE' and r['lbl2']=='CORE' and r['w']=='rain' and r['hint'] and 'Core' in r['lg2'] and r['olDay']==0,r)
         r=await ev("""()=>{const D=__DH,got=[];D.owTravel(0);D.setModeRaw('play');const c=document.getElementById('bigmap').getContext('2d'),f=c.fillText;c.fillText=function(t,...a){got.push(t);return f.call(this,t,...a)};
           try{D.renderMapUI();D.drawBigMap()}finally{c.fillText=f}D.owHome('quiet');const h=[];c.fillText=function(t,...a){h.push(t);return f.call(this,t,...a)};try{D.drawBigMap()}finally{c.fillText=f}return{got,h}}""")
-        check('big map away names the world\'s own layers (Dunes, Sandstone...), never the home ones; home keeps Surface/Caves',any('DUNES' in t.upper() for t in r['got']) and not any(('FROST' in t.upper() or 'MAGMA' in t.upper() or 'SURFACE' in t.upper()) for t in r['got']) and any('SURFACE' in t.upper() for t in r['h']),r)
+        check('big map away names the world\'s own layers (Prism Fields, Geode Caves...), never the home ones; home keeps Surface/Caves',any('PRISM FIELDS' in t.upper() for t in r['got']) and not any(('FROST' in t.upper() or 'MAGMA' in t.upper() or 'SURFACE' in t.upper()) for t in r['got']) and any('SURFACE' in t.upper() for t in r['h']),r)
         # ---- Peaceful: travel works, no monsters ----
         await ev(SETUP,[32,'peace','m'])
         r=await ev("""()=>{const D=__DH;D.S.day=10;D.tick(75);const ok=D.owTravel(0);const W=D.W,tx=(W>>1)+14;D.P1.x=tx*20;D.P1.y=(D.surf[tx]+30)*20;D.S.caveT=0;D.tick(200);const e=D.enemies.length;D.owHome();return{ok,e}}""")
@@ -234,20 +234,20 @@ async def main():
         await pg.set_viewport_size({'width':1280,'height':720})
 
         # ---- the three worlds' own look (THEMES, WART): tiles, surface, decorations, thumbnails, music ----
-        r=await ev("""()=>{const D=__DH,out=[],OWN={desert:[23,24,25,26,35,38],jungle:[27,28,29,30,36,39],ember:[31,32,33,34,37,40]},LAY=[1,2,3,10,11,12];
+        r=await ev("""()=>{const D=__DH,out=[],OWN={crystal:[41,42,43,44,46,38],jungle:[27,28,29,30,36,39],ember:[31,32,33,34,37,40]},LAY=[1,2,3,10,11,12];
           const tiles=Object.values(OWN).flat().map((t,k)=>({t,hp:D.THP[t]===D.THP[LAY[k%6]],tex:!!D.TEX[t]&&D.TEX[t].length===4,mm:!!D.MM[t],pal:!!D.PAL[t]}));
           for(let n=0;n<3;n++){const o=D.owGet(n).live,th=D.OTHERW[n].theme,own=OWN[th],T=D.THEMES[th],wa=D.WART[T.art];let home=0,mine=0,fz=0;for(const v of o.tiles){if(v===1||v===2||v===3||v===10||v===11||v===12||v===14)home++;if(v===20||v===21)fz++;if(own.includes(v))mine++}
-           let step=0;for(let x=1;x<o.W;x++)step=Math.max(step,Math.abs(o.surf[x]-o.surf[x-1]));let slava=0;for(let x=0;x<o.W;x++)if(o.lava[o.surf[x]*o.W+x])slava++;let sore=0,deep=0;for(let x=0;x<o.W;x++){let y=0;while(y<o.H-1&&!o.tiles[y*o.W+x]&&!o.lava[y*o.W+x])y++;if(D.isOreT(o.tiles[y*o.W+x]))sore++}for(let i=(D.SURF+80)*o.W;i<o.tiles.length;i++)if(o.tiles[i]===own[4])deep++;let rift=0,rore=0;for(let i=(D.SURF+90)*o.W;i<o.tiles.length;i++){if(o.tiles[i]===own[5])rift++;if(o.tiles[i]===13)rore++}
+           let step=0;for(let x=1;x<o.W;x++)step=Math.max(step,Math.abs(o.surf[x]-o.surf[x-1]));let slava=0;for(let x=0;x<o.W;x++)if(o.lava[o.surf[x]*o.W+x])slava++;let sore=0,deep=0;for(let x=0;x<o.W;x++){let y=0;while(y<o.H-1&&!o.tiles[y*o.W+x]&&!o.lava[y*o.W+x])y++;if(D.isOreT(o.tiles[y*o.W+x])&&o.tiles[(y+1)*o.W+x]!==44&&o.tiles[(y+1)*o.W+x]!==47)sore++}for(let i=(D.SURF+80)*o.W;i<o.tiles.length;i++)if(o.tiles[i]===own[4])deep++;let rift=0,rore=0;for(let i=(D.SURF+90)*o.W;i<o.tiles.length;i++){if(o.tiles[i]===own[5])rift++;if(o.tiles[i]===13)rore++}
            const kinds=[...new Set(o.deco.map(d=>d.k))];out.push({th,home,fz,mine,step,slava,sore,deep,rift,rore,dart:!!wa.odeep&&[4,5,6,13].every(t=>wa.odeep[t]&&wa.odeep[t].length===4)&&wa.back.k.length===4,kinds,dk:kinds.length>=4&&kinds.every(k=>D.DECO[k]&&D.DECO[k].length),fung:o.FUNGW,
             art:!!wa&&[4,5,6].every(t=>wa.otex[t]&&wa.otop[t])&&wa.back.d.length===4&&wa.back.s.length===4,trk:!!D.TRK[T.track],sky:T.sky.length===3})}
           const th=[0,1,2].map(n=>D.owThumb(n));return{tiles,out,thumbs:th.map(u=>u.length),same:new Set(th).size}}""")
-        check('18 world tiles appended (23-40): each has the tile health of the home layer it stands in for (deep rock = Basalt, Rift-layer rock = Rift Rock), 4 art variants, map and particle colours',all(t['hp'] and t['tex'] and t['mm'] and t['pal'] for t in r['tiles']),r['tiles'])
+        check('world tiles appended (jungle/ember 27-40, Crystal Wilds 41-47): each has the tile health of the home layer it stands in for (deep rock = Basalt, Rift-layer rock = Rift Rock), 4 art variants, map and particle colours',all(t['hp'] and t['tex'] and t['mm'] and t['pal'] for t in r['tiles']),r['tiles'])
         for o in r['out']:
             okw=o['home']==0 and o['sore']==0 and o['deep']>2000 and o['rift']>2000 and o['rore']>50 and o['dart'] and o['mine']>10000 and o['dk'] and o['art'] and o['trk'] and o['sky']
-            if o['th']=='desert': okw=okw and o['step']<=1 and not o['fung'] and o['fz']==0
+            if o['th']=='crystal': okw=okw and o['step']<=2 and not o['fung'] and o['fz']==0
             if o['th']=='jungle': okw=okw and o['step']<=2 and o['fung'] and o['fz']>0
             if o['th']=='ember': okw=okw and o['slava']>=6 and not o['fung'] and o['fz']==0
-            check(f"{o['th']}: only its own tiles (no home grass, dirt, stone, ice, Basalt or Rift Rock; its own deep rock below 80 m and its own Rift-layer rock below 90 m with Rift Ore drawn on it, deep ore drawn on the deep rock, no ore on the surface line; the Fungal Caves only in the jungle), its decorations, ore drawn on its rock, cave walls, sky and music; smooth dunes / jungle hills / surface lava pools",okw,o)
+            check(f"{o['th']}: only its own tiles (no home grass, dirt, stone, ice, Basalt or Rift Rock; its own deep rock below 80 m and its own Rift-layer rock below 90 m with Rift Ore drawn on it, deep ore drawn on the deep rock, no ore on the surface line (Crystal Wilds: only the crystal tips of its spires and shrine); the Fungal Caves only in the jungle), its decorations, ore drawn on its rock, cave walls, sky and music; smooth crystal plains / jungle hills / surface lava pools",okw,o)
         check('portal screen thumbnails: three different pictures drawn from the worlds',r['same']==3 and all(n>5000 for n in r['thumbs']),r['thumbs'])
         r=await ev("""()=>{const D=__DH,o={};D.setModeRaw('play');for(let n=0;n<3;n++){D.owTravel(n);D.setModeRaw('play');const W=D.W,rk=D.THEMES[D.OTHERW[n].theme].rift;let i=-1;for(let k=(D.SURF+100)*W;k<D.tiles.length;k++)if(D.tiles[k]===rk){i=k;break}
           const x=i%W,y=(i/W)|0,d0=D.S.drill;D.S.drill=0;const no=D.damageTile(x,y,1e6,false),kept=D.tiles[i]===rk;D.S.drill=1;const yes=D.damageTile(x,y,1e6,false);D.S.drill=d0;o[n]={i,no,kept,yes,gone:D.tiles[i]===0};D.owHome('quiet')}return o}""")
@@ -255,12 +255,12 @@ async def main():
         r=await ev("""()=>{const D=__DH,o={};D.setModeRaw('play');for(let n=0;n<3;n++){D.owTravel(n);D.setModeRaw('play');D.P1.x=(D.W>>1)*20+60;D.P1.y=(D.surf[(D.W>>1)+3]-2)*20;D.MUSIC.deep=false;D.MUSIC.fung=false;o[D.OTHERW[n].theme]=D.wantTrack();
            const W=D.W,x=(W>>1)+3,y=D.surf[x]+4,b0=D.S.ore.b,t=D.tiles[y*W+x];D.breakTile(x,y,true);o['b'+n]=D.isOreT(t)||D.S.ore.b===Math.min(999,b0+1);D.render();D.owHome('quiet')}
           o.home=D.wantTrack();D.setModeRaw('paused');return o}""")
-        check("each world plays its own day music near the surface (desert, jungle, ember) and home plays the home music again; world rock mined gives a Block",r['desert']=='desert' and r['jungle']=='jungle' and r['ember']=='ember' and r['home'] in ('cozyDay','day') and r['b0'] and r['b1'] and r['b2'],r)
-        st=await ev("""async()=>{const D=__DH,out={};for(const k of ['desert','jungle','ember']){const tr=D.TRK[k];D.mprep(tr);const bad=[];for(const n of tr.form)if(!tr.S[n])bad.push('form '+n);
+        check("each world plays its own day music near the surface (crystal, jungle, ember) and home plays the home music again; world rock mined gives a Block",r['crystal']=='crystal' and r['jungle']=='jungle' and r['ember']=='ember' and r['home'] in ('cozyDay','day') and r['b0'] and r['b1'] and r['b2'],r)
+        st=await ev("""async()=>{const D=__DH,out={};for(const k of ['crystal','jungle','ember']){const tr=D.TRK[k];D.mprep(tr);const bad=[];for(const n of tr.form)if(!tr.S[n])bad.push('form '+n);
            for(const n in tr.S){const s=tr.S[n];if(s.h.length!==16)bad.push(n+' bars');if(s.h.some(c=>!c))bad.push(n+' chord');if(s.m&&s.m.length!==64)bad.push(n+' melody');for(const q of ['b','a','d','cp'])if(s[q]&&!tr.P[s[q]])bad.push(n+' '+q);
             for(const q of ['b','a'])if(s[q]&&tr.P[s[q]].length!==16)bad.push(n+' '+q+' length');if(s.l&&!tr.v[s.l])bad.push(n+' lead')}out[k]=bad}
-          D.ensureAC();let pl='no audio';if(D.AC){try{await D.AC.resume()}catch(e){}let t=D.AC.currentTime+.1;for(const k of ['desert','jungle','ember']){const sp=60/D.TRK[k].bpm/4;for(let s=0;s<64*4;s++){D.mstep(k,s%64,t,sp);t+=sp*.02}}pl='ok'}return{out,pl}}""")
-        check('the world tracks are complete and play through all their sections',st['out']=={'desert':[],'jungle':[],'ember':[]} and st['pl'] in ('ok','no audio'),st)
+          D.ensureAC();let pl='no audio';if(D.AC){try{await D.AC.resume()}catch(e){}let t=D.AC.currentTime+.1;for(const k of ['crystal','jungle','ember']){const sp=60/D.TRK[k].bpm/4;for(let s=0;s<64*4;s++){D.mstep(k,s%64,t,sp);t+=sp*.02}}pl='ok'}return{out,pl}}""")
+        check('the world tracks are complete and play through all their sections',st['out']=={'crystal':[],'jungle':[],'ember':[]} and st['pl'] in ('ok','no audio'),st)
 
         # ---- touch: the talk button opens the screen, a tap on Travel travels ----
         tctx=await b.new_context(viewport={'width':844,'height':390},has_touch=True,is_mobile=True,device_scale_factor=1)
