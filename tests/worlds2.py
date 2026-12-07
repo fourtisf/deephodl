@@ -62,6 +62,24 @@ async def main():
               r['open'] and r['k']==r['L'] and r['want'] in r['ban'] and r['gx']>=r['L']['x']-1 and r['gi']>=r['L']['i']-1 and r['ch']==1,r)
         r=await ev("""()=>{const D=__DH;D.owStore&&D.owStore(0);D.owHome('quiet');D.owTravel(0);D.setModeRaw('play');const c=D.chests.find(c=>c.lm);return{open:c.open}}""")
         check('the opened shrine chest stays open on the next visit',r['open'],r)
+        # a save right after opening a landmark chest (drops still in the air) keeps the loot: drops in flight count as collected
+        r=await ev("""()=>{const D=__DH;D.owHome('quiet');D.setModeRaw('play');D.owTravel(1);D.setModeRaw('play');const c=D.chests.find(c=>c.lm);const o0={...D.S.ore};D.openChest(c);D.tick(3);
+          const fly=D.drops.filter(d=>!d.got).length;D.save();D.setModeRaw('menu');D.load('cz');D.setModeRaw('play');const o1={...D.S.ore},L=D.OWLOOT.jungle;
+          D.owTravel(1);D.setModeRaw('play');const op=D.chests.find(c=>c.lm).open;D.owHome('quiet');D.setModeRaw('menu');localStorage.removeItem('deephold_save');
+          return{fly,op,d:{c:o1.c-o0.c,i:o1.i-o0.i,x:o1.x-o0.x},L}}""")
+        check('saving while landmark-chest drops are still in the air keeps the loot (chest saved open and ore credited)',r['fly']>0 and r['op'] and all(r['d'][k]>=r['L'][k] for k in r['L']),r)
+        # ---- each world's own ore mix near the surface (OWORE), not the home copper band ----
+        r=await ev("""()=>{const D=__DH,out={};for(const s of [4242,77]){D.setModeRaw('menu');D.META.sel.mode='cozy';D.start(s,'m');D.setModeRaw('play');D.S.day=10;D.tick(5);
+          for(let n=0;n<3;n++){if(D.AWAY)D.owHome('quiet');D.owTravel(n);const T=D.tiles,W=D.W,c={c:0,i:0,x:0};for(let y=D.SURF;y<D.SURF+20;y++)for(let x=0;x<W;x++){const t=T[y*W+x];if(t===4)c.c++;else if(t===5)c.i++;else if(t===6)c.x++}
+           (out[s]=out[s]||[]).push(c)}D.owHome('quiet')}D.setModeRaw('menu');return out}""")
+        ok=all(v[0]['x']>v[0]['c'] and v[2]['i']+v[2]['x']>v[2]['c'] and v[2]['i']>v[2]['c'] and v[1]['c']>0 and v[1]['i']>=20 for v in r.values())
+        check('near the surface each world has its own ore: mostly Crystal in the Crystal Wilds, Iron and Crystal over Copper in the Ember Wastes, Copper and Iron in the jungle',ok,r)
+        r=await ev("""()=>{const D=__DH,o={};for(const lg of ['en','id','es','zh','pt','ru','de','ja']){D.setLang(lg);o[lg]=[D.T('ow_n_crystal'),D.T('ow_n_ember')]}D.setLang('en');return o}""")
+        def shared(a,b):
+            import re
+            wa=set(re.findall(r'\w{3,}',a.lower()));wb=set(re.findall(r'\w{3,}',b.lower()))
+            return bool(wa&wb) or (a[-2:]==b[-2:] and not a.isascii())
+        check('the Crystal Wilds and the Ember Wastes never share their place word (no "wasteland" for the Crystal Wilds) in any language',not any(shared(a,b) for a,b in r.values()),r)
 
         # ---- low gravity ----
         APEX="""(dx)=>{const D=__DH;D.P1.inv=1e9;const st=(%s)(dx);D.P1.vy=-490;D.P1.onGround=false;D.P1.jumpHeld=true;const y0=D.P1.y;let top=y0,f=0;D.keys[D.KB.jump]=true;

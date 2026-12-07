@@ -114,6 +114,8 @@ async def main():
             # a few hundred ticks with mining and cave monsters
             r=await ev("""(n)=>{const D=__DH,W=D.W,o0=Object.assign({},D.S.ore),cx=W>>1;let mined=0;
               let tx=cx+14,ty=D.surf[tx]+32;D.P1.x=tx*20;D.P1.y=(ty-1)*20-D.P1.h;for(let y=ty-2;y<=ty;y++)for(let x=tx-1;x<=tx+1;x++){D.tiles[y*W+x]=0;D.markDirty(x,y)}
+              // a tunnel 17 tiles to each side so the world's monsters have open floor to come out on whatever the caves look like
+              {const fl=D.tiles[(ty+1)*W+tx]||2;for(let x=tx-17;x<=tx+17;x++){for(let y=ty-2;y<=ty;y++){D.tiles[y*W+x]=0;D.lava[y*W+x]=0;D.markDirty(x,y)}if(!D.tiles[(ty+1)*W+x]||D.lava[(ty+1)*W+x]){D.tiles[(ty+1)*W+x]=fl;D.lava[(ty+1)*W+x]=0}}}
               D.P1.inv=1e9;D.S.caveT=0;let seen=0,maxE=0;const h0=D.core.hp;
               for(let f=0;f<360;f++){D.P1.inv=1e9;if(f%12===0){for(let y=ty-6;y<ty+6;y++)for(let x=tx-6;x<tx+6;x++){const t=D.tiles[y*W+x];if(D.isOreT(t)){D.breakTile(x,y,true);mined++;break}}}
                if(f===120)D.S.caveT=0;D.tick(1);seen=Math.max(seen,D.enemies.filter(e=>e.cave).length);maxE=Math.max(maxE,D.enemies.length)}
@@ -153,7 +155,7 @@ async def main():
         # ---- a save made away loads at home; ore is kept ----
         await ev("()=>__DH.setModeRaw('paused')")
         home=await ev(SNAP)
-        r=await ev("""()=>{const D=__DH;D.setModeRaw('play');D.owTravel(2);D.S.ore.x+=7;const ore=JSON.stringify(D.S.ore);D.drops.push({x:D.P1.x,y:D.P1.y,vx:0,vy:0,k:'i',t:0});D.save();D.setModeRaw('menu');D.newRun(9,'m');const ok=D.load('cz');D.setModeRaw('paused');
+        r=await ev("""()=>{const D=__DH;D.setModeRaw('play');D.owTravel(2);D.S.ore.x+=7;D.drops.push({x:D.P1.x,y:D.P1.y,vx:0,vy:0,k:'i',t:0});const oo=Object.assign({},D.S.ore);oo.i++;const ore=JSON.stringify(oo);D.save();D.setModeRaw('menu');D.newRun(9,'m');const ok=D.load('cz');D.setModeRaw('paused');
           return{ok,away:!!D.AWAY,ore,ore2:JSON.stringify(D.S.ore),pl:Math.abs(D.P1.x-D.core.x)<130}}""")
         r2=await ev(SNAP)
         diff=[k for k in home if home[k]!=r2[k] and k!='npc']  # villagers walk in again from S.vil (NPCS is never saved)

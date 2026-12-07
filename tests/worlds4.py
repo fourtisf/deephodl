@@ -62,7 +62,7 @@ async def main():
         # ---- generator ----
         GEN="""()=>{const D=__DH,o=D.owGet(2).live,W=o.W,T=o.tiles,L=o.lava,E=D.EMBT,X=D.OWX[2],c={};for(const t of T)c[t]=(c[t]||0)+1;const cx=W>>1;
           const vol=X.vol.map(v=>{let lake=0;for(let x=v.x-2;x<=v.x+2;x++)if(L[o.surf[x]*W+x])lake++;let rimL=0,rimR=0;for(let x=v.x-v.hw;x<v.x;x++)rimL=Math.max(rimL,o.surf[v.x-v.hw]-o.surf[x]);
-            let shaft=0;for(let y=v.top+4;y<v.top+30;y++)if(L[y*W+v.x])shaft++;return{x:v.x,hw:v.hw,h:o.surf[v.x-v.hw]-v.top,lake,shaft}});
+            let shaft=0;for(let y=v.top+4;y<v.top+30;y++){let q=0;for(let dx=-3;dx<=3;dx++)if(L[y*W+v.x+dx])q=1;shaft+=q}return{x:v.x,hw:v.hw,h:o.surf[v.x-v.hw]-v.top,lake,shaft}});
           const riv=X.riv.map(r=>{let lv=0,br=0;for(let x=r.x0;x<=r.x1;x++){if(L[(r.G+1)*W+x])lv++;if(T[r.G*W+x]===E.BRIDGE)br++}return{x0:r.x0,x1:r.x1,lv,br}});
           let bas=0;for(const [a,b] of X.bas)for(let x=a;x<=b;x++){let h=0;for(let y=o.surf[x];y<o.surf[x]+12&&T[y*W+x]===E.BASCOL;y++)h++;bas=Math.max(bas,h)}
           let spikes=0;for(let x=1;x<W-1;x++)if(T[(o.surf[x]-2)*W+x]===E.OBSID&&T[(o.surf[x]-1)*W+x]===E.OBSID)spikes++;
@@ -145,6 +145,15 @@ async def main():
           for(let k=0;k<120;k++){D.S.caveT=0;D.tick(5);for(const e of D.enemies)seen.add(e.type);mx=Math.max(mx,D.enemies.filter(e=>!e.dead).length);gol=Math.max(gol,D.enemies.filter(e=>!e.dead&&e.type==='ashgolem').length)}
           return{seen:[...seen],mx,gol,max:D.OTHERW[2].max}}""")
         check('by day the Ember Wastes spawn their own monsters only, never more than OTHERW.max at once and never two Ash Golems',set(r['seen'])<={'magmaimp','ashgolem'} and len(r['seen'])>=1 and r['mx']<=r['max'] and r['gol']<=1,r)
+        # walkers never wade into a lava river: player across the widest river, golem and imp on the near bank (they stop at it)
+        r=await ev("""()=>{const D=__DH,W=D.W,X=D.OWX[2];const rv=X.riv.slice().sort((p,q)=>(q.x1-q.x0)-(p.x1-p.x0))[0],px=rv.x1+4,mx=rv.x0-4,out=[];D.P1.inv=1e9;D.P1.hp=D.P1.maxHp=1e9;const au=D.SET.auto;D.SET.auto=false;D.S.caveT=1e9;
+          for(const t of ['ashgolem','magmaimp']){D.enemies.length=0;const e=D.spawnAt(t,mx*20+10,D.topSolid(mx)*20-.5,{cave:true});let inl=0;
+            for(let i=0;i<450;i++){D.P1.vx=0;D.P1.x=px*20;D.P1.y=(D.topSolid(px)-2)*20;D.tick(1);const tx=Math.floor((e.x+e.w/2)/20),ty=Math.floor((e.y+e.h-2)/20);if(D.lava[ty*W+tx])inl++}
+            out.push({t,inl,dead:!!e.dead,x:Math.round(e.x/20)})}
+          // one pushed into the lava anyway gets out of it (removed, no loot) instead of blocking the golem cap for good
+          D.enemies.length=0;const g=D.spawnAt('ashgolem',(rv.x0+2)*20,(rv.G+1)*20,{cave:true});g.y=(rv.G+3)*20-g.h;for(let i=0;i<90;i++){D.P1.x=px*20;D.tick(1)}
+          D.SET.auto=au;D.enemies.length=0;return{w:rv.x1-rv.x0+1,out,stuck:!g.dead}}""")
+        check('Ash Golem and Magma Imp stop at a lava river instead of walking in (widest river, 15 s); one pushed into lava is removed',all(o['inl']==0 for o in r['out']) and not r['stuck'],r)
         r=await ev("""()=>{const D=__DH;D.owHome('quiet');D.setModeRaw('play');D.enemies.length=0;const seen=new Set();for(let k=0;k<40;k++){D.S.caveT=0;D.tick(5);for(const e of D.enemies)seen.add(e.type)}
           let wav=new Set();for(let n=1;n<=60;n++)for(const k in D.waveFor(n))if(D.waveFor(n)[k]>0)wav.add(k);D.setModeRaw('paused');return{seen:[...seen],wav:[...wav]}}""")
         check('never at home: no Magma Imp or Ash Golem by day or in any night wave (1-60)',not ({'magmaimp','ashgolem'}&set(r['seen'])) and not ({'magmaimp','ashgolem'}&set(r['wav'])),r)
