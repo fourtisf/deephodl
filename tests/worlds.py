@@ -245,9 +245,9 @@ async def main():
         for o in r['out']:
             okw=o['home']==0 and o['sore']==0 and o['deep']>2000 and o['rift']>2000 and o['rore']>50 and o['dart'] and o['mine']>10000 and o['dk'] and o['art'] and o['trk'] and o['sky']
             if o['th']=='crystal': okw=okw and o['step']<=2 and not o['fung'] and o['fz']==0
-            if o['th']=='jungle': okw=okw and o['step']<=2 and o['fung'] and o['fz']>0
+            if o['th']=='jungle': okw=okw and o['step']<=2 and not o['fung'] and o['fz']==0
             if o['th']=='ember': okw=okw and o['slava']>=6 and not o['fung'] and o['fz']==0
-            check(f"{o['th']}: only its own tiles (no home grass, dirt, stone, ice, Basalt or Rift Rock; its own deep rock below 80 m and its own Rift-layer rock below 90 m with Rift Ore drawn on it, deep ore drawn on the deep rock, no ore on the surface line (Crystal Wilds: only the crystal tips of its spires and shrine); the Fungal Caves only in the jungle), its decorations, ore drawn on its rock, cave walls, sky and music; smooth crystal plains / jungle hills / surface lava pools",okw,o)
+            check(f"{o['th']}: only its own tiles (no home grass, dirt, stone, ice, Basalt or Rift Rock; its own deep rock below 80 m and its own Rift-layer rock below 90 m with Rift Ore drawn on it, deep ore drawn on the deep rock, no ore on the surface line (Crystal Wilds: only the crystal tips of its spires and shrine); no Fungal Caves away (the jungle has its own glow grottos)), its decorations, ore drawn on its rock, cave walls, sky and music; smooth crystal plains / jungle hills / surface lava pools",okw,o)
         check('portal screen thumbnails: three different pictures drawn from the worlds',r['same']==3 and all(n>5000 for n in r['thumbs']),r['thumbs'])
         r=await ev("""()=>{const D=__DH,o={};D.setModeRaw('play');for(let n=0;n<3;n++){D.owTravel(n);D.setModeRaw('play');const W=D.W,rk=D.THEMES[D.OTHERW[n].theme].rift;let i=-1;for(let k=(D.SURF+100)*W;k<D.tiles.length;k++)if(D.tiles[k]===rk){i=k;break}
           const x=i%W,y=(i/W)|0,d0=D.S.drill;D.S.drill=0;const no=D.damageTile(x,y,1e6,false),kept=D.tiles[i]===rk;D.S.drill=1;const yes=D.damageTile(x,y,1e6,false);D.S.drill=d0;o[n]={i,no,kept,yes,gone:D.tiles[i]===0};D.owHome('quiet')}return o}""")
