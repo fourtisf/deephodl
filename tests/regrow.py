@@ -3,11 +3,11 @@ CHROME=os.environ.get("CHROME") or None
 GAME=(pathlib.Path(__file__).resolve().parent.parent/"game"/"index.html").as_uri()
 import asyncio
 from playwright.async_api import async_playwright
-# v1.7 ore regrowth: when the ore left drops below 25% of the ore at world creation (S.ore0), each dawn turns natural rock into
-# new veins (6 of 3-5 tiles on a Medium world, scaled by W/240), with the ore picked by depth, at least 15 tiles from the Core and
+# v1.7 ore regrowth: when the ore left drops below 50% of the ore at world creation (S.ore0), each dawn turns natural rock into
+# new veins (10 of 3-5 tiles on a Medium world, scaled by W/240), with the ore picked by depth, at least 15 tiles from the Core and
 # never on any player's screen. Not in Daily or Weekly. Note: __DH.tick(n) runs n frames of 1/30 s.
 SETUP="""(a)=>{const D=__DH;D.setModeRaw('menu');D.META.sel.mode=a[1]||'cozy';D.META.sel.diff=0;D.META.sel.curses=[];D.META.sel.char='miner';D.META.sel.coop=a[3]?1:0;D.start(a[0],a[2]||'m');D.setModeRaw('play');D.S.tip=null;D.S.tut=-1;
-  D.enemies.length=0;D.S.spawnQ=[];D.S.caveT=1e9;D.S.phase='day';D.TQ.length=0;D.turrets.length=0}"""
+  D.enemies.length=0;D.S.spawnQ=[];D.S.caveT=1e9;D.S.phase='day';D.TQ.length=0;D.turrets.length=0;D.S.land.d=1e9}"""  # land.d: no New Lands here (tests/newland.py)
 # Turns ore into stone until only the given share of the start ore is left (Rift Ore is not counted and stays).
 STRIP="""(keep)=>{const D=__DH,t=D.tiles,ids=[];for(let i=0;i<t.length;i++)if(D.isOreT(t[i]))ids.push(i);const goal=Math.floor(D.S.ore0*keep);
   for(let k=0;ids.length-k>goal;k++){t[ids[k]]=3}return{left:D.oreCount(),start:D.S.ore0}}"""
@@ -46,21 +46,21 @@ async def main():
             if not ok: fails.append(name)
         await pg.goto(GAME);await ev("()=>{localStorage.clear();localStorage.setItem('deephold_tut','1')}");await pg.reload();await pg.wait_for_function("()=>!!window.__DH")
 
-        # ---- the start count and the 25% rule ----
+        # ---- the start count and the 50% rule ----
         await ev(SETUP,[777,'cozy','m'])
         st=await ev("()=>{const D=__DH;return{ore0:D.S.ore0,now:D.oreCount(),keys:D.SAVE_KEYS?D.SAVE_KEYS.includes('ore0'):null,on:D.regrowOn(),R:D.REGROW}}")
         check('a new world stores its starting ore count',st['ore0']>200 and st['ore0']==st['now'] and not st['on'],st)
-        check('the numbers live in REGROW',st['R']['pct']==.25 and st['R']['veins']==6 and st['R']['len']==[3,5] and st['R']['core']==15,st['R'])
-        await ev(STRIP,.3)
+        check('the numbers live in REGROW',st['R']['pct']==.5 and st['R']['veins']==10 and st['R']['len']==[3,5] and st['R']['core']==15,st['R'])
+        await ev(STRIP,.6)
         r=await ev(RUN,'direct')
-        check('no regrowth while the ore left is at or above 25% of the start',r['got']==0 and r['n']==0 and not r['on'],r)
+        check('no regrowth while the ore left is at or above 50% of the start',r['got']==0 and r['n']==0 and not r['on'],r)
         await ev(SETUP,[777,'cozy','m'])
-        await ev(STRIP,.3)
+        await ev(STRIP,.6)
         r=await ev(RUN,'dawn')
-        check('a dawn with 30% ore left adds nothing and shows no message',r['n']==0 and not r['msg'],r)
+        check('a dawn with 60% ore left adds nothing and shows no message',r['n']==0 and not r['msg'],r)
 
         # ---- a dawn after most ore is gone, every world size ----
-        for sz,want in [('s',5),('m',6),('l',8)]:
+        for sz,want in [('s',8),('m',10),('l',13)]:
             await ev(SETUP,[4242,'cozy',sz])
             await ev(STRIP,.1)
             r=await ev(RUN,'direct')
@@ -74,7 +74,7 @@ async def main():
             for d in range(2,6):
                 await ev("(d)=>{__DH.S.day=d}",d)
                 r=await ev(RUN,'direct')
-                allok=allok and r['got']==6 and r['nbad']==0 and r['minC']>=15
+                allok=allok and r['got']==10 and r['nbad']==0 and r['minC']>=15
                 if r['nbad']: det.append(r)
                 for k in tot: tot[k]+=r['ores'][k]
         check('Challenge, 3 seeds x 4 dawns: all rules hold; Copper, Iron and Crystal all appear',allok and tot['c']>0 and tot['i']>0 and tot['x']>0,[tot,det[:2]])
@@ -95,19 +95,19 @@ async def main():
         await ev(STRIP,.1)
         cp=await ev("""()=>{const D=__DH,p=D.P2;if(!p)return null;const tx=Math.floor(D.W*.15);p.x=tx*20;p.y=(D.surf[tx]+40)*20;return{x:p.x,y:p.y}}""")
         r=await ev(RUN,'direct')
-        check('co-op: no new vein tile on player 2\'s screen either',cp is not None and r['got']==6 and r['nbad']==0,[cp,r])
+        check('co-op: no new vein tile on player 2\'s screen either',cp is not None and r['got']==10 and r['nbad']==0,[cp,r])
 
         # ---- the dawn message, the map, Peaceful, Daily and Weekly ----
         await ev(SETUP,[777,'cozy','m'])
         await ev(STRIP,.1)
         r=await ev(RUN,'dawn')
-        check('a Cozy dawn adds veins and queues the morning message',r['n']>=18 and r['msg'] and r['nbad']==0,r)
+        check('a Cozy dawn adds veins and queues the morning message',r['n']>=30 and r['msg'] and r['nbad']==0,r)
         msgs=await ev("()=>{const D=__DH,o=[];for(const l of Object.keys(D.L)){D.setLang(l);o.push(D.T('rg_near'))}D.setLang('en');return o}")
         check('the message exists in every language',len(set(msgs))==len(msgs)>=8 and all(msgs),msgs)
         await ev(SETUP,[777,'peace','m'])
         await ev(STRIP,.1)
         r=await ev(RUN,'peace')
-        check('Peaceful: a dawn adds veins too',r['n']>=18 and r['msg'] and r['nbad']==0,r)
+        check('Peaceful: a dawn adds veins too',r['n']>=30 and r['msg'] and r['nbad']==0,r)
         for m in ['daily','weekly']:
             await ev(SETUP,[0,m,'m'])
             await ev(STRIP,.05)
@@ -116,7 +116,7 @@ async def main():
         await ev(SETUP,[777,'challenge','m'])
         await ev(STRIP,.1)
         r=await ev(RUN,'dawn')
-        check('Challenge: a dawn adds veins',r['n']>=18 and r['msg'],r)
+        check('Challenge: a dawn adds veins',r['n']>=30 and r['msg'],r)
 
         # ---- a dead player at dawn: the screen at the respawn point next to the Core stays free too ----
         await ev(SETUP,[777,'cozy','m'])
@@ -166,7 +166,7 @@ async def main():
         z=await ev("""()=>{const D=__DH;D.S.ore0=1;for(let i=0;i<D.tiles.length;i++)if(D.isOreT(D.tiles[i]))D.tiles[i]=3;D.P.x=D.core.x+60;D.P.y=D.core.y+D.core.h-D.P.h-2;D.save();
           const d=JSON.parse(localStorage.getItem('deephold_save'));delete d.S.ore0;localStorage.setItem('deephold_save',JSON.stringify(d));D.setModeRaw('menu');const ok=D.load('cz');D.setModeRaw('play');
           const o0=D.S.ore0,on=D.regrowOn(),got=D.regrowDawn();D.save();const again=JSON.parse(localStorage.getItem('deephold_save')).S.ore0;return{ok,o0,est:Math.round(D.W*D.REGROW.est),on,got,again}}""")
-        check('an old save with no ore left gets an estimated start and regrows',z['ok'] and z['o0']==z['est']>1000 and z['on'] and z['got']==6 and z['again']==z['o0'],z)
+        check('an old save with no ore left gets an estimated start and regrows',z['ok'] and z['o0']==z['est']>1000 and z['on'] and z['got']==10 and z['again']==z['o0'],z)
         await ev("()=>{__DH.setModeRaw('menu');localStorage.removeItem('deephold_save')}")
 
         await pg.wait_for_timeout(300);await b.close()

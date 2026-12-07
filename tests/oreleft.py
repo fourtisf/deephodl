@@ -5,7 +5,7 @@ import asyncio
 from playwright.async_api import async_playwright
 # Ore left: the big map's "Ore left" panel (left / right of the Core, deep), the "New ore" markers on veins grown back at dawn,
 # the dawn toast that names the nearest one, and the once-per-day tip + edge arrow when the area around the Core is mined out.
-# All of it is UI only (ORELEFT); REGROW stays as ALFA approved it. Note: __DH.tick(n) runs n frames of 1/30 s.
+# All of it is UI only (ORELEFT); REGROW holds ALFA's approved numbers (pct .5, veins 10). Note: __DH.tick(n) runs n frames of 1/30 s.
 SETUP="""(a)=>{const D=__DH;D.setModeRaw('menu');D.META.sel.mode=a[1]||'cozy';D.META.sel.diff=0;D.META.sel.curses=[];D.META.sel.char='miner';D.META.sel.coop=a[3]?1:0;D.start(a[0],a[2]||'m');D.setModeRaw('play');D.S.tip=null;D.S.tut=-1;
   D.enemies.length=0;D.S.spawnQ=[];D.S.caveT=1e9;D.S.phase='day';D.TQ.length=0;D.turrets.length=0;D.SET.hints=true}"""
 # Region of a tile, counted here on its own (not with the game's helper): deep from ORELEFT.deep, else left/right of the Core column.
@@ -39,7 +39,7 @@ async def main():
 
         # ---- UI-only table, gameplay numbers untouched ----
         r=await ev("()=>({O:__DH.ORELEFT,R:__DH.REGROW})")
-        check('ORELEFT holds the UI tuning; REGROW is unchanged',r['O']['deep']==50 and r['O']['wait']>0 and r['R']=={'pct':.25,'veins':6,'len':[3,5],'core':15,'cu':30,'fe':60,'feCu':.2,'deepX':.3,'margin':2,'est':6.4},r)
+        check('ORELEFT holds the UI tuning; REGROW has the approved numbers',r['O']['deep']==50 and r['O']['wait']>0 and r['R']=={'pct':.5,'veins':10,'len':[3,5],'core':15,'cu':30,'fe':60,'feCu':.2,'deepX':.3,'margin':2,'est':6.4},r)
 
         # ---- map panel: levels per region in a constructed world ----
         await ev(SETUP,[777,'cozy','m'])
