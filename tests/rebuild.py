@@ -1,0 +1,190 @@
+import os,sys,pathlib,json
+CHROME=os.environ.get("CHROME") or None
+GAME=(pathlib.Path(__file__).resolve().parent.parent/"game"/"index.html").as_uri()
+import asyncio
+from playwright.async_api import async_playwright
+# v1.8.2 rearrange (ALFA: "reset semua senjata ... ditata ulang sama blok-bloknya"): take turrets and built blocks away to lay
+# the base out again. Nothing is paid out and nothing is lost: a picked-up turret goes into the turret bag (S.bag, saved) with its
+# level, mastery, spent ore (sell value) and health, and is placed again for free; a built block goes back to Blocks.
+# Pick up one ({K_lift}: G, pad D-pad left, touch button) starts placing it at once (cancel = into the bag); "Rearrange all" in the
+# Shop (ask() first) bags every turret and gives every built block back. By day, at home, not in the tutorial. Re-placing never
+# counts as building (t10 achievement, guide, S.blocksPlaced, META.st). The night briefing names bag turrets that are not placed.
+LANGS=['en','id','es','zh','pt','ru','de','ja']
+NEW=['act_lift','tt_lift','bg_title','bg_n','bg_sub','bg_empty','bg_free','rb_all','rb_ask_t','rb_ask_s','rb_yes','rb_done','rb_none','rb_night','rb_away','rb_tut','rb_lift','rb_back','rb_place','rb_left','adv_r_bag']
+async def main():
+    async with async_playwright() as p:
+        b=await p.chromium.launch(executable_path=CHROME)
+        pg=await b.new_page(viewport={'width':1280,'height':760});errs=[];fails=[]
+        pg.on('pageerror',lambda e: errs.append('PAGEERROR: '+str(e)))
+        pg.on('console',lambda m: errs.append('CONSOLE: '+m.text) if m.type=='error' else None)
+        ev=pg.evaluate
+        def check(name,ok,detail=''):
+            print(('ok   ' if ok else 'FAIL ')+name+(f' -> {detail}' if detail!='' else ''))
+            if not ok: fails.append(name)
+        await pg.goto(GAME);await pg.wait_for_timeout(300)
+        await ev("()=>{localStorage.clear();localStorage.setItem('deephold_tut','1');localStorage.setItem('deephold_meta',JSON.stringify({shards:0}))}")
+        await pg.reload();await pg.wait_for_timeout(500)
+        await ev("()=>{const D=__DH;D.META.sel.mode='cozy';D.start(777,'m');D.S.tip=null;D.TQ.length=0;Object.assign(D.S.ore,{c:5000,i:5000,x:500,b:40});D.P.inv=1e9}");await pg.wait_for_timeout(200)
+        TOAST="()=>document.getElementById('toast').textContent"
+        # place turrets on the surface next to the Core: Bolt (upgraded to 3 + mastery, damaged), Frost
+        PLACE="""(dx)=>{const D=__DH,cc=Math.floor((D.core.x+D.core.w/2)/20)+dx;let ty=0;while(ty<D.H-1&&!D.tiles[(ty+1)*D.W+cc])ty++;D.mouse.x=cc*20+10-D.cam.x;D.mouse.y=ty*20+10-D.cam.y;D.mouse.mt=0;return D.tryPlace()}"""
+        await ev("()=>__DH.buy('t:bolt')");await ev(PLACE,6)
+        await ev("()=>__DH.buy('t:frost')");await ev(PLACE,-6)
+        st=await ev("""()=>{const D=__DH,t=D.turrets.find(x=>x.type==='bolt');D.upgradeTurret(t);D.upgradeTurret(t);D.pickMast?0:0;if(D.MAST&&D.MAST.bolt){t.m='a';t.spent=D.addCost?D.addCost(t.spent,D.MAST.bolt.cost):t.spent}
+          t.hp=Math.round(t.maxHp*.4);return{n:D.turrets.length,lvl:t.lvl,m:t.m||null,hp:t.hp,max:t.maxHp}}""")
+        check('two turrets placed, the Bolt is level 3 and damaged',st['n']==2 and st['lvl']==3 and st['hp']<st['max'],st)
+
+        # ---- keys: keyboard G, pad D-pad left, a touch button, in the settings lists
+        k=await ev("""()=>{const D=__DH;return{kb:D.KB.lift,def:D.DEF_KB.lift,dup:Object.keys(D.KB).filter(a=>a!=='lift'&&D.KB[a]===D.KB.lift),acts:D.ACTS.includes('lift'),pacts:D.PACTS.includes('lift'),pb:D.PB.lift,
+          pbu:new Set(D.PACTS.map(a=>D.PB[a])).size===D.PACTS.length,tb:!!document.getElementById('tbLift'),tba:(document.getElementById('tbLift')||{}).dataset.a,padk:D.PADK.includes('data-bag'),kl:D.KL('lift')}}""")
+        check('lift key: G by default, free, rebindable (ACTS), pad D-pad left (PACTS), touch button',k['kb']=='g' and k['def']=='g' and not k['dup'] and k['acts'] and k['pacts'] and k['pb']==14 and k['pbu'] and k['tb'] and k['tba']=='lift' and k['padk'] and k['kl']=='G',k)
+
+        # ---- pick up one: hover + G
+        snap="""()=>{const D=__DH,st=Object.assign({},D.META.st);delete st.time;return JSON.stringify({ore:D.S.ore,own:D.S.owned,st,ach:D.META.ach,bp:D.S.blocksPlaced,q:D.S.quest})}"""
+        s0=await ev(snap)
+        r=await ev("""()=>{const D=__DH,t=D.turrets.find(x=>x.type==='bolt');window.__sv=JSON.stringify(D.sellValue(t));window.__t={lvl:t.lvl,m:t.m||null,hp:t.hp,spent:JSON.stringify(t.spent)};
+          D.setModeRaw('play');D.S.hover=t;D.onPress(D.KB.lift);return{pl:!!(D.S.placing&&D.S.placing.bag),n:D.turrets.length,lvl:D.S.placing&&D.S.placing.lvl}}""")
+        t=await ev(TOAST)
+        check('pointing at a turret and pressing G lifts it and starts placing it',r['pl'] and r['n']==1 and r['lvl']==3,r)
+        check('the toast says how to place it and how to cancel into the bag',('Bolt' in t) and ('free' in t),t)
+        r=await ev(PLACE,10)
+        r=await ev("""()=>{const D=__DH,t=D.turrets.find(x=>x.type==='bolt');return{lvl:t.lvl,m:t.m||null,hp:t.hp,spent:JSON.stringify(t.spent),sv:JSON.stringify(D.sellValue(t)),pl:D.S.placing,max:t.maxHp}}""")
+        o=await ev("()=>window.__t");sv=await ev("()=>window.__sv")
+        check('placed again: same level, mastery, health (not repaired) and spent ore',r['lvl']==o['lvl'] and r['m']==o['m'] and r['hp']==o['hp'] and r['spent']==o['spent'] and r['pl'] is None,[r,o])
+        check('the sell value is the same as before',r['sv']==sv,[r['sv'],sv])
+        s1=await ev(snap)
+        check('moving a turret costs nothing and counts nothing (ore, owned, META.st, achievements, blocks, quest)',s0==s1,[s0,s1])
+
+        # ---- cancel puts it in the bag; the Shop shows the bag; one click places it for free
+        r=await ev("""()=>{const D=__DH,t=D.turrets.find(x=>x.type==='frost');D.liftTurret(t);D.cancelPlace();return{bag:D.S.bag.length,n:D.turrets.length,pl:D.S.placing}}""")
+        t=await ev(TOAST)
+        check('cancel puts the lifted turret into the bag',r['bag']==1 and r['n']==1 and r['pl'] is None,r)
+        check('the cancel toast says it is back in the bag',t=='Back in the turret bag',t)
+        r=await ev("""()=>{const D=__DH;D.openShop();const w=document.getElementById('bagW'),bt=w.querySelector('[data-bag="0"]'),all=w.querySelector('[data-bag="all"]');return{txt:w.innerText,bt:!!bt,dis:bt&&bt.disabled,all:!!all,badge:document.getElementById('sbDef').textContent,mode:D.mode}}""")
+        check('the Shop shows the turret bag with the Frost turret, a free label and the Rearrange all button',r['bt'] and not r['dis'] and r['all'] and 'Frost' in r['txt'] and 'FREE' in r['txt'] and 'Rearrange all' in r['txt'],r)
+        s0=await ev(snap)
+        await pg.click('#bagW [data-bag="0"]');await pg.wait_for_timeout(150)
+        r=await ev("()=>{const D=__DH;return{mode:D.mode,pl:!!(D.S.placing&&D.S.placing.bag),bag:D.S.bag.length}}")
+        check('clicking a bag turret closes the Shop and starts placing it',r['mode']=='play' and r['pl'] and r['bag']==0,r)
+        sp=await ev("()=>{const D=__DH;D.FF||D.buildFF();const r=D.psGet();return r.spots.length}")
+        check('placement spots are offered for a bag turret',sp>0,sp)
+        await ev(PLACE,-9)
+        s1=await ev(snap)
+        check('placing from the bag is free (ore and owned unchanged)',s0==s1 and await ev("()=>__DH.turrets.length")==2,[s0,s1])
+
+        # ---- t10 and the guide: re-placing does not count
+        r=await ev("""()=>{const D=__DH;delete D.META.ach.t10;const cc=Math.floor((D.core.x+D.core.w/2)/20);const extra=[];for(let k=0;k<9;k++){const t=D.makeTurret('bolt',cc+14+k,5,1);D.turrets.push(t);extra.push(t)}
+          const n=D.turrets.length;D.liftTurret(extra[0]);let ty=4;D.mouse.x=(cc+14)*20+10-D.cam.x;D.mouse.y=5*20+10-D.cam.y;D.tiles[6*D.W+cc+14]=D.tiles[6*D.W+cc+14]||3;D.tryPlace();
+          const out={n,after:D.turrets.length,t10:!!D.META.ach.t10};for(const t of extra){const i=D.turrets.indexOf(t);if(i>=0)D.turrets.splice(i,1)}const back=D.turrets.filter(t=>t.tx>=cc+14&&t.ty===5);for(const t of back)D.turrets.splice(D.turrets.indexOf(t),1);return out}""")
+        check('re-placing a bag turret never unlocks the 10-turret achievement',r['n']==11 and r['after']==11 and not r['t10'],r)
+        r=await ev("""()=>{const D=__DH;D.gdStart();const g=D.GD;const it=g?JSON.stringify(g.it.map(x=>x.d)):'';const t=D.turrets[0];if(D.mode==='shop')D.closeShop(true);D.liftTurret(t);const gd=D.GD;D.cancelPlace();D.bagPlace(D.S.bag.length-1);D.mouse.x=t.x+10-D.cam.x;D.mouse.y=t.y+10-D.cam.y;D.tryPlace();return{had:!!g,gd:gd,n:D.turrets.length}}""")
+        check('picking up a turret ends the shopping-list guide (no guide step counted)',r['gd'] is None and r['n']==2,r)
+
+        # ---- rearrange all
+        r=await ev("""()=>{const D=__DH,W=D.W,cc=Math.floor((D.core.x+D.core.w/2)/20);const out=[];
+          D.S.ore.b=40;D.P.useCd=0;const sty=[0,1,2,3,4,5,6];let y0=0;while(!D.tiles[(y0+1)*W+cc+16])y0++;
+          D.P.x=(cc+17)*20;D.P.y=(y0-8)*20;
+          for(let s=0;s<sty.length;s++)for(let h=0;h<2;h++){const tx=cc+12+s,ty=y0-6-h;D.S.bst=s;D.P.useCd=0;D.P.x=tx*20-60;D.placeBlock({x:tx*20+10,y:ty*20+10})}
+          for(let h=0;h<4;h++){const tx=cc-14,ty=y0-h;D.tiles[ty*W+tx]=8;D.markDirty(tx,ty)}
+          if(!D.torches.size){D.torches.add((y0-3)*W+cc+3)}
+          return{b:D.S.ore.b,placed:D.S.blocksPlaced}}""")
+        await ev("()=>{const D=__DH;if(D.S.deco&&!D.S.deco.plot&&D.addPlot)try{D.addPlot()}catch(e){}}")
+        pre=await ev("""()=>{const D=__DH;let nb=0;const nat=[];for(let i=0;i<D.tiles.length;i++){if(D.isBuilt(D.tiles[i]))nb++;}
+          window.__pre={tiles:Array.from(D.tiles),torches:[...D.torches].sort().join(),deco:JSON.stringify(D.S.deco),farm:JSON.stringify(D.S.farm),core:JSON.stringify({x:D.core.x,y:D.core.y,hp:D.core.hp}),portal:JSON.stringify(D.S.portal),b:D.S.ore.b,tv:D.TVER,turrets:D.turrets.map(t=>JSON.stringify({type:t.type,lvl:t.lvl,m:t.m||null,hp:t.hp,spent:t.spent}))};
+          D.buildFF();window.__ff=Array.from(D.FF);return{nb,nt:D.turrets.length,b:D.S.ore.b}}""")
+        check('a base with turrets and built blocks of every style',pre['nb']>=10 and pre['nt']==2,pre)
+        await ev("()=>{const D=__DH;D.openShop()}")
+        await pg.click('#bagW [data-bag="all"]');await pg.wait_for_timeout(150)
+        a=await ev("()=>({mode:__DH.mode,t:document.getElementById('askS').textContent,no:document.activeElement&&document.activeElement.id})")
+        check('Rearrange all asks first, naming the turrets and blocks',a['mode']=='ask' and str(pre['nt']) in a['t'] and str(pre['nb']) in a['t'],a)
+        await ev("()=>{document.getElementById('askNo').click()}");await pg.wait_for_timeout(100)
+        check('Cancel changes nothing',await ev("()=>__DH.turrets.length")==2 and await ev("()=>__DH.mode")=='shop')
+        await pg.click('#bagW [data-bag="all"]');await pg.wait_for_timeout(150)
+        await ev("()=>{document.getElementById('askYes').click()}");await pg.wait_for_timeout(150)
+        r=await ev("""()=>{const D=__DH,p=window.__pre;let nat=0,left=0;for(let i=0;i<D.tiles.length;i++){if(D.isBuilt(D.tiles[i]))left++;if(!D.isBuilt(p.tiles[i])&&p.tiles[i]!==D.tiles[i])nat++;else if(D.isBuilt(p.tiles[i])&&D.tiles[i]!==0)nat++}
+          return{mode:D.mode,nt:D.turrets.length,bag:D.S.bag.map(o=>JSON.stringify({type:o.type,lvl:o.lvl,m:o.m||null,hp:o.hp,spent:o.spent})),b:D.S.ore.b,left,nat,
+           torches:[...D.torches].sort().join()===p.torches,deco:JSON.stringify(D.S.deco)===p.deco,farm:JSON.stringify(D.S.farm)===p.farm,core:JSON.stringify({x:D.core.x,y:D.core.y,hp:D.core.hp})===p.core,portal:JSON.stringify(D.S.portal)===p.portal,dirty:D.ffDirty,tv:D.TVER>p.tv,html:document.getElementById('bagW').innerText}}""")
+        pret=await ev("()=>window.__pre.turrets")
+        check('every turret is in the bag, as it was',r['nt']==0 and sorted(r['bag'])==sorted(pret),[r['bag'],pret])
+        check('every built block is gone and refunded exactly',r['left']==0 and r['b']==pre['b']+pre['nb'],[r['b'],pre])
+        check('natural tiles, torches, village/farm decorations, the Core and the portal are untouched',r['nat']==0 and r['torches'] and r['deco'] and r['farm'] and r['core'] and r['portal'],r)
+        check('the flow field is marked for a rebuild (tiles changed)',r['dirty'] and r['tv'],r)
+        ff=await ev("()=>{const D=__DH;D.buildFF();const a=window.__ff;let d=0;for(let i=0;i<a.length;i++)if(a[i]!==D.FF[i])d++;return d}")
+        check('after the rebuild the flow field differs where the walls were',ff>0,ff)
+        check('back in the Shop, the bag lists both turrets',r['mode']=='shop' and r['html'].count('FREE')==2,r['html'])
+        t=await ev(TOAST)
+        check('a toast says how many turrets went to the bag and Blocks came back',str(pre['nb']) in t and "bag" in t,t)
+        r=await ev("""()=>{const D=__DH;D.closeShop();const cc=Math.floor((D.core.x+D.core.w/2)/20);let y0=0;while(!D.tiles[(y0+1)*D.W+cc+16])y0++;const bp=D.S.blocksPlaced,rf=D.S.bRef,b=D.S.ore.b;D.S.bst=0;D.P.useCd=0;D.P.x=(cc+16)*20-60;D.P.y=(y0-8)*20;D.placeBlock({x:(cc+16)*20+10,y:(y0-5)*20+10});return{bp:D.S.blocksPlaced-bp,rf:rf-D.S.bRef,b:b-D.S.ore.b}}""")
+        check('a Block given back by Rearrange all does not count as a new placed block (quest counter)',r['bp']==0 and r['rf']==1 and r['b']==1,r)
+        r=await ev("()=>{const D=__DH;D.rebuildAll();const n=D.S.bag.length;D.turrets.length;return{n,none:D.rbCount()}}")
+        await ev("()=>{__DH.rebuildAsk()}");t=await ev(TOAST)
+        check('with nothing left, Rearrange all just says so',await ev("()=>__DH.mode")=='play' and 'Nothing' in t,t)
+
+        # ---- save and load with the bag (and a bag turret waiting to be placed)
+        r=await ev("""()=>{const D=__DH;const b0=JSON.stringify(D.S.bag);D.bagPlace(0);D.save();const raw=JSON.parse(localStorage.getItem('deephold_save'));D.setModeRaw('menu');D.load('cz');D.setModeRaw('play');
+          return{saved:raw.S.bag.length,b0:JSON.parse(b0).length,now:D.S.bag.length,same:JSON.stringify(D.S.bag.slice().sort((a,b)=>a.type<b.type?-1:1))===JSON.stringify(JSON.parse(b0).sort((a,b)=>a.type<b.type?-1:1)),pl:D.S.placing}}""")
+        check('a save made while placing a bag turret keeps it in the bag; load restores the bag exactly',r['saved']==r['b0'] and r['now']==r['b0'] and r['same'] and r['pl'] is None,r)
+        r=await ev("""()=>{const D=__DH;D.save();const raw=JSON.parse(localStorage.getItem('deephold_save'));delete raw.S.bag;delete raw.S.bRef;localStorage.setItem('deephold_save',JSON.stringify(raw));D.setModeRaw('menu');const ok=D.load('cz');D.setModeRaw('play');return{ok,bag:D.S.bag,rf:D.S.bRef}}""")
+        check('an old save without a bag loads with an empty bag',r['ok'] and r['bag']==[] and r['rf']==0,r)
+        r=await ev("""()=>{const D=__DH;return D.bagFix([{type:'bolt',lvl:9,hp:'x',m:'zz'},{type:'nope'},null,{type:'frost',lvl:2,spent:{c:30},hp:40,m:'a'}])}""")
+        check('bagFix repairs bad bag entries',len(r)==2 and r[0]['lvl']==3 and 'hp' not in r[0] and 'm' not in r[0] and r[1]['hp']==40,r)
+
+        # ---- briefing: bag turrets are not defense and get a line
+        r=await ev("""()=>{const D=__DH;D.S.bag=[];const t=D.makeTurret('bolt',Math.floor((D.core.x+D.core.w/2)/20)+6,D.surf[Math.floor((D.core.x+D.core.w/2)/20)+6]-1,1);D.turrets.push(t);D.ADVC=null;const a=D.advGet(true).dps;
+          D.liftTurret(t);D.cancelPlace();D.ADVC=null;const ad=D.advGet(true),b=ad.dps,recs=D.advRecs(ad,D.slPlan()).map(x=>x.t);return{a,b,recs,bag:D.S.bag.length}}""")
+        check('the briefing does not count bag turrets as defense',r['b']<r['a'],r)
+        check('the briefing names the turrets in the bag and the Shop key',any('Turrets still in your bag, not placed: 1' in x and 'B' in x for x in r['recs']),r['recs'])
+
+        # ---- night: refused with a toast, the bag stays
+        r=await ev("""()=>{const D=__DH;D.setModeRaw('play');D.startNight();const t=D.turrets[0]||D.makeTurret('bolt',5,5,1);if(!D.turrets.length)D.turrets.push(t);D.S.hover=t;D.onPress(D.KB.lift);const tl=document.getElementById('toast').textContent;
+          const ra=D.rebuildAll();return{phase:D.S.phase,pl:D.S.placing,tl,ra,bag:D.S.bag.length,n:D.turrets.length}}""")
+        check('at night pick-up is refused with a toast and Rearrange all does nothing; the bag stays',r['phase']=='night' and r['pl'] is None and 'night' in r['tl'] and r['ra'] is None and r['bag']==1,r)
+        tip=await ev("()=>{const D=__DH;D.openShop();const s=document.getElementById('bagW').innerText,all=document.querySelector('#bagW [data-bag=\"all\"]').disabled;D.closeShop();return{s,all}}")
+        check('in the Shop at night Rearrange all is off and says why',tip['all'] and 'night' in tip['s'],tip)
+
+        # ---- tutorial refusal
+        r=await ev("()=>{const D=__DH,o=D.S.tut;D.S.tut=2;const a=D.rbOk(true),w=D.rbWhy();D.S.tut=o;return{a,w}}")
+        check('not in the tutorial',not r['a'] and r['w']=='rb_tut',r)
+
+        # ---- pad (D-pad left) and touch button
+        await ev("""()=>{const D=__DH;D.setModeRaw('menu');localStorage.removeItem('deephold_save');D.META.sel.mode='cozy';D.start(778,'m');D.S.tip=null;D.TQ.length=0;Object.assign(D.S.ore,{c:999,i:999,x:99})}""")
+        await ev("()=>__DH.buy('t:bolt')");await ev(PLACE,6)
+        await ev("""()=>{window.__gp={id:'Mock Xbox Controller',connected:true,axes:[0,0,0,0],buttons:Array.from({length:17},()=>({pressed:false,value:0}))};navigator.getGamepads=()=>[window.__gp]}""")
+        r=await ev("""()=>{const D=__DH;D.setModeRaw('play');D.pollPad();D.S.hover=D.turrets[0];window.__gp.buttons[14].pressed=true;window.__gp.buttons[14].value=1;D.pollPad();window.__gp.buttons[14].pressed=false;window.__gp.buttons[14].value=0;D.pollPad();
+          return{pl:!!(D.S.placing&&D.S.placing.bag),n:D.turrets.length,kl:D.KL('lift')}}""")
+        check('the pad button (D-pad left) picks up the pointed turret; labels follow the pad',r['pl'] and r['n']==0 and r['kl']=='D-PAD ←',r)
+        r=await ev("""()=>{const D=__DH;D.cancelPlace();D.bagPlace(0);const t=D.S.placing;return !!t}""")
+        await ev(PLACE,6)
+        r=await ev("""()=>{const D=__DH;D.setDev('kb');D.S.hover=D.turrets[0];D.touchLabels();const b=document.getElementById('tbLift');b.dispatchEvent(new Event('touchstart',{cancelable:true}));return{pl:!!(D.S.placing&&D.S.placing.bag),txt:b.textContent}}""")
+        check('the touch button picks up the turret and shows the key',r['pl'] and r['txt']=='G',r)
+        await ev("()=>{__DH.cancelPlace()}")
+
+        # ---- away: refused
+        r=await ev("""()=>{const D=__DH;D.bagPlace(0);await0=0;return 1}""".replace('await0=0;',''))
+        await ev(PLACE,6)
+        r=await ev("""()=>{const D=__DH;D.S.day=12;D.tick(75);D.villageDawn();const ok=D.owTravel(0);D.setModeRaw('play');const w=D.rbWhy(),ra=D.rebuildAll(),bp=D.bagPlace(0);D.S.bag.push({type:'bolt',lvl:1,spent:{c:8}});const bp2=D.bagPlace(0);const out={ok,away:!!D.AWAY,w,ra,bp2};D.S.bag.pop();D.owHome();return out}""")
+        check('in another world pick-up, Rearrange all and placing from the bag are refused',(not r['ok'] and not r['away']) or (r['w']=='rb_away' and r['ra'] is None and r['bp2'] is False),r)
+
+        # ---- old pad map that already uses D-pad left, old key map that uses G
+        await ev("()=>{__DH.setModeRaw('menu');localStorage.setItem('deephold_set',JSON.stringify({pb:{jump:0,shop:3,swap:2,recall:1,map:8,night:14,talk:10,journal:11,up:13},kb:{photo:'g'}}))}")
+        await pg.reload();await pg.wait_for_timeout(500)
+        r=await ev("()=>{const D=__DH;return{night:D.PB.night,lift:D.PB.lift,uniq:new Set(D.PACTS.map(a=>D.PB[a])).size===D.PACTS.length,kl:D.KB.lift,ph:D.KB.photo}}")
+        check('an old pad map keeps its buttons and lift gets a free one; an old key map on G gets V for lift',r['night']==14 and r['lift']!=14 and r['uniq'] and r['kl']=='v' and r['ph']=='g',r)
+
+        # ---- every language has the new strings with the same placeholders
+        r=await ev("""(keys)=>{const D=__DH,L=D.L,out=[];const ph=s=>(String(s).match(/\\{[A-Za-z_]+\\}/g)||[]).sort().join();for(const k of keys){const e=L.en[k];for(const l of ['id','es','zh','pt','ru','de','ja']){const v=L[l][k];if(v===undefined)out.push(l+':'+k+' missing');else if(ph(v)!==ph(e))out.push(l+':'+k+' placeholders');else if(v===e)out.push(l+':'+k+' english')}}return out}""",NEW)
+        check('all 8 languages have the new strings, same placeholders, translated',r==[],r)
+
+        # ---- German and Russian fit at 844x390 (Shop with a bag)
+        await pg.set_viewport_size({'width':844,'height':390})
+        for lang in ['de','ru']:
+            r=await ev("""(lang)=>{const D=__DH;D.setLang?D.setLang(lang):0;localStorage.removeItem('deephold_save');D.META.sel.mode='cozy';D.start(779,'m');D.S.tip=null;D.TQ.length=0;D.S.bag=[{type:'bolt',lvl:3,m:'a',spent:{c:9}},{type:'frost',lvl:1,spent:{c:9}},{type:'mortar',lvl:2,spent:{c:9}}];D.openShop();
+              const w=document.getElementById('bagW'),r=w.getBoundingClientRect();let over=0;for(const el of w.querySelectorAll('*')){const q=el.getBoundingClientRect();if(q.right>r.right+1||q.left<r.left-1)over++;if(el.scrollWidth>el.clientWidth+1&&getComputedStyle(el).overflow!=='visible')over++}
+              const res={lang:D.LANG,over,sw:document.documentElement.scrollWidth<=844};D.closeShop();D.setModeRaw('menu');return res}""",lang)
+            check(f'the bag panel fits at 844x390 in {lang}',r['over']==0 and r['sw'] and r['lang']==lang,r)
+
+        if errs: print('\n'.join(errs[:10]))
+        await b.close()
+        print('\nNO ERRORS' if not fails and not errs else f'\nFAILED: {len(fails)} checks, {len(errs)} errors')
+        sys.exit(1 if fails or errs else 0)
+asyncio.run(main())
