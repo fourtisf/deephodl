@@ -107,10 +107,10 @@ async def main():
             r=await ev("""(n)=>{const D=__DH,hW=D.W,hH=D.H,hT=D.tiles;const ok=D.owTravel(n);D.setModeRaw('play');const W=D.W;let diff=0;for(let i=0;i<D.tiles.length;i++)if(D.tiles[i]!==hT[i])diff++;
               let c=0,ir=0,x=0;for(const v of D.tiles){if(v===4)c++;else if(v===5)ir++;else if(v===6)x++}
               return{ok,n:D.AWAY&&D.AWAY.n,W,H:D.H,hW,hH,diff,theme:D.OTHERW[n].theme,th:D.owTheme()===D.THEMES[D.OTHERW[n].theme],tur:D.turrets.length,core:D.core.away===1,coreHp:D.core.hp,ore:{c,i:ir,x},rich:D.OTHERW[n].rich,
-               p1:Math.abs(D.P1.x-D.core.x)<80,mini:D.mini.width,t:document.getElementById('toast').textContent===D.F('ow_welcome',{n:D.owName(n)})}}""",n)
+               p1:Math.abs(D.P1.x-D.core.x)<80,mini:D.mini.width,t:!(document.getElementById('toast').textContent||'').includes(D.owName(n))&&(document.getElementById('banner').textContent||'').includes(D.owName(n))}}""",n)
             want={'c':'c','i':'i','x':'x'}
             rich_ok=all(r['ore'][k]>hc[k]*1.15 for k in r['rich'])
-            check(f'travel to world {n} ({r["theme"]}): own tiles (another world), same size as home, theme look on, no turrets, stand-in Core at the return portal (home Core health), welcome toast, its rich ores above home',r['ok'] and r['n']==n and r['W']==r['hW'] and r['H']==r['hH'] and r['diff']>3000 and r['th'] and r['tur']==0 and r['core'] and r['coreHp']==home['core'][2] and r['p1'] and r['mini']==r['W'] and r['t'] and rich_ok,{**r,'home':hc})
+            check(f'travel to world {n} ({r["theme"]}): own tiles (another world), same size as home, theme look on, no turrets, stand-in Core at the return portal (home Core health), welcome banner (no repeated toast on top of it), its rich ores above home',r['ok'] and r['n']==n and r['W']==r['hW'] and r['H']==r['hH'] and r['diff']>3000 and r['th'] and r['tur']==0 and r['core'] and r['coreHp']==home['core'][2] and r['p1'] and r['mini']==r['W'] and r['t'] and rich_ok,{**r,'home':hc})
             # a few hundred ticks with mining and cave monsters
             r=await ev("""(n)=>{const D=__DH,W=D.W,o0=Object.assign({},D.S.ore),cx=W>>1;let mined=0;
               let tx=cx+14,ty=D.surf[tx]+32;D.P1.x=tx*20;D.P1.y=(ty-1)*20-D.P1.h;for(let y=ty-2;y<=ty;y++)for(let x=tx-1;x<=tx+1;x++){D.tiles[y*W+x]=0;D.markDirty(x,y)}
@@ -197,6 +197,17 @@ async def main():
         await ev(SETUP,[31,'cozy','m',1])
         r=await ev("""()=>{const D=__DH;D.S.day=10;D.tick(75);const has=!!D.P2;D.P2.x=40;D.owTravel(2);const a=[Math.abs(D.P1.x-D.core.x)<80,Math.abs(D.P2.x-D.core.x)<80];D.tick(30);D.owHome();const b=[Math.abs(D.P1.x-D.core.x)<80,Math.abs(D.P2.x-D.core.x)<80];return{has,a,b}}""")
         check('co-op: player 2 travels with player 1 and comes home too',r['has'] and all(r['a']) and all(r['b']),r)
+        r=await ev("""()=>{const D=__DH;D.P2.dead=true;D.P2.respawnT=5;D.P2.hp=0;D.owTravel(0);const a={dead:D.P2.dead,hp:D.P2.hp,rt:D.P2.respawnT};D.owHome('quiet');return{a,dead:D.P2.dead,hp:D.P2.hp}}""")
+        check('travelling never revives a dead player (the respawn timer keeps running)',r['a']['dead'] and r['a']['hp']==0 and r['a']['rt']==5 and r['dead'] and r['hp']==0,r)
+        r=await ev("""()=>{const D=__DH;D.P2.dead=false;D.P2.hp=D.P2.maxHp;D.S.weather='rain';D.S.olDay=0;D.owTravel(1);D.setModeRaw('play');const a={w:D.S.weather,hint:D.olHintOn()};
+          D.renderMapUI();const lg=document.getElementById('mapLg').textContent,ol=document.getElementById('mapOre').textContent,lbl=document.getElementById('coreLbl');D.hud();const lt=lbl.textContent;
+          D.owHome('quiet');D.setModeRaw('play');D.renderMapUI();const lg2=document.getElementById('mapLg').textContent;D.hud();return{a,lg,ol,lbl:lt,w:D.S.weather,hint:D.olHintOn(),lg2,lbl2:lbl.textContent,olDay:D.S.olDay}}""")
+        check('away: no home weather (rain stays at home), no home ore hint; map legend shows the return portal (no Core, no Rift Heart); ore-left panel names the portal and says ore does not grow back; HUD says HOME CORE; all back at home',
+          r['a']['w']=='clear' and not r['a']['hint'] and 'Return portal' in r['lg'] and 'Rift Heart' not in r['lg'] and 'Core' not in r['lg'] and 'Left of the portal' in r['ol'] and 'does not grow back' in r['ol'] and 'Core' not in r['ol']
+          and r['lbl']=='HOME CORE' and r['lbl2']=='CORE' and r['w']=='rain' and r['hint'] and 'Core' in r['lg2'] and r['olDay']==0,r)
+        r=await ev("""()=>{const D=__DH,got=[];D.owTravel(0);D.setModeRaw('play');const c=document.getElementById('bigmap').getContext('2d'),f=c.fillText;c.fillText=function(t,...a){got.push(t);return f.call(this,t,...a)};
+          try{D.renderMapUI();D.drawBigMap()}finally{c.fillText=f}D.owHome('quiet');const h=[];c.fillText=function(t,...a){h.push(t);return f.call(this,t,...a)};try{D.drawBigMap()}finally{c.fillText=f}return{got,h}}""")
+        check('big map away names the world\'s own layers (Dunes, Sandstone...), never the home ones; home keeps Surface/Caves',any('DUNES' in t.upper() for t in r['got']) and not any(('FROST' in t.upper() or 'MAGMA' in t.upper() or 'SURFACE' in t.upper()) for t in r['got']) and any('SURFACE' in t.upper() for t in r['h']),r)
         # ---- Peaceful: travel works, no monsters ----
         await ev(SETUP,[32,'peace','m'])
         r=await ev("""()=>{const D=__DH;D.S.day=10;D.tick(75);const ok=D.owTravel(0);const W=D.W,tx=(W>>1)+14;D.P1.x=tx*20;D.P1.y=(D.surf[tx]+30)*20;D.S.caveT=0;D.tick(200);const e=D.enemies.length;D.owHome();return{ok,e}}""")
@@ -206,7 +217,7 @@ async def main():
         FIT="""(lg)=>{const D=__DH;D.setLang(lg);D.setModeRaw('play');if(D.AWAY)D.owHome('quiet');D.openPortal();const sh=document.querySelector('#portal .sheet'),W=innerWidth,H=innerHeight,bad=[];
           const r=sh.getBoundingClientRect();if(r.right>W+1||r.left<-1)bad.push('sheet');if(sh.scrollWidth>sh.clientWidth+1)bad.push('sheet-x');
           for(const e of sh.querySelectorAll('.owc,.owc *,header *')){if(e.scrollWidth>e.clientWidth+2&&getComputedStyle(e).overflowX!=='visible')bad.push(e.className||e.tagName);const q=e.getBoundingClientRect();if(q.width&&(q.right>r.right+1||q.left<r.left-1))bad.push('out:'+(e.className||e.tagName))}
-          const keys=[];for(const k of ['pt_open','ow_home','ow_dusk','ow_pulled','ow_nightkey','pt_night'])keys.push(D.T(k));keys.push(D.F('ow_welcome',{n:D.owName(2)}));
+          const keys=[];for(const k of ['pt_open','ow_home','ow_dusk','ow_pulled','ow_nightkey','pt_night'])keys.push(D.T(k));for(const k of ['ow_ol_note','h_corehome'])keys.push(D.T(k));
           D.closePortal();const t=document.getElementById('toast');let tw=0;for(const s of keys){t.textContent=s;const q=t.getBoundingClientRect();tw=Math.max(tw,q.width);if(q.right>W+1||q.left<-1)bad.push('toast:'+s)}
           D.banner(D.owName(1),D.T('ow_wel_s'),'teal');const bn=document.getElementById('banner').getBoundingClientRect();if(bn.right>W+1||bn.left<-1)bad.push('banner');return{bad,tw:Math.round(tw)}}"""
         await ev(SETUP,[44,'cozy','m'])
@@ -223,21 +234,24 @@ async def main():
         await pg.set_viewport_size({'width':1280,'height':720})
 
         # ---- the three worlds' own look (THEMES, WART): tiles, surface, decorations, thumbnails, music ----
-        r=await ev("""()=>{const D=__DH,out=[],OWN={desert:[23,24,25,26],jungle:[27,28,29,30],ember:[31,32,33,34]},LAY=[1,2,3,10];
-          const tiles=Object.values(OWN).flat().map((t,k)=>({t,hp:D.THP[t]===D.THP[LAY[k%4]],tex:!!D.TEX[t]&&D.TEX[t].length===4,mm:!!D.MM[t],pal:!!D.PAL[t]}));
-          for(let n=0;n<3;n++){const o=D.owGet(n).live,th=D.OTHERW[n].theme,own=OWN[th],T=D.THEMES[th],wa=D.WART[T.art];let home=0,mine=0,fz=0;for(const v of o.tiles){if(v===1||v===2||v===3||v===10)home++;if(v===20||v===21)fz++;if(own.includes(v))mine++}
-           let step=0;for(let x=1;x<o.W;x++)step=Math.max(step,Math.abs(o.surf[x]-o.surf[x-1]));let slava=0;for(let x=0;x<o.W;x++)if(o.lava[o.surf[x]*o.W+x])slava++;
-           const kinds=[...new Set(o.deco.map(d=>d.k))];out.push({th,home,fz,mine,step,slava,kinds,dk:kinds.length>=4&&kinds.every(k=>D.DECO[k]&&D.DECO[k].length),fung:o.FUNGW,
+        r=await ev("""()=>{const D=__DH,out=[],OWN={desert:[23,24,25,26,35,38],jungle:[27,28,29,30,36,39],ember:[31,32,33,34,37,40]},LAY=[1,2,3,10,11,12];
+          const tiles=Object.values(OWN).flat().map((t,k)=>({t,hp:D.THP[t]===D.THP[LAY[k%6]],tex:!!D.TEX[t]&&D.TEX[t].length===4,mm:!!D.MM[t],pal:!!D.PAL[t]}));
+          for(let n=0;n<3;n++){const o=D.owGet(n).live,th=D.OTHERW[n].theme,own=OWN[th],T=D.THEMES[th],wa=D.WART[T.art];let home=0,mine=0,fz=0;for(const v of o.tiles){if(v===1||v===2||v===3||v===10||v===11||v===12||v===14)home++;if(v===20||v===21)fz++;if(own.includes(v))mine++}
+           let step=0;for(let x=1;x<o.W;x++)step=Math.max(step,Math.abs(o.surf[x]-o.surf[x-1]));let slava=0;for(let x=0;x<o.W;x++)if(o.lava[o.surf[x]*o.W+x])slava++;let sore=0,deep=0;for(let x=0;x<o.W;x++){let y=0;while(y<o.H-1&&!o.tiles[y*o.W+x]&&!o.lava[y*o.W+x])y++;if(D.isOreT(o.tiles[y*o.W+x]))sore++}for(let i=(D.SURF+80)*o.W;i<o.tiles.length;i++)if(o.tiles[i]===own[4])deep++;let rift=0,rore=0;for(let i=(D.SURF+90)*o.W;i<o.tiles.length;i++){if(o.tiles[i]===own[5])rift++;if(o.tiles[i]===13)rore++}
+           const kinds=[...new Set(o.deco.map(d=>d.k))];out.push({th,home,fz,mine,step,slava,sore,deep,rift,rore,dart:!!wa.odeep&&[4,5,6,13].every(t=>wa.odeep[t]&&wa.odeep[t].length===4)&&wa.back.k.length===4,kinds,dk:kinds.length>=4&&kinds.every(k=>D.DECO[k]&&D.DECO[k].length),fung:o.FUNGW,
             art:!!wa&&[4,5,6].every(t=>wa.otex[t]&&wa.otop[t])&&wa.back.d.length===4&&wa.back.s.length===4,trk:!!D.TRK[T.track],sky:T.sky.length===3})}
           const th=[0,1,2].map(n=>D.owThumb(n));return{tiles,out,thumbs:th.map(u=>u.length),same:new Set(th).size}}""")
-        check('12 world tiles appended (23-34): each has the tile health of the home layer it stands in for, 4 art variants, map and particle colours',all(t['hp'] and t['tex'] and t['mm'] and t['pal'] for t in r['tiles']),r['tiles'])
+        check('18 world tiles appended (23-40): each has the tile health of the home layer it stands in for (deep rock = Basalt, Rift-layer rock = Rift Rock), 4 art variants, map and particle colours',all(t['hp'] and t['tex'] and t['mm'] and t['pal'] for t in r['tiles']),r['tiles'])
         for o in r['out']:
-            okw=o['home']==0 and o['mine']>10000 and o['dk'] and o['art'] and o['trk'] and o['sky']
+            okw=o['home']==0 and o['sore']==0 and o['deep']>2000 and o['rift']>2000 and o['rore']>50 and o['dart'] and o['mine']>10000 and o['dk'] and o['art'] and o['trk'] and o['sky']
             if o['th']=='desert': okw=okw and o['step']<=1 and not o['fung'] and o['fz']==0
             if o['th']=='jungle': okw=okw and o['step']<=2 and o['fung'] and o['fz']>0
             if o['th']=='ember': okw=okw and o['slava']>=6 and not o['fung'] and o['fz']==0
-            check(f"{o['th']}: only its own tiles (no home grass, dirt, stone or ice; the Fungal Caves only in the jungle), its decorations, ore drawn on its rock, cave walls, sky and music; smooth dunes / jungle hills / surface lava pools",okw,o)
+            check(f"{o['th']}: only its own tiles (no home grass, dirt, stone, ice, Basalt or Rift Rock; its own deep rock below 80 m and its own Rift-layer rock below 90 m with Rift Ore drawn on it, deep ore drawn on the deep rock, no ore on the surface line; the Fungal Caves only in the jungle), its decorations, ore drawn on its rock, cave walls, sky and music; smooth dunes / jungle hills / surface lava pools",okw,o)
         check('portal screen thumbnails: three different pictures drawn from the worlds',r['same']==3 and all(n>5000 for n in r['thumbs']),r['thumbs'])
+        r=await ev("""()=>{const D=__DH,o={};D.setModeRaw('play');for(let n=0;n<3;n++){D.owTravel(n);D.setModeRaw('play');const W=D.W,rk=D.THEMES[D.OTHERW[n].theme].rift;let i=-1;for(let k=(D.SURF+100)*W;k<D.tiles.length;k++)if(D.tiles[k]===rk){i=k;break}
+          const x=i%W,y=(i/W)|0,d0=D.S.drill;D.S.drill=0;const no=D.damageTile(x,y,1e6,false),kept=D.tiles[i]===rk;D.S.drill=1;const yes=D.damageTile(x,y,1e6,false);D.S.drill=d0;o[n]={i,no,kept,yes,gone:D.tiles[i]===0};D.owHome('quiet')}return o}""")
+        check('the Rift-layer rock of each world needs the Rift Drill, like home Rift Rock',all(v['i']>0 and not v['no'] and v['kept'] and v['yes'] and v['gone'] for v in r.values()),r)
         r=await ev("""()=>{const D=__DH,o={};D.setModeRaw('play');for(let n=0;n<3;n++){D.owTravel(n);D.setModeRaw('play');D.P1.x=(D.W>>1)*20+60;D.P1.y=(D.surf[(D.W>>1)+3]-2)*20;D.MUSIC.deep=false;D.MUSIC.fung=false;o[D.OTHERW[n].theme]=D.wantTrack();
            const W=D.W,x=(W>>1)+3,y=D.surf[x]+4,b0=D.S.ore.b,t=D.tiles[y*W+x];D.breakTile(x,y,true);o['b'+n]=D.isOreT(t)||D.S.ore.b===Math.min(999,b0+1);D.render();D.owHome('quiet')}
           o.home=D.wantTrack();D.setModeRaw('paused');return o}""")
