@@ -230,6 +230,13 @@ async def main():
         offs['night']=await ev(CASE,[805,5,base+"D.startNight(false);D.enemies.length=0;D.S.spawnQ=[{type:'crawler',side:1,gap:99}];D.S.spawnT=99",30*30,''])
         offs['bag']=await ev(CASE,[806,5,base+"D.S.bag=[{type:'bolt',lvl:1,spent:{c:8}}]",30*40,"D.S.bag=[]"])
         offs['peace_ok']=await ev(CASE,[808,5,base+"D.S.peace=true",30*30,"D.S.peace=false"])
+        # a shopping-list guide on a turret-upgrade line hides the tip panel (gdHud: .quest.psoff): no hint then, a shown one waits
+        GDUP="D.gdStart();if(D.mode!=='play')D.closeShop(true);const g=D.GD;if(g)g.it[g.i]={id:'up:bolt',kind:'up',k:'bolt',n:2,l:2,c:{c:1},d:0};"
+        gq=await ev("""([seed,pre])=>{const D=__DH;D.setModeRaw('menu');localStorage.removeItem('deephold_save');D.META.sel.mode='cozy';D.start(seed,'m');D.S.tip=null;D.TQ.length=0;D.S.mined=3;Object.assign(D.S.ore,{c:5000,i:5000,x:500});D.setModeRaw('play');
+          const cc=Math.floor((D.core.x+D.core.w/2)/20);let k=0;for(const dx of [5,-5,7,-7,9,-9]){let ty=0;while(ty<D.H-1&&!D.tiles[(ty+1)*D.W+cc+dx])ty++;D.turrets.push(D.makeTurret('bolt',cc+dx,ty,1));k++}
+          (new Function('D',pre))(D);D.S.tip=null;D.tick(30*30);const o={cur:D.gdCur()&&D.gdCur().kind,k:D.S.tip&&D.S.tip.k,seen:!!D.META.hint.move};
+          D.S.tip={k:'hn_move',life:12,max:12,h:'move'};D.tick(30*20);o.wait=D.S.tip&&D.S.tip.k==='hn_move'?D.S.tip.life:0;D.S.tip=null;D.gdEnd();D.tick(30*2);o.after=D.S.tip&&D.S.tip.k;o.seenAfter=!!D.META.hint.move;D.setModeRaw('menu');return o}""",[810,base+GDUP])
+        check('move hint: not while a guide upgrade card hides the tip panel; a shown hint waits; it comes once the guide ends',gq['cur']=='up' and gq['k']!='hn_move' and not gq['seen'] and gq['wait']==12 and gq['after']=='hn_move' and gq['seenAfter'],gq)
         check('move hint: not with Settings > Hints off, in the tutorial, at night or when Storage is already used',all(offs[x]['k']!='hn_move' and not offs[x]['seen'] for x in ['setting','tut','night','bag']) and offs['night']['phase']=='night',offs)
         await ev("()=>__DH.setModeRaw('menu')")
         check('move hint shows in Peaceful too when turrets stand',offs['peace_ok']['k']=='hn_move',offs['peace_ok'])
@@ -257,9 +264,9 @@ async def main():
             r=await ev("""(lang)=>{const D=__DH;D.setLang(lang);D.setModeRaw('play');D.S.tip={k:'hn_move',life:12,max:12,h:'move'};D.tick(2);return 1}""",lang);await pg.wait_for_timeout(350)
             r=await ev("""()=>{const W=innerWidth,H=innerHeight,o=[];const q=document.getElementById('quest'),b=q.getBoundingClientRect();if(q.offsetParent!==null&&(b.left<-1||b.top<-1||b.right>W+1||b.bottom>H+1))o.push('quest:'+[b.left,b.top,b.right,b.bottom].map(Math.round));
               const D=__DH;D.onPress(D.KB.help);const c=document.querySelector('#intro .mcard'),cb=c.getBoundingClientRect();if(cb.right>W+1||cb.left<-1||cb.bottom>H+1)o.push('help:'+[cb.left,cb.top,cb.right,cb.bottom].map(Math.round));
-              for(const el of document.querySelectorAll('#iMove,#ikeys span')){const q2=el.getBoundingClientRect();if(q2.right>cb.right+1||q2.left<cb.left-1)o.push('wide:'+el.id)}
+              for(const el of document.querySelectorAll('#iMove,#ikeys span')){const q2=el.getBoundingClientRect();if(q2.right>cb.right+1||q2.left<cb.left-1)o.push('wide:'+el.id)}const mv=document.getElementById('iMove').getBoundingClientRect();if(mv.top<cb.top-1||mv.bottom>Math.min(cb.bottom,H)+1)o.push('below:'+[mv.top,mv.bottom].map(Math.round));
               document.getElementById('introGo').click();return{o,sw:document.documentElement.scrollWidth<=W}}""")
-            check(f'move hint and help line fit at 844x390 in {lang}',r['o']==[] and r['sw'],r)
+            check(f'move hint and help line fit at 844x390 in {lang} (help line visible without scrolling)',r['o']==[] and r['sw'],r)
         await ev("()=>{__DH.setLang('en')}")
         await pg.set_viewport_size({'width':1280,'height':760})
 
