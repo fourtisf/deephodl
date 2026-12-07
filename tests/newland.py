@@ -3,9 +3,10 @@ CHROME=os.environ.get("CHROME") or None
 GAME=(pathlib.Path(__file__).resolve().parent.parent/"game"/"index.html").as_uri()
 import asyncio
 from playwright.async_api import async_playwright
-# v1.7 New Lands: when the ore left in the world drops below EXPAND.pct of S.ore0, a dawn (at least EXPAND.gap days after the
-# last one, at most EXPAND.max strips, never wider than EXPAND.maxW) adds a strip of EXPAND.cols columns at the edge nearer the
-# Core. A strip on the left moves every position (shiftWorld()). Not in Daily or Weekly. Note: __DH.tick(n) runs n frames of 1/30 s.
+# v1.7 New Lands, retired in v1.8 (the Rift Portal to other worlds replaces it, tests/worlds.py): a world NEVER grows any more,
+# but worlds that already grew (save field w, S.land) must load exactly. addLand() is kept and used here to build such grown
+# worlds the way the old version did (strips at EXPAND.cols columns; a strip on the left moved every position, shiftWorld()).
+# Note: __DH.tick(n) runs n frames of 1/30 s.
 SETUP="""(a)=>{const D=__DH;D.setModeRaw('menu');D.META.sel.mode=a[1]||'cozy';D.META.sel.diff=0;D.META.sel.curses=[];D.META.sel.char='miner';D.META.sel.coop=a[3]?1:0;D.start(a[0],a[2]||'m');D.setModeRaw('play');D.S.tip=null;D.S.tut=-1;
   D.enemies.length=0;D.S.spawnQ=[];D.S.caveT=1e9;D.S.phase='day';D.TQ.length=0;D.turrets.length=0;return D.W}"""
 # Turns ore into stone until only the given share of S.ore0 is left.
@@ -51,29 +52,27 @@ async def main():
         # regrowth holds the ore near its 50% line, so the 55% trigger must still fire there (review: at 40% it never came)
         await ev(SETUP,[777,'cozy','m'])
         await ev(STRIP,.5)
-        r=await ev("()=>{const D=__DH;D.S.day=9;D.TQ.length=0;D.villageDawn();return{W:D.W,veins:D.regrowN()}}")
-        check('ore at 50% (where regrowth holds it): a dawn adds a strip; regrowth stays at the approved 10 veins on a grown world',r['W']==300 and r['veins']==10,r)
+        r=await ev("()=>{const D=__DH;D.S.day=9;D.TQ.length=0;D.villageDawn();return{W:D.W,veins:D.regrowN(),on:D.expandOn()}}")
+        check('ore at 50% (where regrowth holds it): retired, no strip; regrowth stays at the approved 10 veins',r['W']==240 and r['veins']==10 and not r['on'],r)
         await ev(SETUP,[777,'cozy','m'])
         await ev(STRIP,.3)
-        r=await ev("()=>{const D=__DH;D.S.day=3;const a=D.expandOn();D.S.day=5;D.TQ.length=0;D.S.land.d=4;const b=D.expandOn();D.S.land.d=0;const c=D.expandOn();D.villageDawn();return{a,b,c,W:D.W,land:D.S.land,msg:D.TQ.includes(D.T('land_new_r')),new:D.landNew()}}")
-        check('ore below 55%: no strip before day 4 or within 4 days of the last; then a dawn adds 60 columns on the right with a message',not r['a'] and not r['b'] and r['c'] and r['W']==300 and r['land']['s'][0][0]=='r' and r['land']['x0']==240 and r['land']['x1']==300 and r['msg'] and r['new'],r)
-        r=await ev("()=>{const D=__DH;const o0=D.S.ore0;D.S.day=6;D.villageDawn();const a=D.W;D.S.day=8;D.villageDawn();return{a,b:D.W,o0,n:D.oreCount(),new:D.landNew()}}")
-        check('the next dawns (gap) add nothing; the strip\'s ore counts in S.ore0, so the next strip waits until it is mined too',r['a']==300 and r['b']==300 and not r['new'] and r['o0']>r['n'],r)
+        r=await ev("()=>{const D=__DH;const o=[];for(const d of [3,5,9,14]){D.S.day=d;D.S.land.d=0;D.TQ.length=0;o.push(D.expandOn());D.villageDawn()}return{o,W:D.W,land:D.S.land,msg:D.TQ.includes(D.T('land_new_r'))||D.TQ.includes(D.T('land_new_l')),new:D.landNew()}}")
+        check('ore at 30%: retired, never a strip on any day, no message',not any(r['o']) and r['W']==240 and r['land']['s']==[] and not r['msg'] and not r['new'],r)
         sides=await ev("""(st)=>{const D=__DH,o=[];for(let k=0;k<5;k++){new Function('keep',`const D=__DH,t=D.tiles,ids=[];for(let i=0;i<t.length;i++)if(D.isOreT(t[i]))ids.push(i);const goal=Math.floor(D.S.ore0*keep);for(let k=0;ids.length-k>goal;k++){t[ids[k]]=3}`)(.2);
           D.S.day+=4;D.villageDawn();o.push([D.W,D.S.land.s.map(q=>q[0]).join(''),D.homeCol(),Math.floor((D.core.x+D.core.w/2)/20)])}return o}""",None)
-        check('the sides take turns (the edge nearer the Core), at most 4 strips: 240 -> 480 columns, the Core stays on the home column',[s[0] for s in sides]==[360,420,480,480,480] and sides[-1][1]=='rlrl' and all(s[2]==s[3] for s in sides),sides)
+        check('five more dawns with almost no ore: the world never grows (240 columns), the Core stays on the home column',[s[0] for s in sides]==[240]*5 and sides[-1][1]=='' and all(s[2]==s[3] for s in sides),sides)
         # Daily / Weekly: never
         for m in ['daily','weekly']:
             await ev(SETUP,[0,m,'m'])
             await ev(STRIP,.05)
             r=await ev("()=>{const D=__DH;D.S.day=12;D.villageDawn();D.S.day=20;D.villageDawn();return{W:D.W,on:D.expandOn()}}")
             check(f'{m}: the world never grows',r['W']==240 and not r['on'],r)
-        # Peaceful and Challenge grow too
+        # Peaceful and Challenge never grow either
         for m in ['peace','challenge']:
             await ev(SETUP,[31,m,'s'])
             await ev(STRIP,.2)
             r=await ev("(m)=>{const D=__DH;D.S.day=6;D.S.dawnT=0;if(m==='peace')D.peaceDawn();else D.villageDawn();return{W:D.W,side:D.S.land.s.map(q=>q[0]).join('')}}",m)
-            check(f'{m} (Small world): a dawn adds a strip',r['W']==240 and r['side']=='r',r)
+            check(f'{m} (Small world): the world never grows',r['W']==180 and r['side']=='',r)
 
         # ---- right and left keep everything on its spot ----
         for seed in [777,4242]:
@@ -170,7 +169,7 @@ async def main():
         await ev(BUILD)
         days=await ev("""()=>{const D=__DH;D.setModeRaw('play');D.S.land.d=0;for(let k=0;k<3;k++){new Function(`const D=__DH,t=D.tiles;for(let i=0;i<t.length;i++)if(D.isOreT(t[i])&&i%3)t[i]=3`)();D.S.day+=4;D.villageDawn();D.tick(90)}
           D.S.t=1;D.startNight();for(let f=0;f<1500&&D.S.phase==='night';f++){D.P1.inv=1e9;D.tick(1)}D.setModeRaw('play');D.tick(60);return{W:D.W,s:D.S.land.s.map(q=>q[0]).join(''),phase:D.S.phase}}""")
-        check('three dawns and a night in a growing world (co-op) run without errors',days['W']>240 and len(errs)==0,days)
+        check('three dawns and a night (co-op) run without errors; the world never grows',days['W']==240 and days['s']=='' and len(errs)==0,days)
 
         await ev("()=>{__DH.setModeRaw('menu');localStorage.removeItem('deephold_save')}")
         await pg.wait_for_timeout(300);await b.close()
