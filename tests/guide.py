@@ -65,7 +65,7 @@ async def main():
         if not multi: check('day 4 plan has a turret line ×2 or more',False,plan)
         else:
             await ev("()=>__DH.openBrief()");await pg.wait_for_timeout(200)
-            await pg.click(f'#brSL [data-sl="{multi["id"]}"]');await pg.wait_for_timeout(300);g=await ev(GDS)
+            await pg.click(f'#brSL [data-sl="{multi["id"]}"]');await pg.wait_for_timeout(500);g=await ev(GDS)
             check(f'clicking a line ({multi["id"]} ×{multi["n"]}) starts the guide from that line',g['mode']=='shop' and g['cur']==multi['id'] and g['foc']==multi['id'] and f'(1/{multi["n"]})' in g['bar'],g)
             oreA=g['ore']
             await pg.click(f'#shop [data-buy="{multi["id"]}"]');await pg.wait_for_timeout(200);g=await ev(GDS);sp=await ev(SPOTS)
@@ -75,13 +75,17 @@ async def main():
             c=await place(pg);g=await ev(GDS)
             check('placing on the first spot: the turret stands there and the Shop opens again on the same line (2/N)',c==sp['sp'][0][:2] and await ev("(c)=>__DH.turrets.some(t=>t.tx===c[0]&&t.ty===c[1])",c) and g['mode']=='shop' and g['cur']==multi['id'] and f'(2/{multi["n"]})' in g['bar'] and g['foc']==multi['id'],[c,g])
             check('placing and reopening the Shop spend no ore (only the Buy click did)',g['ore']==spent and any(spent[k]<oreA[k] for k in 'cix'),[oreA,spent,g['ore']])
+            # right after the guide reopened the Shop, a second click / Enter meant for the world buys nothing
+            o0=g['ore'];await ev("(id)=>document.querySelector('#shop [data-buy=\"'+id+'\"]').click()",multi['id']);await pg.keyboard.press('Enter');await pg.wait_for_timeout(60);g=await ev(GDS)
+            check('a click or Enter on the Shop that the guide just opened (< 0.45 s) buys nothing',g['ore']==o0 and not g['pl'] and g['mode']=='shop',[o0,g])
+            await pg.wait_for_timeout(500)
             # a real mouse click on the second spot
             await pg.click(f'#shop [data-buy="{multi["id"]}"]');await pg.wait_for_timeout(200);sp=await ev(SPOTS)
             s=sp['sp'][0];xy=await ev("(s)=>{const D=__DH,z=innerWidth/D.VW;return[(s[0]*20+10-D.cam.x)*z,(s[1]*20+10-D.cam.y)*z]}",s)
             await pg.mouse.move(xy[0],xy[1]);await pg.wait_for_timeout(60);await pg.mouse.down();await pg.mouse.up();await pg.wait_for_timeout(200);g=await ev(GDS)
             check('a mouse click on a glowing spot places the turret there and the guide continues (3/N or next item)',await ev("(c)=>__DH.turrets.some(t=>t.tx===c[0]&&t.ty===c[1])",s[:2]) and g['mode']=='shop' and g['on'],[s,g])
             # cancelling the placement (right click) ends the guide and refunds
-            o1=g['ore'];cur=g['cur'];await pg.click(f'#shop [data-buy="{cur}"]');await pg.wait_for_timeout(150)
+            await pg.wait_for_timeout(500);o1=g['ore'];cur=g['cur'];await pg.click(f'#shop [data-buy="{cur}"]');await pg.wait_for_timeout(150)
             await pg.mouse.click(400,300,button='right');await pg.wait_for_timeout(150);g=await ev(GDS)
             check('right click while placing cancels it: ore refunded, the guide ends',not g['on'] and not g['pl'] and g['ore']==o1 and g['mode']=='play',[o1,g])
         # the Shop's close button and Stop
@@ -106,7 +110,7 @@ async def main():
             if u: found=(cfg,pl,u);break
         if not found: check('a plan with a weapon or Shop upgrade line',False)
         else:
-            cfg,pl,u=found;await ev("()=>__DH.openBrief()");await pg.wait_for_timeout(150);await pg.click(f'#brSL [data-sl="{u["id"]}"]');await pg.wait_for_timeout(250);g0=await ev(GDS)
+            cfg,pl,u=found;await ev("()=>__DH.openBrief()");await pg.wait_for_timeout(150);await pg.click(f'#brSL [data-sl="{u["id"]}"]');await pg.wait_for_timeout(500);g0=await ev(GDS)
             await pg.click(f'#shop [data-buy="{u["id"]}"]');await pg.wait_for_timeout(250);g=await ev(GDS)
             done=[x for x in g['it'] if x[0]==u['id']]
             check(f'a Shop item line ({u["id"]}): buying it moves on at once, the Shop stays open and focuses the next item',g0['cur']==u['id'] and g['mode']=='shop' and (u['n']>1 or (done and done[0][1]==1 and g['cur']!=u['id'])) and (not g['on'] or g['foc']==g['cur']),[g0['cur'],g])
@@ -132,14 +136,14 @@ async def main():
             g=await ev(GDS);n+=1
             if not g['on']: break
             if g['mode']=='shop':
-                o=g['ore'];await pg.click(f'#shop [data-buy="{g["cur"]}"]');clicks+=1;await pg.wait_for_timeout(150);g2=await ev(GDS)
+                await pg.wait_for_timeout(500);o=g['ore'];await pg.click(f'#shop [data-buy="{g["cur"]}"]');clicks+=1;await pg.wait_for_timeout(150);g2=await ev(GDS)
                 if g2['pl']: o2=g2['ore'];await place(pg);spent_ok=spent_ok and (await ev(GDS))['ore']==o2
             elif g['cur'] and g['cur'].startswith('up:'): await ev("(k)=>{const D=__DH;const t=D.turrets.find(t=>t.type===k&&t.lvl<3);if(t)D.upgradeTurret(t)}",g['cur'][3:])
             else: break
         g=await ev(GDS);dn=await ev("()=>__DH.T('gd_done')")
         check('following the whole list ends with "Shopping list done! Press N…"; ore only changed on Buy clicks',not g['on'] and g['toast']==dn and spent_ok and clicks>=1 and all(v>=0 for v in g['ore'].values()),[g,clicks,spent_ok])
         # ore runs out for the next item
-        pl=await ev(SETUP,C4);await ev("()=>__DH.openBrief()");await pg.click(f'#brSL [data-sl="{multi["id"]}"]');await pg.wait_for_timeout(200)
+        pl=await ev(SETUP,C4);await ev("()=>__DH.openBrief()");await pg.click(f'#brSL [data-sl="{multi["id"]}"]');await pg.wait_for_timeout(500)
         await pg.click(f'#shop [data-buy="{multi["id"]}"]');await pg.wait_for_timeout(150);await ev("()=>{const o=__DH.S.ore;o.c=0;o.i=0;o.x=0}");await place(pg);g=await ev(GDS)
         check('ore runs out for the next item: the guide ends with what to mine',not g['on'] and g['mode']=='play' and ('mine' in g['toast'] and 'more' in g['toast']),g)
         # ================= suggestions: roles and where =================
@@ -169,6 +173,63 @@ async def main():
         check('all turrets on the left: the best spot is on the right side',side,sp);await ev("()=>__DH.cancelPlace()")
         ms=await ev("()=>{const D=__DH;D.buy('t:bolt');D.psGet();let t=performance.now();for(let i=0;i<10;i++)D.psCalc('bolt');const r=(performance.now()-t)/10;D.cancelPlace();return r}")
         check('the spots are quick to compute (< 5 ms)',ms<5,round(ms,2))
+        # ================= review fixes =================
+        # a turret still waiting to be placed when the Shop opens again (N -> briefing -> list line) goes back: no ore lost
+        await ev(SETUP,C4);o0=await ev("()=>Object.assign({},__DH.S.ore)");await ev("()=>__DH.buy('t:mortar')");await pg.keyboard.press('n');await pg.wait_for_timeout(200)
+        m=await ev("()=>({mode:__DH.mode,pl:__DH.S.placing&&__DH.S.placing.type})")
+        lid=await ev("()=>{const p=__DH.slPlan();return p&&p.groups.length?p.groups[0].id:null}")
+        await pg.click(f'#brSL [data-sl="{lid}"]' if lid else '#brShop');await pg.wait_for_timeout(500);g=await ev(GDS)
+        check('placing, then N opens the briefing, then a list line: the waiting turret goes back (ore and count restored)',m['mode']=='brief' and m['pl']=='mortar' and not g['pl'] and g['ore']==o0 and await ev("()=>__DH.S.owned.mortar")==await ev("()=>__DH.turrets.filter(t=>t.type==='mortar').length"),[m,g,o0])
+        await ev("()=>__DH.buy('t:bolt')");await ev("()=>__DH.buy('t:mortar')");g=await ev(GDS)
+        own=await ev("()=>({b:__DH.S.owned.bolt,m:__DH.S.owned.mortar,tb:__DH.turrets.filter(t=>t.type==='bolt').length,tm:__DH.turrets.filter(t=>t.type==='mortar').length})")
+        check('buying a turret while another waits to be placed returns the first one (owned = standing + the one placing)',g['pl']=='mortar' and own['b']==own['tb'] and own['m']==own['tm']+1,own)
+        await ev("()=>__DH.cancelPlace()");g=await ev(GDS);check('...and cancelling then gives back exactly what was there',g['ore']==o0,[g['ore'],o0])
+        # placing card replaces the old "click an empty spot" toast
+        await ev("()=>{document.getElementById('toast').textContent=''}");await ev("()=>__DH.buy('t:bolt')");await pg.wait_for_timeout(100)
+        tt=await ev("()=>document.getElementById('toast').textContent");check('with suggestions on, the old "click an empty spot" toast is not shown next to the card',tt!=await ev("()=>__DH.T('t_place')"),tt)
+        await ev("()=>__DH.cancelPlace()")
+        # a turret-upgrade line whose turrets are all sold moves on by itself
+        await ev(SETUP,dict(day=8,t=[['bolt',6,1]],w=6,ore={'c':200,'i':60,'x':20}));await ev("()=>{const S=__DH.S;for(const k in __DH.TDEF)S.owned[k]=30}")
+        upl=await ev("()=>{const p=__DH.advPlan();const g=p.groups.find(g=>g.kind==='up');return g?g.id:null}")
+        if upl:
+            await ev("(id)=>__DH.gdStart(id)",upl);await pg.wait_for_timeout(150);a=await ev(GDS)
+            await ev("(k)=>{const D=__DH;for(const t of D.turrets.filter(t=>t.type===k))D.turrets.splice(D.turrets.indexOf(t),1)}",upl[3:]);await pg.wait_for_timeout(300);g=await ev(GDS)
+            check('an upgrade line whose turrets are gone moves on to the next item (or ends)',a['cur']==upl and g['cur']!=upl,[a['cur'],g])
+            if g['mode']=='shop': await pg.keyboard.press('Escape')
+            await ev("()=>__DH.gdEnd()")
+        else: check('night 8 plan with an upgrade line',False)
+        # reason texts: no "your other turrets" without turrets
+        await ev(SETUP,dict(day=2,t=[],ore={'c':200,'i':60,'x':20}))
+        for t in ['frost','mortar']:
+            await ev("(t)=>__DH.buy('t:'+t)",t);sp=await ev(SPOTS);check(f'{t} with no turrets yet: the plain path reason',sp['why']==await ev("()=>__DH.T('ps_dps')"),sp['why']);await ev("()=>__DH.cancelPlace()")
+        # Mortar: not right beside the Core (its 2-tile blind zone would cover the Core's sides)
+        await ev(SETUP,dict(day=6,t=[['bolt',6,1]],ore={'c':200,'i':60,'x':20}));await ev("()=>__DH.buy('t:mortar')");sp=await ev(SPOTS)
+        cc=await ev("()=>Math.floor((__DH.core.x+__DH.core.w/2)/20)")
+        check('Rift Mortar: best spot at least 4 tiles from the Core column',sp['sp'] and abs(sp['sp'][0][0]-cc)>=4,[sp['sp'],cc]);await ev("()=>__DH.cancelPlace()")
+        # deep tunnel (15 tiles down, 50 wide, shafts from the surface): traps go into it on a Burrower night
+        await ev(START,['challenge']);await ev(SETUP,dict(day=2,t=[['bolt',2,1]],ore={'c':200,'i':60,'x':20}))
+        await ev("""()=>{const D=__DH,W=D.W,cc=Math.floor((D.core.x+D.core.w/2)/20),cr=Math.floor((D.core.y+D.core.h/2)/20),z=(x,y)=>{D.tiles[y*W+x]=0;D.markDirty(x,y)};
+          for(let y=cr+1;y<=cr+16;y++){z(cc+10,y);z(cc+11,y);z(cc-20,y);z(cc-21,y)}for(let x=cc-25;x<=cc+25;x++){z(x,cr+15);z(x,cr+16)}D.buildFF();D.PSC=null}""")
+        await ev("()=>__DH.buy('t:spike')");sp=await ev(SPOTS);und=await ev("(s)=>s&&s[1]>__DH.surf[s[0]]+10",sp['sp'][0] if sp['sp'] else None)
+        check('Spike Trap, Burrower night, tunnel 15 tiles deep: best spot in the deep tunnel',sp['role']=='trapb' and und,sp);await ev("()=>__DH.cancelPlace()")
+        # the spots never rebuild the flow field by day; the whole psGet stays quick; the field is refreshed over frames while placing
+        await ev(START,['challenge']);await ev(SETUP,dict(day=1,t=[['bolt',2,1]],ore={'c':900,'i':200,'x':60}))
+        r=await ev("""async()=>{const D=__DH;D.buildFF();const cc=Math.floor(D.core.x/20),x=cc+12;for(let y=D.surf[x];y<D.surf[x]+4;y++){D.tiles[y*D.W+x]=0;D.markDirty(x,y)}const v0=D.FFV;
+          D.buy('t:bolt');const ts=[];for(let i=0;i<8;i++){D.PSC=null;const t=performance.now();D.psGet();ts.push(performance.now()-t)}ts.sort((a,b)=>a-b);const sync=D.FFV===v0;
+          await new Promise(r=>setTimeout(r,2500));const v1=D.FFV;D.cancelPlace();return{med:ts[4],sync,dirtyBefore:true,async:v1>v0}}""")
+        check('suggested spots: no flow-field rebuild in psGet (stale field read), whole psGet median < 5 ms, field refreshed over frames while placing',r['sync'] and r['med']<5 and r['async'],r)
+        # the off-screen star arrow stays clear of the day panel and of the placement card
+        for (w,h) in [(1280,800),(844,390)]:
+            await pg.set_viewport_size({'width':w,'height':h});await pg.wait_for_timeout(200)
+            for dy in [30,-28]:
+                await ev(SETUP,dict(day=1,t=[],ore={'c':900,'i':200,'x':60}))
+                await ev("""(dy)=>{const D=__DH,cc=Math.floor(D.core.x/20),x=cc+2,y=D.surf[x]+dy;if(dy>0)for(let yy=y-2;yy<=y;yy++)for(let xx=x-3;xx<=x+3;xx++){D.tiles[yy*D.W+xx]=0;D.markDirty(xx,yy)}
+                  D.P.x=x*20;D.P.y=(y-1)*20;D.P.vx=0;D.P.vy=0;if(dy<0)D.P.fly=1;D.buy('t:bolt')}""",dy)
+                await pg.wait_for_timeout(1500 if dy>0 else 400)
+                a=await ev("""()=>{const D=__DH,A=D.GDA;if(!A)return null;const z=innerWidth/D.VW,x=A.x*z,y=A.y*z,hit=id=>{const e=document.getElementById(id);if(!e||e.classList.contains('hidden'))return false;const r=e.getBoundingClientRect();return x+12*z>r.left&&x-12*z<r.right&&y+12*z>r.top&&y-12*z<r.bottom};return{x,y,phase:hit('phase'),tip:hit('psTip')}}""")
+                check(f'{w}x{h}, spot {"above" if dy>0 else "below"} the screen: the star arrow is drawn and not under the day panel or the card',a and not a['phase'] and not a['tip'],a)
+                await ev("()=>__DH.cancelPlace()")
+        await pg.set_viewport_size({'width':1280,'height':800});await ev(START,['challenge']);await ev(SETUP,C4)
         # off: tutorial, briefing Off, Peaceful
         await ev("()=>{__DH.S.tut=4}");await ev("()=>__DH.buy('t:bolt')");await pg.wait_for_timeout(100);o=await ev("()=>({on:__DH.psOn(),tip:!document.getElementById('psTip').classList.contains('hidden')})")
         await ev("()=>{__DH.cancelPlace();__DH.S.tut=-1;__DH.SET.brief='off'}");await ev("()=>__DH.buy('t:bolt')");await pg.wait_for_timeout(100);o2=await ev("()=>({on:__DH.psOn(),tip:!document.getElementById('psTip').classList.contains('hidden')})")
@@ -188,9 +249,9 @@ async def main():
         await tap(7);pl=await ev("(c)=>({pl:!!__DH.S.placing,t:__DH.turrets.some(t=>t.tx===c[0]&&t.ty===c[1])})",c2)
         check('pad: RT places the turret on that spot',not pl['pl'] and pl['t'],pl)
         await ev("()=>__DH.openBrief()");await pg.wait_for_timeout(150);await ev("()=>__DH.padItems().find(x=>x.id==='brGuide').focus()");await tap(0);await pg.wait_for_timeout(200);g=await ev(GDS)
-        check('pad: A on "Follow the list" starts the guide with the item focused (A buys it)',g['on'] and g['mode']=='shop' and g['foc']==g['cur'],g)
+        check('pad: A on "Follow the list" starts the guide with the item focused (A buys it)',g['on'] and g['mode']=='shop' and g['foc']==g['cur'],g);await pg.wait_for_function("()=>performance.now()>__DH.GDLK+50")
         if g['cur'] and g['cur'].startswith('t:'):
-            await tap(0);await pg.wait_for_timeout(150);await tap(6);g=await ev(GDS)
+            await tap(0);await pg.wait_for_function("()=>!!__DH.S.placing",timeout=5000);await tap(6);await pg.wait_for_timeout(150);g=await ev(GDS)
             check('pad: LT while placing cancels it and ends the guide',not g['on'] and not g['pl'],g)
         else:
             await tap(1);g=await ev(GDS);check('pad: B in the Shop ends the guide',not g['on'],g)
@@ -217,7 +278,7 @@ async def main():
                 await ev("()=>__DH.openBrief()");await pg.wait_for_timeout(400)
                 bb=await ev(FITS,'#brSLW');raw=await ev("()=>{const t=document.getElementById('brSLW').innerText;return (t.match(/\\b(?:gd|ps|sl)_[a-z0-9_]+\\b/g)||[]).concat(t.includes('{')?['{']:[])}")
                 tid=next((x['id'] for x in pl if x['kind']=='t'),pl[0]['id'])
-                await ev("(id)=>__DH.slGo(id)",tid);await pg.wait_for_timeout(450)
+                await ev("(id)=>__DH.slGo(id)",tid);await pg.wait_for_timeout(550)
                 sb=await ev(FITS,'#gdBar');sr=await ev("()=>{const b=document.getElementById('gdBar'),s=document.querySelector('#shop .sheet');return !b.classList.contains('hidden')&&s.scrollWidth<=s.clientWidth+1}")
                 await ev("(id)=>__DH.buy(id)",tid);await pg.wait_for_timeout(300)
                 pt=await ev(FITS,'#psTip');pv=await ev("()=>!document.getElementById('psTip').classList.contains('hidden')")
