@@ -297,8 +297,8 @@ async def main():
         await ev(START,['challenge']);await ev(SETUP,dict(day=21,t=[['bolt',8,2],['mortar',4,2],['tesla',3,1],['frost',2,1],['flame',2,1]],w=4,ore={'c':431,'i':47,'x':64}));await tap(12);await pg.wait_for_timeout(100)
         kh=await ev("()=>document.getElementById('brKeys').textContent")
         check('pad, shopping list shown: the key hint does not promise the D-pad night button',kh==await ev("()=>__DH.T('adv_keys2')"),kh)
-        await tap(12);s=await ev(st);f=await ev("()=>{const a=document.activeElement;return a&&a.dataset&&a.dataset.sl||''}")
-        check('pad: D-pad up (the night button) from Prepare first moves to a list line and does not start the night',s['mode']=='brief' and s['ph']=='day' and f!='',[s,f])
+        await tap(12);s=await ev(st);f=await ev("()=>{const a=document.activeElement;return a&&(a.id==='brGuide'?'brGuide':a.dataset&&a.dataset.sl)||''}")
+        check('pad: D-pad up (the night button) from Prepare first moves to a list line (or Follow the list) and does not start the night',s['mode']=='brief' and s['ph']=='day' and f!='',[s,f])
         for i in range(8):
             f=await ev("()=>{const a=document.activeElement;return a&&a.dataset&&a.dataset.sl||''}")
             if f and not f.startswith('up:'): break

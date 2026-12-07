@@ -248,7 +248,10 @@ async def main():
         check('pad: X (the swap button) jumps the cursor to the best spot, again to the next one',sp['sp'] and c1==sp['sp'][0][:2] and (len(sp['sp'])<2 or c2==sp['sp'][1][:2]),[sp['sp'],c1,c2])
         await tap(7);pl=await ev("(c)=>({pl:!!__DH.S.placing,t:__DH.turrets.some(t=>t.tx===c[0]&&t.ty===c[1])})",c2)
         check('pad: RT places the turret on that spot',not pl['pl'] and pl['t'],pl)
-        await ev("()=>__DH.openBrief()");await pg.wait_for_timeout(150);await ev("()=>__DH.padItems().find(x=>x.id==='brGuide').focus()");await tap(0);await pg.wait_for_timeout(200);g=await ev(GDS)
+        await ev("()=>__DH.openBrief()");await pg.wait_for_timeout(150);await ev("()=>__DH.padItems().find(x=>x.id==='brGuide').focus()");await tap(0)
+        try: await pg.wait_for_function("()=>{const D=__DH,b=document.activeElement;return D.GD&&D.mode==='shop'&&b&&b.dataset&&b.dataset.buy}",timeout=3000)
+        except Exception: pass
+        g=await ev(GDS)
         check('pad: A on "Follow the list" starts the guide with the item focused (A buys it)',g['on'] and g['mode']=='shop' and g['foc']==g['cur'],g);await pg.wait_for_function("()=>performance.now()>__DH.GDLK+50")
         if g['cur'] and g['cur'].startswith('t:'):
             await tap(0);await pg.wait_for_function("()=>!!__DH.S.placing",timeout=5000);await tap(6);await pg.wait_for_timeout(150);g=await ev(GDS)
