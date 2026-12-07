@@ -23,7 +23,7 @@ RUN="""(how)=>{const D=__DH,W=D.W,before=D.tiles.slice(),cam={x:D.cam.x,y:D.cam.
    const dc=Math.hypot(x+.5-cc,y+.5-cy);minC=Math.min(minC,dc);
    if(views.some(r=>x*20+20>r.x0&&x*20<r.x1&&y*20+20>r.y0&&y*20<r.y1))bad.push(['seen',x,y]);
    if(!D.explored[i])exp=false}
-  return{got,n,bad:bad.slice(0,6),nbad:bad.length,minC,exp,ores,msg:D.TQ.includes(D.T('rg_new')),mbT:D.mbT,on:D.regrowOn()}}"""
+  return{got,n,bad:bad.slice(0,6),nbad:bad.length,minC,exp,ores,msg:!!D.RGM&&D.TQ.includes(D.RGM),mbT:D.mbT,on:D.regrowOn()}}"""
 # Keeps natural rock only inside the given tile boxes [x0,y0,x1,y1] (depth rows are y-surf); the rest becomes Dirt, so the veins of
 # the next dawn can only go there. Then a dawn runs and the game is ticked frame by frame (hold() puts players back each frame);
 # every new vein tile is checked against the real camera of every frame.
@@ -102,7 +102,7 @@ async def main():
         await ev(STRIP,.1)
         r=await ev(RUN,'dawn')
         check('a Cozy dawn adds veins and queues the morning message',r['n']>=18 and r['msg'] and r['nbad']==0,r)
-        msgs=await ev("()=>{const D=__DH,o=[];for(const l of Object.keys(D.L)){D.setLang(l);o.push(D.T('rg_new'))}D.setLang('en');return o}")
+        msgs=await ev("()=>{const D=__DH,o=[];for(const l of Object.keys(D.L)){D.setLang(l);o.push(D.T('rg_near'))}D.setLang('en');return o}")
         check('the message exists in every language',len(set(msgs))==len(msgs)>=8 and all(msgs),msgs)
         await ev(SETUP,[777,'peace','m'])
         await ev(STRIP,.1)
