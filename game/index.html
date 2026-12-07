@@ -4165,14 +4165,15 @@ function openMap(){mapBack=mode==='paused'?'paused':'play';renderMapUI();buildMi
 function renderMapUI(){safe(()=>{$('mapOre').innerHTML=olHTML()},'oreleft');$('mapLg').innerHTML=MAPLG.map(l=>`<span><i style="background:${l[0]}"></i>${T(l[1])}</span>`).join('');const el=$('mapMini');el.classList.toggle('on',!!SET.map);el.innerHTML=`<small>${T('g_map')}</small><b>${(SET.map?T('on'):T('off')).trim()}</b>`}
 function drawBigMap(){const c=$('bigmap'),g=c.getContext('2d'),Z=4;g.imageSmoothingEnabled=false;g.drawImage(mbase,0,0,W*Z,H*Z);
  const box=(x,y,s,col)=>{g.fillStyle='rgba(5,7,22,.9)';g.fillRect(x-s/2-1,y-s/2-1,s+2,s+2);g.fillStyle=col;g.fillRect(x-s/2,y-s/2,s,s)};
- g.font='800 11px "Segoe UI",system-ui,sans-serif';g.textAlign='left';
+ // labels keep about 11 CSS px however much the canvas is shrunk to fit the screen (canvas px per CSS px, capped)
+ const LS=c.clientWidth>0?clamp(c.width/c.clientWidth,1,4):1;g.font='800 '+Math.round(11*LS)+'px "Segoe UI",system-ui,sans-serif';g.textAlign='left';
  for(const [dep,key] of [[0,'jd_surface'],[12,'jd_caves'],[50,'jd_frost'],[74,'jd_magma'],...(hasRift()?[[RIFT_D,'jd_rift']]:[])]){if((S.maxD||0)<dep)continue;const y=(SURF+dep)*Z;g.fillStyle='rgba(255,255,255,.1)';for(let x=0;x<W*Z;x+=10)g.fillRect(x,y,5,1);
-  const tx=T(key).toUpperCase();g.fillStyle='rgba(5,7,22,.75)';g.fillRect(6,y+4,g.measureText(tx).width+10,16);g.fillStyle='#c9cff3';g.fillText(tx,11,y+16)}
+  const tx=T(key).toUpperCase();g.fillStyle='rgba(5,7,22,.75)';g.fillRect(6,y+4,g.measureText(tx).width+10*LS,16*LS);g.fillStyle='#c9cff3';g.fillText(tx,6+5*LS,y+4+12*LS)}
  for(const t of turrets)box(t.tx*Z+2,t.ty*Z+2,5,'#a996ff');
  if(HRT&&!HRT.dead&&(S.maxD||0)>=74)box(cxOf(HRT)/TS*Z,cyOf(HRT)/TS*Z,9,'#e07bff');
  if(S.vein&&S.vein.d===S.day)box(S.vein.tx*Z+2,S.vein.ty*Z+2,8,'#eaffff');
  if(landNew()){const L=S.land,x=L.x0*Z,w=(L.x1-L.x0)*Z,tx=T('mp_land');g.fillStyle='rgba(143,123,255,.12)';g.fillRect(x,0,w,H*Z);g.strokeStyle='rgba(143,123,255,.85)';g.lineWidth=2;g.setLineDash([8,6]);g.strokeRect(x+1,1,w-2,H*Z-2);g.setLineDash([]);
-  const tw=g.measureText(tx).width+12,lx=clamp(x+w/2-tw/2,2,W*Z-tw-2),ly=Math.max(4,(SURF-14)*Z);g.fillStyle='rgba(5,7,22,.85)';g.fillRect(lx,ly,tw,18);g.fillStyle='#c9bfff';g.fillText(tx,lx+6,ly+13)}
+  const tw=g.measureText(tx).width+12*LS,lx=clamp(x+w/2-tw/2,2,W*Z-tw-2),ly=Math.max(4,(SURF-14)*Z-9*(LS-1));g.fillStyle='rgba(5,7,22,.85)';g.fillRect(lx,ly,tw,18*LS);g.fillStyle='#c9bfff';g.fillText(tx,lx+6*LS,ly+13*LS)}
  if(S.nv&&S.nv.length){const on=olStill()||Math.floor(performance.now()/300)%2===0;for(const v of S.nv){const [mx,my]=nvMid(v.t),x=mx*Z,y=my*Z;g.strokeStyle='rgba(180,255,106,'+(on?.95:.5)+')';g.lineWidth=2;g.beginPath();g.arc(x,y,on?14:11,0,6.283);g.stroke();box(x,y,on?8:6,'#b4ff6a')}}
  for(const ch of chests){if(!(explored[ch.ty*W+ch.tx]||ch.mark))continue;if(ch.open){g.strokeStyle='rgba(255,211,106,.45)';g.lineWidth=1;g.strokeRect(ch.tx*Z-1.5,ch.ty*Z-1.5,7,7)}else box(ch.tx*Z+2,ch.ty*Z+2,7,'#ffd36a')}
  for(const f of finds){if(f.got||!explored[f.ty*W+f.tx])continue;const x=f.tx*Z+2,y=f.ty*Z+2;g.fillStyle='rgba(5,7,22,.9)';g.beginPath();g.moveTo(x,y-6);g.lineTo(x+6,y);g.lineTo(x,y+6);g.lineTo(x-6,y);g.closePath();g.fill();g.fillStyle='#7cf5ff';g.beginPath();g.moveTo(x,y-4);g.lineTo(x+4,y);g.lineTo(x,y+4);g.lineTo(x-4,y);g.closePath();g.fill()}
@@ -5353,7 +5354,7 @@ function placeVein(){const cc=Math.floor(cxOf(core)/TS),hi=clamp((S.maxD||0)+12,
 // Dug holes are never refilled. When the ore left in the world (Copper, Iron, Crystal and Spore Ore; Rift Ore is not counted, the
 // Rift keeps its own ore) drops below REGROW.pct of the ore at world creation (S.ore0), each dawn turns intact natural rock (Stone,
 // Ice, Basalt, Mushroom Rock; never built blocks, air, dirt, Rift Rock or Heart Wall) into new veins. Numbers approved by ALFA:
-// veins per dawn on a Medium world (scaled by W/240, rounded, at least 1), tiles per vein, the minimum distance from the Core in
+// veins per dawn on a Medium world (scaled by the start width baseW()/240, rounded, at least 1; New Lands do not raise it), tiles per vein, the minimum distance from the Core in
 // tiles, the depth bands (Copper above cu; Iron with feCu Copper down to fe; Iron with deepX Crystal below) and the screen margin
 // in tiles; est = ore tiles per column of a new world (about 1550 on Medium), the start count for an old save with no ore left.
 // Not in Daily or Weekly. Deterministic: only hash() of the world seed and the day (no rnd(), no Math.random()).
@@ -5361,7 +5362,7 @@ const REGROW={pct:.5,veins:10,len:[3,5],core:15,cu:30,fe:60,feCu:.2,deepX:.3,mar
 function isOreT(t){return t===COPPER||t===IRON||t===CRYSTAL||t===SPORE}
 function oreCount(){let n=0;for(let i=0;i<tiles.length;i++)if(isOreT(tiles[i]))n++;return n}
 function regrowOn(){return !!S&&!S.daily&&!S.weekly&&S.ore0>0&&oreCount()<S.ore0*REGROW.pct}
-function regrowN(){return Math.max(1,Math.round(REGROW.veins*W/240))}
+function regrowN(){return Math.max(1,Math.round(REGROW.veins*baseW()/240))}
 // Every rectangle a player could be looking at: the camera now; a screen around each player (co-op: player 2 may be off camera);
 // and every place the camera may move to soon: its target (camFocus(), it may still be easing there), the respawn point next to the
 // Core of a dead player (same place as in updatePlayer()), and in co-op the middle of each pair of those places, where camFocus()
@@ -5393,7 +5394,8 @@ function regrowDawn(){if(!regrowOn())return 0;const v=regrowViews(),want=regrowN
 // When the world runs low on ore, a dawn makes the world wider: a fresh strip of land (terrain, caves, ore by depth, the Frost,
 // Magma, Fungal and Rift layers, lava and chests, exactly as a new world makes them) is added at the left or right edge. The
 // Core, the village, turrets, farm, blocks, torches and all progress stay where they are on the terrain. Numbers approved by ALFA
-// (balance): a dawn adds a strip when the ore left in the world is below pct of S.ore0 (the strip's ore is added to S.ore0, so a
+// (balance): a dawn adds a strip when the ore left in the world is below pct of S.ore0 (pct sits above REGROW.pct: regrowth holds
+// the ore near its line, so a lower pct would never be reached by a normal player; the strip's ore is added to S.ore0, so a
 // strip nobody mines delays the next one), at least gap days after the last strip, max strips per world and never wider than maxW
 // columns (the flow field and the frame time stay fine there, tests/newland.py measures it); cols = columns per strip; blend =
 // columns over which the strip's surface meets the old edge; src = how far right of a temporary world's middle the strip is cut
@@ -5403,7 +5405,7 @@ function regrowDawn(){if(!regrowOn())return 0;const v=regrowViews(),want=regrowN
 // S.land: s = the strips in order [side 'l'/'r', columns, cut start], l = columns added on the left (every x of the original world
 // moved right by l: homeCol(), genDeco() and landVari() use it), d = day of the last strip, x0/x1 = its columns (map marker on that
 // day), f0 = the original columns have the Fungal Caves (FX of an old save without them stays empty). The save stores w = W.
-const EXPAND={pct:.4,gap:4,cols:60,max:4,maxW:560,blend:10,src:22};
+const EXPAND={pct:.55,gap:4,cols:60,max:4,maxW:560,blend:10,src:22};
 function landFix(o){o=o&&typeof o==='object'?o:{};const s=(Array.isArray(o.s)?o.s:[]).filter(q=>Array.isArray(q)&&(q[0]==='l'||q[0]==='r')&&q[1]>0).map(q=>[q[0],q[1]|0,q[2]|0]);
  return{s,l:s.reduce((a,q)=>a+(q[0]==='l'?q[1]:0),0),d:o.d|0,x0:o.x0|0,x1:o.x1|0,f0:o.f0===0?0:1}}
 function baseW(){return(WSIZES[WSZ]||WSIZES.m)[0]}
@@ -5440,12 +5442,16 @@ function shiftWorld(dx){const D=dx*TS,mx=o=>{if(o&&isFinite(o.x))o.x+=D},mt=o=>{
  for(const a of arcs){a.x1+=D;a.x2+=D}mx(PET);mx(HPET);for(const k in NPCS){const n=NPCS[k];if(n){mx(n);if(isFinite(n.tx))n.tx+=D}}
  for(const c of chests)mt(c);for(const f of finds)mt(f);for(const g of GCAP)g[0]+=dx;for(const g of S.gcap||[])g.x+=dx;
  for(const id in S.vil)S.vil[id].col+=dx;mt(S.vein);mt(S.hitFx);mt(S.ttC);if(S.olA)S.olA.x+=D;
- for(const v of S.nv||[])for(const c of v.t)c[0]+=dx;S.land.x0+=dx;S.land.x1+=dx;PSN=null}
+ for(const m of METS)if(typeof m.col==='number')m.col+=dx;for(const v of S.nv||[])for(const c of v.t)c[0]+=dx;S.land.x0+=dx;S.land.x1+=dx;PSN=null}
 // The strip goes in at column x0; seam = its column next to the old world, h = the old edge's surface. Near the seam each column
 // is moved up or down (over EXPAND.blend columns) so the surfaces meet without a cliff; caves and layers move with it.
 function landPut(o,x0,seam,h){const off=[],B=EXPAND.blend;
  for(let j=0;j<o.n;j++){const x=x0+j,k=Math.max(0,1-Math.abs(j-seam)/B),f=Math.round((h-o.surf[seam])*k);off[j]=f;surf[x]=o.surf[j]+f;
   for(let y=0;y<H;y++){const i=y*W+x;let sy=y<H-3?y-f:y;dmg[i]=0;if(sy<0){tiles[i]=AIR;lava[i]=0;explored[i]=1;continue}if(y<H-3)sy=Math.min(sy,H-4);const q=sy*o.n+j;tiles[i]=o.tiles[q];lava[i]=o.lava[q];explored[i]=o.exp[q]}}
+ // underground: near the seam each tile is taken from the old edge, mirrored, with a noise threshold that fades out over the
+ // blend columns, so caves and layers run on across the seam instead of ending in a straight wall
+ for(let j=0;j<o.n;j++){const d=Math.abs(j-seam);if(d>=B)continue;const x=x0+j,ox=seam===0?x0-1-d:x0+o.n+d;if(ox<0||ox>=W)continue;const p=1-d/B;
+  for(let y=Math.max(surf[x],surf[ox])+3;y<H-3;y++){const i=y*W+x,k=y*W+ox;if(tiles[k]===HEARTWALL||tiles[i]===HEARTWALL||isBuilt(tiles[k])||vn(x*.3+7.7,y*.3)>=p)continue;tiles[i]=tiles[k];lava[i]=lava[k]}}
  for(const c of o.chests){const tx=x0+c.tx,ty=c.ty+off[c.tx],i=ty*W+tx;if(ty<3||ty>=H-5||tiles[i]||lava[i]||!tiles[i+W]||chests.some(q=>Math.abs(q.tx-tx)+Math.abs(q.ty-ty)<14))continue;chests.push({tx,ty,open:false,tier:c.tier})}
  let n=0;for(let y=0;y<H;y++)for(let x=x0;x<x0+o.n;x++)if(isOreT(tiles[y*W+x]))n++;return n}
 // Adds one strip (side 'l' or 'r'); returns its columns [x0,x1). Used by expandDawn() and the tests.
@@ -5454,7 +5460,7 @@ function addLand(side){const L=S.land,n=L.s.length,o=landGen(n),N=o.n;if(!n)L.f0
  if(side==='l'){const h=surf[0];landResize(N,0);x0=0;S.ore0+=landPut(o,0,N-1,h)}else{const h=surf[W-1];x0=W;landResize(0,N);S.ore0+=landPut(o,x0,0,h)}
  L.s.push([side,N,o.a]);L.l=landFix(L).l;L.d=S.day;L.x0=x0;L.x1=x0+N;
  landVari();FUNGW=FUNGW||fung;FX=landFX();initChunks();genDeco();if(HRT)HRT.x=homeCol()*TS+TS/2-30;
- FF=null;FFJ=null;FFC=null;ffDirty=true;TVER++;mbT=0;OLC=null;PSC=null;ADVC=null;SLC=null;return[x0,x0+N]}
+ FF=null;FFJ=null;FFC=null;ffDirty=true;TVER++;mbT=0;OLC=null;PSC=null;ADVC=null;SLC=null;safe(buildFF,'ff');return[x0,x0+N]}
 // Called at every dawn after the ore regrowth (villageDawn()). Returns 1 when the world grew.
 // the newest strip is marked on the map and the minimap on the day it opened
 function landNew(){return !!S&&!!S.land&&S.land.s.length>0&&S.land.d===S.day&&S.land.x1>S.land.x0}
@@ -6140,7 +6146,7 @@ function renderChunk(c,a,b){if(!c.cv){c.cv=document.createElement('canvas');c.cv
   const i=ty*W+tx,t=tiles[i],px=(tx-ox)*TS,py=(ty-oy)*TS,v=vari[i]&3,und=ty>surf[tx];
   if(t===AIR){if(lava[i]){g.drawImage(TSPR.lava[v],px,py,TS,TS);c.lv.push(tx*TS+10,ty*TS+10);continue}if(und){const fz=inFungT(tx,ty);g.drawImage((ty-surf[tx]<6?BACKT.d:fz?BACKT.f:BACKT.s)[v],px,py,TS,TS);const sU=ty>0&&tiles[i-W],sL=tx>0&&tiles[i-1],sR=tx<W-1&&tiles[i+1],sD=ty<H-1&&tiles[i+W];
     g.fillStyle='rgba(0,0,0,.36)';if(sU)g.fillRect(px,py,TS,4);if(sL)g.fillRect(px,py,4,TS);if(sR)g.fillRect(px+TS-4,py,4,TS);
-    g.fillStyle='rgba(0,0,0,.17)';if(sU)g.fillRect(px,py+4,TS,4);if(sL)g.fillRect(px+4,py,2,TS);if(sR)g.fillRect(px+TS-6,py,2,TS);if(sD)g.fillRect(px,py+TS-2,TS,2);if(fz&&(sD===MYCO||sD===SPORE)&&hash(tx*5+1,ty*9+2)<.3){g.drawImage(TSPR.fmush[v],px+2,py+TS-14,16,14);c.fm.push(tx*TS+10,ty*TS+TS-8,v)}}continue}
+    g.fillStyle='rgba(0,0,0,.17)';if(sU)g.fillRect(px,py+4,TS,4);if(sL)g.fillRect(px+4,py,2,TS);if(sR)g.fillRect(px+TS-6,py,2,TS);if(sD)g.fillRect(px,py+TS-2,TS,2);if(fz&&(sD===MYCO||sD===SPORE)&&hash((tx-landL())*5+1,ty*9+2)<.3){g.drawImage(TSPR.fmush[v],px+2,py+TS-14,16,14);c.fm.push(tx*TS+10,ty*TS+TS-8,v)}}continue}
   if(t===GLASS||t===PLAT){if(und)g.drawImage((ty-surf[tx]<6?BACKT.d:BACKT.s)[v],px,py,TS,TS);g.drawImage(TEX[t][v],px,py,TS,TS);if(dmg[i]>0){g.fillStyle='rgba(10,8,20,'+(Math.min(1,dmg[i]/tileHP(t))*.5).toFixed(2)+')';g.fillRect(px,py,TS,t===PLAT?7:TS)}continue}
   g.drawImage(TEX[t][v],px,py,TS,TS);if(t===CRYSTAL)c.cr.push(tx*TS+10,ty*TS+10);else if(t===RIFTORE||(t===HEARTWALL&&(tx+ty)%3===0))c.rf.push(tx*TS+10,ty*TS+10);
   const aU=ty>0&&!tiles[i-W],aD=ty<H-1&&!tiles[i+W],aL=tx>0&&!tiles[i-1],aR=tx<W-1&&!tiles[i+1];

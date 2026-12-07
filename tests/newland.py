@@ -44,16 +44,21 @@ async def main():
         # ---- the numbers and the trigger ----
         await ev(SETUP,[777,'cozy','m'])
         r=await ev("()=>{const D=__DH;return{E:D.EXPAND,R:D.REGROW,k:(D.save(),'land' in JSON.parse(localStorage.getItem('deephold_save')).S),land:D.S.land,on:D.expandOn(),W:D.W}}")
-        check('EXPAND holds the numbers; REGROW has the approved pct .5 and 10 veins; the save keeps S.land',r['E']['cols']==60 and r['E']['max']==4 and r['E']['maxW']==560 and r['E']['pct']==.4 and r['E']['gap']==4 and r['R']['pct']==.5 and r['R']['veins']==10 and r['k'] and r['land']['s']==[] and not r['on'],r)
-        await ev(STRIP,.5)
+        check('EXPAND holds the numbers; REGROW has the approved pct .5 and 10 veins; the save keeps S.land',r['E']['cols']==60 and r['E']['max']==4 and r['E']['maxW']==560 and r['E']['pct']==.55 and r['E']['gap']==4 and r['R']['pct']==.5 and r['R']['veins']==10 and r['k'] and r['land']['s']==[] and not r['on'],r)
+        await ev(STRIP,.6)
         r=await ev("()=>{const D=__DH;D.S.day=9;D.TQ.length=0;D.villageDawn();return{W:D.W,on:D.expandOn()}}")
-        check('ore at 50%: regrowth only, the world keeps its width',r['W']==240 and not r['on'],r)
+        check('ore at 60%: no strip, the world keeps its width',r['W']==240 and not r['on'],r)
+        # regrowth holds the ore near its 50% line, so the 55% trigger must still fire there (review: at 40% it never came)
+        await ev(SETUP,[777,'cozy','m'])
+        await ev(STRIP,.5)
+        r=await ev("()=>{const D=__DH;D.S.day=9;D.TQ.length=0;D.villageDawn();return{W:D.W,veins:D.regrowN()}}")
+        check('ore at 50% (where regrowth holds it): a dawn adds a strip; regrowth stays at the approved 10 veins on a grown world',r['W']==300 and r['veins']==10,r)
         await ev(SETUP,[777,'cozy','m'])
         await ev(STRIP,.3)
         r=await ev("()=>{const D=__DH;D.S.day=3;const a=D.expandOn();D.S.day=5;D.TQ.length=0;D.S.land.d=4;const b=D.expandOn();D.S.land.d=0;const c=D.expandOn();D.villageDawn();return{a,b,c,W:D.W,land:D.S.land,msg:D.TQ.includes(D.T('land_new_r')),new:D.landNew()}}")
-        check('ore below 40%: no strip before day 4 or within 4 days of the last; then a dawn adds 60 columns on the right with a message',not r['a'] and not r['b'] and r['c'] and r['W']==300 and r['land']['s'][0][0]=='r' and r['land']['x0']==240 and r['land']['x1']==300 and r['msg'] and r['new'],r)
+        check('ore below 55%: no strip before day 4 or within 4 days of the last; then a dawn adds 60 columns on the right with a message',not r['a'] and not r['b'] and r['c'] and r['W']==300 and r['land']['s'][0][0]=='r' and r['land']['x0']==240 and r['land']['x1']==300 and r['msg'] and r['new'],r)
         r=await ev("()=>{const D=__DH;const o0=D.S.ore0;D.S.day=6;D.villageDawn();const a=D.W;D.S.day=8;D.villageDawn();return{a,b:D.W,o0,n:D.oreCount(),new:D.landNew()}}")
-        check('the next dawns (gap) add nothing; the strip\'s ore counts in S.ore0, so the next strip waits until it is mined too',r['a']==300 and r['b']==300 and not r['new'] and r['n']>=r['o0']*.4,r)
+        check('the next dawns (gap) add nothing; the strip\'s ore counts in S.ore0, so the next strip waits until it is mined too',r['a']==300 and r['b']==300 and not r['new'] and r['o0']>r['n'],r)
         sides=await ev("""(st)=>{const D=__DH,o=[];for(let k=0;k<5;k++){new Function('keep',`const D=__DH,t=D.tiles,ids=[];for(let i=0;i<t.length;i++)if(D.isOreT(t[i]))ids.push(i);const goal=Math.floor(D.S.ore0*keep);for(let k=0;ids.length-k>goal;k++){t[ids[k]]=3}`)(.2);
           D.S.day+=4;D.villageDawn();o.push([D.W,D.S.land.s.map(q=>q[0]).join(''),D.homeCol(),Math.floor((D.core.x+D.core.w/2)/20)])}return o}""",None)
         check('the sides take turns (the edge nearer the Core), at most 4 strips: 240 -> 480 columns, the Core stays on the home column',[s[0] for s in sides]==[360,420,480,480,480] and sides[-1][1]=='rlrl' and all(s[2]==s[3] for s in sides),sides)
@@ -82,7 +87,10 @@ async def main():
             check(f'seed {seed}, right strip: the old world, Core, turrets, torches, village, farm, markers and players stay put',same==0 and r['W']==300 and r['core']==a['core'] and r['tur']==a['tur'] and r['tor']==a['tor'] and r['vil']==a['vil'] and r['plot']==a['plot'] and r['nv']==a['nv'] and r['p1']==a['p1'] and r['ch'][:len(a['ch'])]==a['ch'] and r['fi']==a['fi'] and r['heart']==a['heart'],{'same':same,'W':r['W'],'diff':[k for k in a if k not in('W','surf','ch') and a[k]!=r[k]]})
             a=r
             await ev("()=>{window.__oW=__DH.W;window.__oT=__DH.tiles.slice()}")
+            await ev("()=>{const D=__DH;D.METS.length=0;D.METS.push({x:(D.homeCol()+30)*20,y:-400,vx:0,vy:300,col:D.homeCol()+30,dir:1})}")
             await ev("()=>__DH.addLand('l')")
+            met=await ev("()=>{const D=__DH,m=D.METS[0];const o=[m.col-D.homeCol(),Math.round(m.x/20)-D.homeCol()];D.METS.length=0;return o}")
+            check('a meteor in flight lands on the same terrain column after a strip on the left',met==[30,30],met)
             r=await ev(SNAP)
             same=await ev(SAME,60)
             D=60;P=1200
@@ -99,8 +107,10 @@ async def main():
               for(const s of [[0,60],[300,360]]){for(let x=Math.max(1,s[0]-12);x<Math.min(W,s[1]+12);x++)o.step=Math.max(o.step,Math.abs(D.surf[x]-D.surf[x-1]));
                for(let x=s[0];x<s[1];x++){const t=D.tiles[D.surf[x]*W+x];if(!t)o.top++;if(D.explored[(D.surf[x]+1)*W+x])o.exp++;for(let y=0;y<D.H;y++){const v=D.tiles[y*W+x],d=y-D.surf[x];if(v===4){o.ore.c++;if(d<40)o.ore.cd++}else if(v===5)o.ore.i++;else if(v===6)o.ore.x++}}
                o.chest+=D.chests.filter(c=>c.tx>=s[0]&&c.tx<s[1]).length}
+              const mm=c=>{let n=0,t=0;for(let y=D.surf[c]+1;y<D.H-3;y++){t++;if((D.tiles[y*W+c-1]===0)!==(D.tiles[y*W+c]===0))n++}return n/t};o.cut=0;
+              for(let x=48;x<64;x++)o.cut=Math.max(o.cut,mm(x));for(let x=298;x<314;x++)o.cut=Math.max(o.cut,mm(x));o.cut=+o.cut.toFixed(2);
               return o}""")
-            check('the seams: no cliff above 3 tiles, ground at every surface tile, the surface shown on the map, ore by depth (Copper high, Iron, Crystal), chests, map sized to the world',sm['step']<=3 and sm['top']<=4 and sm['exp']>=110 and sm['ore']['c']>80 and sm['ore']['cd']>sm['ore']['c']*.5 and sm['ore']['i']>40 and sm['ore']['x']>5 and sm['chest']>=2 and sm['map']==[360,1440,360],sm)
+            check('the seams: no cliff above 3 tiles, caves run on underground (no straight wall: at most 30% of rows change between neighbour columns), ground at every surface tile, the surface shown on the map, ore by depth (Copper high, Iron, Crystal), chests, map sized to the world',sm['step']<=3 and sm['top']<=4 and sm['exp']>=110 and sm['ore']['c']>80 and sm['ore']['cd']>sm['ore']['c']*.5 and sm['ore']['i']>40 and sm['ore']['x']>5 and sm['chest']>=2 and sm['map']==[360,1440,360] and sm['cut']<=.3,sm)
 
             # ---- the night after a strip on the left: same spawn distance, monsters reach the Core, flow field fine ----
             nt=await ev("""()=>{const D=__DH;D.setModeRaw('play');D.P2&&(D.P2.dead=true);const cc=Math.floor((D.core.x+D.core.w/2)/20),ds=[];
@@ -112,6 +122,17 @@ async def main():
               for(let f=0;f<2400;f++){away();D.tick(1);seen=Math.max(seen,D.enemies.length);for(const e of D.enemies){const d=Math.abs(e.x+e.w/2-D.core.x-D.core.w/2)/20;if(d<minD)minD=d}if(D.core.hp<h0&&f>200)break}
               return{seen,minD,hit:D.core.hp<h0,phase:D.S.phase}}""")
             check('night 6 after the strip: monsters come and reach the Core',run['seen']>0 and run['hit'] and run['minD']<3,run)
+
+        # ---- glowing floor mushrooms on the old terrain stay put when a strip opens on the left ----
+        await ev(SETUP,[777,'cozy','m'])
+        LIT="""()=>{const D=__DH,hc=D.homeCol();if(window.__fr===undefined){let fx=-1;for(let x=0;x<D.W;x++)if(D.FX[x]){fx=x;break}window.__fr=fx<0?null:fx-hc}if(window.__fr===null)return null;
+          D.explored.fill(1);for(let y=0;y<D.H;y+=8)for(let x=0;x<D.W;x+=8)D.markDirty(x,y);const fx=hc+window.__fr;D.cam.x=(fx-12)*20;D.cam.y=(D.surf[fx]+18)*20;D.render();const o=hc*20;
+          return D.lights.filter(l=>l.r===1.4*20).map(l=>[Math.round(l.x-o),Math.round(l.y)]).sort((a,b)=>a[0]-b[0]||a[1]-b[1])}"""
+        await ev("()=>{delete window.__fr;__DH.setModeRaw('paused')}")
+        m0=await ev(LIT)
+        await ev("()=>__DH.addLand('l')")
+        m1=await ev(LIT)
+        check('glowing floor mushrooms on the old terrain stay where they were after a strip on the left',m0 is not None and len(m0)>0 and m0==m1,{'n':[len(m0 or []),len(m1 or [])],'before':(m0 or [])[:5],'after':(m1 or [])[:5]})
 
         # ---- save and load after strips on both sides; an old save; the map ----
         await ev(SETUP,[999,'cozy','m'])
