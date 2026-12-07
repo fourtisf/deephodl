@@ -6,11 +6,11 @@ from playwright.async_api import async_playwright
 # v1.8.2 rearrange (ALFA: "reset semua senjata ... ditata ulang sama blok-bloknya"): take turrets and built blocks away to lay
 # the base out again. Nothing is paid out and nothing is lost: a picked-up turret goes into the turret bag (S.bag, saved) with its
 # level, mastery, spent ore (sell value) and health, and is placed again for free; a built block goes back to Blocks.
-# Pick up one ({K_lift}: G, pad D-pad left, touch button) starts placing it at once (cancel = into the bag); "Rearrange all" in the
+# Pick up one ({K_lift}: G, a pad button the player sets (none by default), touch button) starts placing it at once (cancel = into the bag); "Rearrange all" in the
 # Shop (ask() first) bags every turret and gives every built block back. By day, at home, not in the tutorial. Re-placing never
 # counts as building (t10 achievement, guide, S.blocksPlaced, META.st). The night briefing names bag turrets that are not placed.
 LANGS=['en','id','es','zh','pt','ru','de','ja']
-NEW=['act_lift','tt_lift','bg_title','bg_n','bg_sub','bg_empty','bg_free','rb_all','rb_ask_t','rb_ask_s','rb_yes','rb_done','rb_none','rb_night','rb_away','rb_tut','rb_lift','rb_back','rb_place','rb_left','adv_r_bag']
+NEW=['act_lift','tt_lift','bg_title','bg_n','bg_sub','bg_empty','bg_free','rb_all','rb_ask_t','rb_ask_s','rb_yes','rb_done','rb_none','rb_night','rb_away','rb_tut','rb_lift','rb_back','rb_place','rb_left','adv_r_bag','pad_none']
 async def main():
     async with async_playwright() as p:
         b=await p.chromium.launch(executable_path=CHROME)
@@ -34,10 +34,10 @@ async def main():
           t.hp=Math.round(t.maxHp*.4);return{n:D.turrets.length,lvl:t.lvl,m:t.m||null,hp:t.hp,max:t.maxHp}}""")
         check('two turrets placed, the Bolt is level 3 and damaged',st['n']==2 and st['lvl']==3 and st['hp']<st['max'],st)
 
-        # ---- keys: keyboard G, pad D-pad left, a touch button, in the settings lists
+        # ---- keys: keyboard G, no pad button by default (remappable), a touch button, in the settings lists
         k=await ev("""()=>{const D=__DH;return{kb:D.KB.lift,def:D.DEF_KB.lift,dup:Object.keys(D.KB).filter(a=>a!=='lift'&&D.KB[a]===D.KB.lift),acts:D.ACTS.includes('lift'),pacts:D.PACTS.includes('lift'),pb:D.PB.lift,
-          pbu:new Set(D.PACTS.map(a=>D.PB[a])).size===D.PACTS.length,tb:!!document.getElementById('tbLift'),tba:(document.getElementById('tbLift')||{}).dataset.a,padk:D.PADK.includes('data-bag'),kl:D.KL('lift')}}""")
-        check('lift key: G by default, free, rebindable (ACTS), pad D-pad left (PACTS), touch button',k['kb']=='g' and k['def']=='g' and not k['dup'] and k['acts'] and k['pacts'] and k['pb']==14 and k['pbu'] and k['tb'] and k['tba']=='lift' and k['padk'] and k['kl']=='G',k)
+          pbu:(v=>new Set(v).size===v.length)(D.PACTS.map(a=>D.PB[a]).filter(i=>i>=0)),tb:!!document.getElementById('tbLift'),tba:(document.getElementById('tbLift')||{}).dataset.a,padk:D.PADK.includes('data-bag'),kl:D.KL('lift')}}""")
+        check('lift key: G by default, free, rebindable (ACTS), no pad button by default but remappable (PACTS), touch button',k['kb']=='g' and k['def']=='g' and not k['dup'] and k['acts'] and k['pacts'] and k['pb']==-1 and k['pbu'] and k['tb'] and k['tba']=='lift' and k['padk'] and k['kl']=='G',k)
 
         # ---- pick up one: hover + G
         snap="""()=>{const D=__DH,st=Object.assign({},D.META.st);delete st.time;return JSON.stringify({ore:D.S.ore,own:D.S.owned,st,ach:D.META.ach,bp:D.S.blocksPlaced,q:D.S.quest})}"""
@@ -114,8 +114,8 @@ async def main():
         check('back in the Shop, the bag lists both turrets',r['mode']=='shop' and r['html'].count('FREE')==2,r['html'])
         t=await ev(TOAST)
         check('a toast says how many turrets went to the bag and Blocks came back',str(pre['nb']) in t and "bag" in t,t)
-        r=await ev("""()=>{const D=__DH;D.closeShop();const cc=Math.floor((D.core.x+D.core.w/2)/20);let y0=0;while(!D.tiles[(y0+1)*D.W+cc+16])y0++;const bp=D.S.blocksPlaced,rf=D.S.bRef,b=D.S.ore.b;D.S.bst=0;D.P.useCd=0;D.P.x=(cc+16)*20-60;D.P.y=(y0-8)*20;D.placeBlock({x:(cc+16)*20+10,y:(y0-5)*20+10});return{bp:D.S.blocksPlaced-bp,rf:rf-D.S.bRef,b:b-D.S.ore.b}}""")
-        check('a Block given back by Rearrange all does not count as a new placed block (quest counter)',r['bp']==0 and r['rf']==1 and r['b']==1,r)
+        r=await ev("""()=>{const D=__DH;D.closeShop();const cc=Math.floor((D.core.x+D.core.w/2)/20);let y0=0;while(!D.tiles[(y0+1)*D.W+cc+16])y0++;const bp=D.S.blocksPlaced,b=D.S.ore.b;D.S.bst=0;D.P.useCd=0;D.P.x=(cc+16)*20-60;D.P.y=(y0-8)*20;D.placeBlock({x:(cc+16)*20+10,y:(y0-5)*20+10});return{bp:D.S.blocksPlaced-bp,b:b-D.S.ore.b}}""")
+        check('a Block given back by Rearrange all counts like any Block when placed again (same as pickaxe mining)',r['bp']==1 and r['b']==1,r)
         r=await ev("()=>{const D=__DH;D.rebuildAll();const n=D.S.bag.length;D.turrets.length;return{n,none:D.rbCount()}}")
         await ev("()=>{__DH.rebuildAsk()}");t=await ev(TOAST)
         check('with nothing left, Rearrange all just says so',await ev("()=>__DH.mode")=='play' and 'Nothing' in t,t)
@@ -124,9 +124,11 @@ async def main():
         r=await ev("""()=>{const D=__DH;const b0=JSON.stringify(D.S.bag);D.bagPlace(0);D.save();const raw=JSON.parse(localStorage.getItem('deephold_save'));D.setModeRaw('menu');D.load('cz');D.setModeRaw('play');
           return{saved:raw.S.bag.length,b0:JSON.parse(b0).length,now:D.S.bag.length,same:JSON.stringify(D.S.bag.slice().sort((a,b)=>a.type<b.type?-1:1))===JSON.stringify(JSON.parse(b0).sort((a,b)=>a.type<b.type?-1:1)),pl:D.S.placing}}""")
         check('a save made while placing a bag turret keeps it in the bag; load restores the bag exactly',r['saved']==r['b0'] and r['now']==r['b0'] and r['same'] and r['pl'] is None,r)
-        r=await ev("""()=>{const D=__DH;D.save();const raw=JSON.parse(localStorage.getItem('deephold_save'));delete raw.S.bag;delete raw.S.bRef;localStorage.setItem('deephold_save',JSON.stringify(raw));D.setModeRaw('menu');const ok=D.load('cz');D.setModeRaw('play');return{ok,bag:D.S.bag,rf:D.S.bRef}}""")
-        check('an old save without a bag loads with an empty bag',r['ok'] and r['bag']==[] and r['rf']==0,r)
+        r=await ev("""()=>{const D=__DH;D.save();const raw=JSON.parse(localStorage.getItem('deephold_save'));delete raw.S.bag;localStorage.setItem('deephold_save',JSON.stringify(raw));D.setModeRaw('menu');const ok=D.load('cz');D.setModeRaw('play');return{ok,bag:D.S.bag}}""")
+        check('an old save without a bag loads with an empty bag',r['ok'] and r['bag']==[],r)
         r=await ev("""()=>{const D=__DH;return D.bagFix([{type:'bolt',lvl:9,hp:'x',m:'zz'},{type:'nope'},null,{type:'frost',lvl:2,spent:{c:30},hp:40,m:'a'}])}""")
+        r2=await ev("()=>__DH.bagFix([{type:'bolt',lvl:1,spent:{},hp:70,f:1}])[0]")
+        check('bagFix keeps an empty spent (the free starting Bolt still sells for nothing)',r2['spent']=={} and r2.get('f')==1,r2)
         check('bagFix repairs bad bag entries',len(r)==2 and r[0]['lvl']==3 and 'hp' not in r[0] and 'm' not in r[0] and r[1]['hp']==40,r)
 
         # ---- briefing: bag turrets are not defense and get a line
@@ -135,12 +137,37 @@ async def main():
         check('the briefing does not count bag turrets as defense',r['b']<r['a'],r)
         check('the briefing names the turrets in the bag and the Shop key',any('Turrets still in your bag, not placed: 1' in x and 'B' in x for x in r['recs']),r['recs'])
 
+        # ---- the shopping list counts bag turrets as standing: it never says to buy what the bag holds
+        r=await ev("""()=>{const D=__DH;D.S.bag=[];D.turrets.length=0;Object.assign(D.S.ore,{c:300,i:200,x:20});const cc=Math.floor((D.core.x+D.core.w/2)/20);
+          for(const dx of [5,7,-5,-7]){D.buy('t:bolt');let ty=0;while(!D.tiles[(ty+1)*D.W+cc+dx])ty++;D.mouse.x=(cc+dx)*20+10-D.cam.x;D.mouse.y=ty*20+10-D.cam.y;D.tryPlace()}
+          const g=p=>p.groups.map(x=>x.id+'x'+x.n).join(' ');const p1=g(D.advPlan());D.rebuildAll();const p2=D.advPlan(),sl=D.slPlan();
+          const recs=D.advRecs(D.advGet(true),sl).map(x=>x.t);const out={bag:D.S.bag.length,p1,p2:g(p2),sl:sl?g(sl):'',recs};D.S.bag=[];return out}""")
+        check('with 4 Bolts in the bag the shopping list is the same as with them placed (no extra Bolts to buy)',r['bag']==4 and r['p1']==r['p2']==r['sl'],r)
+        check('the briefing names the 4 bag turrets',any('not placed: 4' in x for x in r['recs']),r['recs'])
+        # ---- the free starting Bolt (spent {}) still sells for nothing after the bag and a save/reload
+        r=await ev("""()=>{const D=__DH;const cc=Math.floor((D.core.x+D.core.w/2)/20)+5;let ty=0;while(!D.tiles[(ty+1)*D.W+cc])ty++;const t=Object.assign(D.makeTurret('bolt',cc,ty,1,{}),{free:true});D.turrets.push(t);
+          D.setModeRaw('play');D.liftTurret(t);D.cancelPlace();D.save();D.setModeRaw('menu');D.load('cz');D.setModeRaw('play');const it=JSON.stringify(D.S.bag[D.S.bag.length-1]);D.bagPlace(D.S.bag.length-1);
+          D.mouse.x=cc*20+10-D.cam.x;D.mouse.y=ty*20+10-D.cam.y;D.tryPlace();const n=D.turrets[D.turrets.length-1];const ore=JSON.stringify(D.S.ore);D.S.hover=n;D.onPress(D.KB.sell);return{it,free:!!n.free,same:JSON.stringify(D.S.ore)===ore,gone:!D.turrets.includes(n)}}""")
+        check('the free starting Bolt keeps spent {} through the bag and a reload, and selling it pays nothing',r['free'] and r['same'] and r['gone'] and '"spent":{}' in r['it'],r)
+        await ev("()=>{const D=__DH;D.S.bag=[{type:'bolt',lvl:1,spent:{c:8},hp:70}]}")
+
         # ---- night: refused with a toast, the bag stays
         r=await ev("""()=>{const D=__DH;D.setModeRaw('play');D.startNight();const t=D.turrets[0]||D.makeTurret('bolt',5,5,1);if(!D.turrets.length)D.turrets.push(t);D.S.hover=t;D.onPress(D.KB.lift);const tl=document.getElementById('toast').textContent;
           const ra=D.rebuildAll();return{phase:D.S.phase,pl:D.S.placing,tl,ra,bag:D.S.bag.length,n:D.turrets.length}}""")
         check('at night pick-up is refused with a toast and Rearrange all does nothing; the bag stays',r['phase']=='night' and r['pl'] is None and 'night' in r['tl'] and r['ra'] is None and r['bag']==1,r)
+        r=await ev("()=>{const D=__DH;const ok=D.bagPlace(0);return{ok,pl:D.S.placing,bag:D.S.bag.length}}")
+        check('at night placing from the bag is refused too (day only)',r['ok'] is False and r['pl'] is None and r['bag']==1,r)
         tip=await ev("()=>{const D=__DH;D.openShop();const s=document.getElementById('bagW').innerText,all=document.querySelector('#bagW [data-bag=\"all\"]').disabled;D.closeShop();return{s,all}}")
         check('in the Shop at night Rearrange all is off and says why',tip['all'] and 'night' in tip['s'],tip)
+
+        # ---- dawn repairs bag turrets like placed ones
+        r=await ev("()=>{const D=__DH;D.S.bag[0].hp=5;D.endNight();const o=D.S.bag[0];D.bagPlace(0);const cc=Math.floor((D.core.x+D.core.w/2)/20)+9;let ty=0;while(ty<D.H-1&&!D.tiles[(ty+1)*D.W+cc])ty++;D.mouse.x=cc*20+10-D.cam.x;D.mouse.y=ty*20+10-D.cam.y;D.tryPlace();const t=D.turrets[D.turrets.length-1];return{phase:D.S.phase,hp:o.hp===undefined,full:t.hp===t.maxHp}}")
+        check('at dawn bag turrets are repaired like placed turrets (nothing lost by leaving them in the bag)',r['phase']=='day' and r['hp'] and r['full'],r)
+        # ---- a turret held when the night starts goes back into the bag
+        r=await ev("()=>{const D=__DH;D.setModeRaw('play');D.S.bag=[];const t=D.turrets[D.turrets.length-1];D.liftTurret(t);const pre=D.advRecs(D.advGet(true),null).map(x=>x.t);D.startNight();const tl=document.getElementById('toast').textContent+' '+D.TQ.map(x=>x.t||x).join(' ');return{pre,pl:D.S.placing,bag:D.S.bag.length,phase:D.S.phase,tl}}")
+        check('the briefing counts a turret being placed from the bag',any('bag, not placed: 1' in x for x in r['pre']),r['pre'])
+        check('a turret held at night start goes back into the bag (not placed at night)',r['pl'] is None and r['bag']==1 and r['phase']=='night',r)
+        await ev("()=>{const D=__DH;D.endNight();D.setModeRaw('play')}")
 
         # ---- tutorial refusal
         r=await ev("()=>{const D=__DH,o=D.S.tut;D.S.tut=2;const a=D.rbOk(true),w=D.rbWhy();D.S.tut=o;return{a,w}}")
@@ -150,9 +177,15 @@ async def main():
         await ev("""()=>{const D=__DH;D.setModeRaw('menu');localStorage.removeItem('deephold_save');D.META.sel.mode='cozy';D.start(778,'m');D.S.tip=null;D.TQ.length=0;Object.assign(D.S.ore,{c:999,i:999,x:99})}""")
         await ev("()=>__DH.buy('t:bolt')");await ev(PLACE,6)
         await ev("""()=>{window.__gp={id:'Mock Xbox Controller',connected:true,axes:[0,0,0,0],buttons:Array.from({length:17},()=>({pressed:false,value:0}))};navigator.getGamepads=()=>[window.__gp]}""")
-        r=await ev("""()=>{const D=__DH;D.setModeRaw('play');D.pollPad();D.S.hover=D.turrets[0];window.__gp.buttons[14].pressed=true;window.__gp.buttons[14].value=1;D.pollPad();window.__gp.buttons[14].pressed=false;window.__gp.buttons[14].value=0;D.pollPad();
+        r=await ev("""()=>{const D=__DH;D.setModeRaw('play');D.S.hover=null;D.pollPad();const g=window.__gp.buttons;g[14].pressed=true;g[14].value=1;D.pollPad();const l=D.PAD.ax;g[14].pressed=false;g[14].value=0;g[15].pressed=true;g[15].value=1;D.pollPad();const rr=D.PAD.ax;g[15].pressed=false;g[15].value=0;D.pollPad();
+          D.S.hover=D.turrets[0];g[14].pressed=true;g[14].value=1;D.pollPad();g[14].pressed=false;g[14].value=0;D.pollPad();return{l,r:rr,n:D.turrets.length,pl:!!D.S.placing,kl:D.KL('lift'),none:D.L[D.LANG].pad_none}}""")
+        check('by default the D-pad walks both ways and no pad button picks up a turret; {K_lift} names the setting',r['l']==-1 and r['r']==1 and r['n']==1 and not r['pl'] and r['kl']==r['none'],r)
+        r=await ev("""()=>{const D=__DH;D.setPad('lift',3);const a={lift:D.PB.lift,shop:D.PB.shop};D.padReset();D.setModeRaw('play');return{a,lift:D.PB.lift}}""")
+        check('remapping lift onto a used button gives that action a free button (never none); reset = none again',r['a']['lift']==3 and r['a']['shop']>=0 and r['a']['shop']!=3 and r['lift']==-1,r)
+        r=await ev("""()=>{const D=__DH;D.setPad('lift',14);D.setModeRaw('play');D.pollPad();D.S.hover=D.turrets[0];window.__gp.buttons[14].pressed=true;window.__gp.buttons[14].value=1;D.pollPad();window.__gp.buttons[14].pressed=false;window.__gp.buttons[14].value=0;D.pollPad();
           return{pl:!!(D.S.placing&&D.S.placing.bag),n:D.turrets.length,kl:D.KL('lift')}}""")
-        check('the pad button (D-pad left) picks up the pointed turret; labels follow the pad',r['pl'] and r['n']==0 and r['kl']=='D-PAD ←',r)
+        check('a pad button set for lift (D-pad left) picks up the pointed turret; labels follow the pad',r['pl'] and r['n']==0 and r['kl']=='D-PAD ←',r)
+        await ev("()=>{__DH.padReset();__DH.setModeRaw('play')}")
         r=await ev("""()=>{const D=__DH;D.cancelPlace();D.bagPlace(0);const t=D.S.placing;return !!t}""")
         await ev(PLACE,6)
         r=await ev("""()=>{const D=__DH;D.setDev('kb');D.S.hover=D.turrets[0];D.touchLabels();const b=document.getElementById('tbLift');b.dispatchEvent(new Event('touchstart',{cancelable:true}));return{pl:!!(D.S.placing&&D.S.placing.bag),txt:b.textContent}}""")
@@ -166,10 +199,10 @@ async def main():
         check('in another world pick-up, Rearrange all and placing from the bag are refused',(not r['ok'] and not r['away']) or (r['w']=='rb_away' and r['ra'] is None and r['bp2'] is False),r)
 
         # ---- old pad map that already uses D-pad left, old key map that uses G
-        await ev("()=>{__DH.setModeRaw('menu');localStorage.setItem('deephold_set',JSON.stringify({pb:{jump:0,shop:3,swap:2,recall:1,map:8,night:14,talk:10,journal:11,up:13},kb:{photo:'g'}}))}")
+        await ev("()=>{__DH.setModeRaw('menu');localStorage.setItem('deephold_set',JSON.stringify({pb:{jump:0,shop:3,swap:2,recall:1,map:8,night:14,talk:10,journal:11,up:13},kb:{photo:'g',map:'v'}}))}")
         await pg.reload();await pg.wait_for_timeout(500)
-        r=await ev("()=>{const D=__DH;return{night:D.PB.night,lift:D.PB.lift,uniq:new Set(D.PACTS.map(a=>D.PB[a])).size===D.PACTS.length,kl:D.KB.lift,ph:D.KB.photo}}")
-        check('an old pad map keeps its buttons and lift gets a free one; an old key map on G gets V for lift',r['night']==14 and r['lift']!=14 and r['uniq'] and r['kl']=='v' and r['ph']=='g',r)
+        r=await ev("()=>{const D=__DH;return{night:D.PB.night,lift:D.PB.lift,uniq:(v=>new Set(v).size===v.length)(D.PACTS.map(a=>D.PB[a]).filter(i=>i>=0)),kl:D.KB.lift,ph:D.KB.photo,dup:Object.keys(D.KB).filter(a=>a!=='lift'&&D.KB[a]===D.KB.lift)}}")
+        check('an old pad map keeps its buttons (lift none); an old key map on G and V gets a free key for lift',r['night']==14 and r['lift']==-1 and r['uniq'] and r['kl'] not in ('g','v','') and not r['dup'] and r['ph']=='g',r)
 
         # ---- every language has the new strings with the same placeholders
         r=await ev("""(keys)=>{const D=__DH,L=D.L,out=[];const ph=s=>(String(s).match(/\\{[A-Za-z_]+\\}/g)||[]).sort().join();for(const k of keys){const e=L.en[k];for(const l of ['id','es','zh','pt','ru','de','ja']){const v=L[l][k];if(v===undefined)out.push(l+':'+k+' missing');else if(ph(v)!==ph(e))out.push(l+':'+k+' placeholders');else if(v===e)out.push(l+':'+k+' english')}}return out}""",NEW)
