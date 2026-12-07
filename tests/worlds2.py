@@ -81,9 +81,9 @@ async def main():
         check('drops fall slower there too',r['a'] is not None and r['h'] is not None and r['a']<r['h']*.75,r)
 
         # ---- shard rain ----
-        r=await ev("""()=>{const D=__DH,out={};let days=0,on=0;for(let d=1;d<=200;d++){days++;if(D.owHazDay(0,d).includes('shards'))on++}out.share=on/days;out.j=D.owHazDay(2,5).length;
+        r=await ev("""()=>{const D=__DH,out={};let days=0,on=0;for(let d=1;d<=200;d++){days++;if(D.owHazDay(0,d).includes('shards'))on++}out.share=on/days;out.j=D.owHazDay(2,5).length;out.jl=[...Array(40)].flatMap((_,d)=>D.owHazDay(2,d+1));
           out.same=JSON.stringify(D.owHazDay(0,17))===JSON.stringify(D.owHazDay(0,17));return out}""")
-        check('shard rain is rolled per day from the world seed (about OWHAZ.shards.p of the days, the same answer for the same day); the Ember Wastes have none yet',.3<r['share']<.6 and r['same'] and r['j']==0,r)
+        check('shard rain is rolled per day from the world seed (about OWHAZ.shards.p of the days, the same answer for the same day); the Ember Wastes roll their own (eruptions, ash storms)',.3<r['share']<.6 and r['same'] and all(k in ('erupt','ash') for k in r['jl']),r)
         await ev(GO)
         r=await ev("""(st)=>{const D=__DH;const s=(%s)(10,3);D.P1.hp=D.P1.maxHp=100000;D.P1.inv=0;D.TQ.length=0;const hf=D.owHazForce('shards'),dur=hf.t;const t=[...D.TQ,document.getElementById('toast').textContent].join('|');
           const H=D.OWH.l[0];H.hits=0;for(let k=0;k<300;k++){D.P1.inv=0;D.P1.vx=0;D.tick(1)}const open=H.hits;
