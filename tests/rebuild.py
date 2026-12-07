@@ -9,8 +9,9 @@ from playwright.async_api import async_playwright
 # Pick up one ({K_lift}: G, a pad button the player sets (none by default), touch button) starts placing it at once (cancel = into the bag); "Rearrange all" in the
 # Shop (ask() first) bags every turret and gives every built block back. By day, at home, not in the tutorial. Re-placing never
 # counts as building (t10 achievement, guide, S.blocksPlaced, META.st). The night briefing names bag turrets that are not placed.
+# Player-facing words (ALFA: plain words other games use): Storage, Move, Store All, Place; counts through PN() (1 turret / 2 turrets).
 LANGS=['en','id','es','zh','pt','ru','de','ja']
-NEW=['act_lift','tt_lift','bg_title','bg_n','bg_sub','bg_empty','bg_free','rb_all','rb_ask_t','rb_ask_s','rb_yes','rb_done','rb_none','rb_night','rb_away','rb_tut','rb_lift','rb_back','rb_place','rb_left','adv_r_bag','pad_none']
+NEW=['act_lift','tt_lift','bg_title','bg_n','bg_bn','bg_sub','bg_empty','bg_free','rb_all','rb_ask_t','rb_ask_s','rb_ask_b','rb_ask_f','rb_yes','rb_done','rb_none','rb_night','rb_away','rb_tut','rb_lift','rb_back','rb_place','rb_left','adv_r_bag','pad_none']
 async def main():
     async with async_playwright() as p:
         b=await p.chromium.launch(executable_path=CHROME)
@@ -46,7 +47,7 @@ async def main():
           D.setModeRaw('play');D.S.hover=t;D.onPress(D.KB.lift);return{pl:!!(D.S.placing&&D.S.placing.bag),n:D.turrets.length,lvl:D.S.placing&&D.S.placing.lvl}}""")
         t=await ev(TOAST)
         check('pointing at a turret and pressing G lifts it and starts placing it',r['pl'] and r['n']==1 and r['lvl']==3,r)
-        check('the toast says how to place it and how to cancel into the bag',('Bolt' in t) and ('free' in t),t)
+        check('the toast says how to place it and how to cancel into Storage',t.startswith('Moving Bolt') and ('Store' in t) and 'Click' not in t,t)
         r=await ev(PLACE,10)
         r=await ev("""()=>{const D=__DH,t=D.turrets.find(x=>x.type==='bolt');return{lvl:t.lvl,m:t.m||null,hp:t.hp,spent:JSON.stringify(t.spent),sv:JSON.stringify(D.sellValue(t)),pl:D.S.placing,max:t.maxHp}}""")
         o=await ev("()=>window.__t");sv=await ev("()=>window.__sv")
@@ -59,9 +60,9 @@ async def main():
         r=await ev("""()=>{const D=__DH,t=D.turrets.find(x=>x.type==='frost');D.liftTurret(t);D.cancelPlace();return{bag:D.S.bag.length,n:D.turrets.length,pl:D.S.placing}}""")
         t=await ev(TOAST)
         check('cancel puts the lifted turret into the bag',r['bag']==1 and r['n']==1 and r['pl'] is None,r)
-        check('the cancel toast says it is back in the bag',t=='Back in the turret bag',t)
+        check('the cancel toast says it is stored',t=='Turret stored',t)
         r=await ev("""()=>{const D=__DH;D.openShop();const w=document.getElementById('bagW'),bt=w.querySelector('[data-bag="0"]'),all=w.querySelector('[data-bag="all"]');return{txt:w.innerText,bt:!!bt,dis:bt&&bt.disabled,all:!!all,badge:document.getElementById('sbDef').textContent,mode:D.mode}}""")
-        check('the Shop shows the turret bag with the Frost turret, a free label and the Rearrange all button',r['bt'] and not r['dis'] and r['all'] and 'Frost' in r['txt'] and 'FREE' in r['txt'] and 'Rearrange all' in r['txt'],r)
+        check('the Shop shows Storage with the Frost turret, a Place label, the count and the Store All button',r['bt'] and not r['dis'] and r['all'] and 'Frost' in r['txt'] and 'Place' in r['txt'] and 'Store All' in r['txt'] and 'STORAGE' in r['txt'] and '1 turret' in r['txt'] and '1 turrets' not in r['txt'],r)
         s0=await ev(snap)
         await pg.click('#bagW [data-bag="0"]');await pg.wait_for_timeout(150)
         r=await ev("()=>{const D=__DH;return{mode:D.mode,pl:!!(D.S.placing&&D.S.placing.bag),bag:D.S.bag.length}}")
@@ -95,8 +96,8 @@ async def main():
         check('a base with turrets and built blocks of every style',pre['nb']>=10 and pre['nt']==2,pre)
         await ev("()=>{const D=__DH;D.openShop()}")
         await pg.click('#bagW [data-bag="all"]');await pg.wait_for_timeout(150)
-        a=await ev("()=>({mode:__DH.mode,t:document.getElementById('askS').textContent,no:document.activeElement&&document.activeElement.id})")
-        check('Rearrange all asks first, naming the turrets and blocks',a['mode']=='ask' and str(pre['nt']) in a['t'] and str(pre['nb']) in a['t'],a)
+        a=await ev("()=>({mode:__DH.mode,t:document.getElementById('askS').textContent,no:document.activeElement&&document.activeElement.id,red:document.getElementById('askYes').classList.contains('danger')})")
+        check('Store All asks first, naming the turrets and blocks in plain words, not as a danger',a['mode']=='ask' and a['t']==f"2 turrets go to Storage and keep their level. {pre['nb']} blocks go back to your Blocks. Placing them again is free." and not a['red'],a)
         await ev("()=>{document.getElementById('askNo').click()}");await pg.wait_for_timeout(100)
         check('Cancel changes nothing',await ev("()=>__DH.turrets.length")==2 and await ev("()=>__DH.mode")=='shop')
         await pg.click('#bagW [data-bag="all"]');await pg.wait_for_timeout(150)
@@ -111,9 +112,9 @@ async def main():
         check('the flow field is marked for a rebuild (tiles changed)',r['dirty'] and r['tv'],r)
         ff=await ev("()=>{const D=__DH;D.buildFF();const a=window.__ff;let d=0;for(let i=0;i<a.length;i++)if(a[i]!==D.FF[i])d++;return d}")
         check('after the rebuild the flow field differs where the walls were',ff>0,ff)
-        check('back in the Shop, the bag lists both turrets',r['mode']=='shop' and r['html'].count('FREE')==2,r['html'])
+        check('back in the Shop, the bag lists both turrets',r['mode']=='shop' and r['html'].count('Place')==2 and '2 turrets' in r['html'],r['html'])
         t=await ev(TOAST)
-        check('a toast says how many turrets went to the bag and Blocks came back',str(pre['nb']) in t and "bag" in t,t)
+        check('a toast says how many turrets and blocks were stored',t==f"Stored: 2 turrets · {pre['nb']} blocks",t)
         r=await ev("""()=>{const D=__DH;D.closeShop();const cc=Math.floor((D.core.x+D.core.w/2)/20);let y0=0;while(!D.tiles[(y0+1)*D.W+cc+16])y0++;const bp=D.S.blocksPlaced,b=D.S.ore.b;D.S.bst=0;D.P.useCd=0;D.P.x=(cc+16)*20-60;D.P.y=(y0-8)*20;D.placeBlock({x:(cc+16)*20+10,y:(y0-5)*20+10});return{bp:D.S.blocksPlaced-bp,b:b-D.S.ore.b}}""")
         check('a Block given back by Rearrange all counts like any Block when placed again (same as pickaxe mining)',r['bp']==1 and r['b']==1,r)
         r=await ev("()=>{const D=__DH;D.rebuildAll();const n=D.S.bag.length;D.turrets.length;return{n,none:D.rbCount()}}")
@@ -135,7 +136,7 @@ async def main():
         r=await ev("""()=>{const D=__DH;D.S.bag=[];const t=D.makeTurret('bolt',Math.floor((D.core.x+D.core.w/2)/20)+6,D.surf[Math.floor((D.core.x+D.core.w/2)/20)+6]-1,1);D.turrets.push(t);D.ADVC=null;const a=D.advGet(true).dps;
           D.liftTurret(t);D.cancelPlace();D.ADVC=null;const ad=D.advGet(true),b=ad.dps,recs=D.advRecs(ad,D.slPlan()).map(x=>x.t);return{a,b,recs,bag:D.S.bag.length}}""")
         check('the briefing does not count bag turrets as defense',r['b']<r['a'],r)
-        check('the briefing names the turrets in the bag and the Shop key',any('Turrets still in your bag, not placed: 1' in x and 'B' in x for x in r['recs']),r['recs'])
+        check('the briefing names the stored turrets and the Shop key',any(x=='Storage has 1 turret not placed yet. Open the Shop (B) to place them for free.' for x in r['recs']),r['recs'])
 
         # ---- the shopping list counts bag turrets as standing: it never says to buy what the bag holds
         r=await ev("""()=>{const D=__DH;D.S.bag=[];D.turrets.length=0;Object.assign(D.S.ore,{c:300,i:200,x:20});const cc=Math.floor((D.core.x+D.core.w/2)/20);
@@ -143,7 +144,7 @@ async def main():
           const g=p=>p.groups.map(x=>x.id+'x'+x.n).join(' ');const p1=g(D.advPlan());D.rebuildAll();const p2=D.advPlan(),sl=D.slPlan();
           const recs=D.advRecs(D.advGet(true),sl).map(x=>x.t);const out={bag:D.S.bag.length,p1,p2:g(p2),sl:sl?g(sl):'',recs};D.S.bag=[];return out}""")
         check('with 4 Bolts in the bag the shopping list is the same as with them placed (no extra Bolts to buy)',r['bag']==4 and r['p1']==r['p2']==r['sl'],r)
-        check('the briefing names the 4 bag turrets',any('not placed: 4' in x for x in r['recs']),r['recs'])
+        check('the briefing names the 4 stored turrets',any(x.startswith('Storage has 4 turrets not placed') for x in r['recs']),r['recs'])
         # ---- the free starting Bolt (spent {}) still sells for nothing after the bag and a save/reload
         r=await ev("""()=>{const D=__DH;const cc=Math.floor((D.core.x+D.core.w/2)/20)+5;let ty=0;while(!D.tiles[(ty+1)*D.W+cc])ty++;const t=Object.assign(D.makeTurret('bolt',cc,ty,1,{}),{free:true});D.turrets.push(t);
           D.setModeRaw('play');D.liftTurret(t);D.cancelPlace();D.save();D.setModeRaw('menu');D.load('cz');D.setModeRaw('play');const it=JSON.stringify(D.S.bag[D.S.bag.length-1]);D.bagPlace(D.S.bag.length-1);
@@ -154,18 +155,18 @@ async def main():
         # ---- night: refused with a toast, the bag stays
         r=await ev("""()=>{const D=__DH;D.setModeRaw('play');D.startNight();const t=D.turrets[0]||D.makeTurret('bolt',5,5,1);if(!D.turrets.length)D.turrets.push(t);D.S.hover=t;D.onPress(D.KB.lift);const tl=document.getElementById('toast').textContent;
           const ra=D.rebuildAll();return{phase:D.S.phase,pl:D.S.placing,tl,ra,bag:D.S.bag.length,n:D.turrets.length}}""")
-        check('at night pick-up is refused with a toast and Rearrange all does nothing; the bag stays',r['phase']=='night' and r['pl'] is None and 'night' in r['tl'] and r['ra'] is None and r['bag']==1,r)
+        check('at night pick-up is refused with a toast and Rearrange all does nothing; the bag stays',r['phase']=='night' and r['pl'] is None and r['tl']=='Only during the day' and r['ra'] is None and r['bag']==1,r)
         r=await ev("()=>{const D=__DH;const ok=D.bagPlace(0);return{ok,pl:D.S.placing,bag:D.S.bag.length}}")
         check('at night placing from the bag is refused too (day only)',r['ok'] is False and r['pl'] is None and r['bag']==1,r)
         tip=await ev("()=>{const D=__DH;D.openShop();const s=document.getElementById('bagW').innerText,all=document.querySelector('#bagW [data-bag=\"all\"]').disabled;D.closeShop();return{s,all}}")
-        check('in the Shop at night Rearrange all is off and says why',tip['all'] and 'night' in tip['s'],tip)
+        check('in the Shop at night Store All is off and says why',tip['all'] and 'Only during the day' in tip['s'],tip)
 
         # ---- dawn repairs bag turrets like placed ones
         r=await ev("()=>{const D=__DH;D.S.bag[0].hp=5;D.endNight();const o=D.S.bag[0];D.bagPlace(0);const cc=Math.floor((D.core.x+D.core.w/2)/20)+9;let ty=0;while(ty<D.H-1&&!D.tiles[(ty+1)*D.W+cc])ty++;D.mouse.x=cc*20+10-D.cam.x;D.mouse.y=ty*20+10-D.cam.y;D.tryPlace();const t=D.turrets[D.turrets.length-1];return{phase:D.S.phase,hp:o.hp===undefined,full:t.hp===t.maxHp}}")
         check('at dawn bag turrets are repaired like placed turrets (nothing lost by leaving them in the bag)',r['phase']=='day' and r['hp'] and r['full'],r)
         # ---- a turret held when the night starts goes back into the bag
         r=await ev("()=>{const D=__DH;D.setModeRaw('play');D.S.bag=[];const t=D.turrets[D.turrets.length-1];D.liftTurret(t);const pre=D.advRecs(D.advGet(true),null).map(x=>x.t);D.startNight();const tl=document.getElementById('toast').textContent+' '+D.TQ.map(x=>x.t||x).join(' ');return{pre,pl:D.S.placing,bag:D.S.bag.length,phase:D.S.phase,tl}}")
-        check('the briefing counts a turret being placed from the bag',any('bag, not placed: 1' in x for x in r['pre']),r['pre'])
+        check('the briefing counts a turret being placed from the bag',any(x.startswith('Storage has 1 turret not placed') for x in r['pre']),r['pre'])
         check('a turret held at night start goes back into the bag (not placed at night)',r['pl'] is None and r['bag']==1 and r['phase']=='night',r)
         await ev("()=>{const D=__DH;D.endNight();D.setModeRaw('play')}")
 
@@ -207,14 +208,22 @@ async def main():
         # ---- every language has the new strings with the same placeholders
         r=await ev("""(keys)=>{const D=__DH,L=D.L,out=[];const ph=s=>(String(s).match(/\\{[A-Za-z_]+\\}/g)||[]).sort().join();for(const k of keys){const e=L.en[k];for(const l of ['id','es','zh','pt','ru','de','ja']){const v=L[l][k];if(v===undefined)out.push(l+':'+k+' missing');else if(ph(v)!==ph(e))out.push(l+':'+k+' placeholders');else if(v===e)out.push(l+':'+k+' english')}}return out}""",NEW)
         check('all 8 languages have the new strings, same placeholders, translated',r==[],r)
+        r=await ev("()=>{const D=__DH,o=D.LANG,out={};for(const l of ['en','ru','de','ja','id']){D.setLang(l);out[l]=[1,2,5,21].map(n=>D.PN('bg_n',n))}D.setLang(o);return out}")
+        check('counts use the right word form (1 turret, 2 turrets; Russian 1/2/5/21)',r['en']==['1 turret','2 turrets','5 turrets','21 turrets'] and r['ru']==['1 турель','2 турели','5 турелей','21 турель'] and r['de'][0]=='1 Geschütz' and r['ja'][1]=='タレット2基' and r['id'][1]=='2 turret',r)
 
-        # ---- German and Russian fit at 844x390 (Shop with a bag)
-        await pg.set_viewport_size({'width':844,'height':390})
-        for lang in ['de','ru']:
-            r=await ev("""(lang)=>{const D=__DH;D.setLang?D.setLang(lang):0;localStorage.removeItem('deephold_save');D.META.sel.mode='cozy';D.start(779,'m');D.S.tip=null;D.TQ.length=0;D.S.bag=[{type:'bolt',lvl:3,m:'a',spent:{c:9}},{type:'frost',lvl:1,spent:{c:9}},{type:'mortar',lvl:2,spent:{c:9}}];D.openShop();
+        # ---- Storage panel and the Store All dialog fit at 844x390 and 1280x800 (longest languages first)
+        for vw,vh in [(844,390),(1280,800)]:
+          await pg.set_viewport_size({'width':vw,'height':vh})
+          for lang in ['de','ru','ja','es','pt','id','en']:
+            r=await ev("""([lang,vw])=>{const D=__DH;D.setLang?D.setLang(lang):0;localStorage.removeItem('deephold_save');D.META.sel.mode='cozy';D.start(779,'m');D.S.tip=null;D.TQ.length=0;D.S.bag=[{type:'bolt',lvl:3,m:'a',spent:{c:9}},{type:'frost',lvl:1,spent:{c:9}},{type:'mortar',lvl:2,spent:{c:9}}];
+              if(!D.turrets.length)D.turrets.push(D.makeTurret('bolt',5,5,1));D.openShop();
               const w=document.getElementById('bagW'),r=w.getBoundingClientRect();let over=0;for(const el of w.querySelectorAll('*')){const q=el.getBoundingClientRect();if(q.right>r.right+1||q.left<r.left-1)over++;if(el.scrollWidth>el.clientWidth+1&&getComputedStyle(el).overflow!=='visible')over++}
-              const res={lang:D.LANG,over,sw:document.documentElement.scrollWidth<=844};D.closeShop();D.setModeRaw('menu');return res}""",lang)
-            check(f'the bag panel fits at 844x390 in {lang}',r['over']==0 and r['sw'] and r['lang']==lang,r)
+              const rb=w.querySelector('.rball'),rq=rb.getBoundingClientRect(),oneLine=rq.height<40;
+              rb.click();const am=D.mode,box=document.querySelector('#ask .panel,#ask > div')||document.getElementById('ask'),aq=box.getBoundingClientRect();
+              let aover=0;for(const el of document.querySelectorAll('#ask button,#askT,#askS')){const q=el.getBoundingClientRect();if(q.right>vw+1||q.left<-1||q.bottom>innerHeight+1||q.top<-1)aover++;if(el.scrollWidth>el.clientWidth+1)aover++}
+              document.getElementById('askNo').click();
+              const res={lang:D.LANG,over,oneLine,am,aover,sw:document.documentElement.scrollWidth<=vw};D.closeShop();D.setModeRaw('menu');return res}""",[lang,vw])
+            check(f'Storage panel and Store All dialog fit at {vw}x{vh} in {lang}',r['over']==0 and r['sw'] and r['lang']==lang and r['oneLine'] and r['am']=='ask' and r['aover']==0,r)
 
         if errs: print('\n'.join(errs[:10]))
         await b.close()
