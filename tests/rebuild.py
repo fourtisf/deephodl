@@ -11,7 +11,7 @@ from playwright.async_api import async_playwright
 # counts as building (t10 achievement, guide, S.blocksPlaced, META.st). The night briefing names bag turrets that are not placed.
 # Player-facing words (ALFA: plain words other games use): Storage, Move, Store All, Place; counts through PN() (1 turret / 2 turrets).
 LANGS=['en','id','es','zh','pt','ru','de','ja']
-NEW=['act_lift','tt_lift','bg_title','bg_n','bg_bn','bg_sub','bg_empty','bg_free','rb_all','rb_ask_t','rb_ask_s','rb_ask_b','rb_ask_f','rb_yes','rb_done','rb_none','rb_night','rb_away','rb_tut','rb_lift','rb_back','rb_place','rb_left','adv_r_bag','pad_none']
+NEW=['act_lift','tt_lift','bg_title','bg_n','bg_bn','bg_sub','bg_empty','bg_free','rb_all','rb_ask_t','rb_ask_s','rb_ask_b','rb_ask_f','rb_yes','rb_done','rb_none','rb_night','rb_away','rb_tut','rb_lift','rb_back','rb_place','rb_left','adv_r_bag','pad_none','hn_move','i_move','tp_11','bg_how']
 async def main():
     async with async_playwright() as p:
         b=await p.chromium.launch(executable_path=CHROME)
@@ -204,6 +204,64 @@ async def main():
         await pg.reload();await pg.wait_for_timeout(500)
         r=await ev("()=>{const D=__DH;return{night:D.PB.night,lift:D.PB.lift,uniq:(v=>new Set(v).size===v.length)(D.PACTS.map(a=>D.PB[a]).filter(i=>i>=0)),kl:D.KB.lift,ph:D.KB.photo,dup:Object.keys(D.KB).filter(a=>a!=='lift'&&D.KB[a]===D.KB.lift)}}")
         check('an old pad map keeps its buttons (lift none); an old key map on G and V gets a free key for lift',r['night']==14 and r['lift']==-1 and r['uniq'] and r['kl'] not in ('g','v','') and not r['dup'] and r['ph']=='g',r)
+
+        # ---- discoverability: one-time hint, help screen, day tip, Storage explainer
+        HK="()=>__DH.S.tip&&__DH.S.tip.k"
+        NEWG="""(seed)=>{const D=__DH;D.setModeRaw('menu');localStorage.removeItem('deephold_save');D.META.sel.mode='cozy';D.start(seed,'m');D.S.tip=null;D.TQ.length=0;D.S.mined=3;Object.assign(D.S.ore,{c:5000,i:5000,x:500});D.setModeRaw('play')}"""
+        PUT="""(n)=>{const D=__DH,cc=Math.floor((D.core.x+D.core.w/2)/20);let k=0;for(const dx of [5,-5,7,-7,9,-9,11,-11]){if(k>=n)break;let ty=0;while(ty<D.H-1&&!D.tiles[(ty+1)*D.W+cc+dx])ty++;if(D.validTurretCell&&!D.validTurretCell(cc+dx,ty))continue;D.turrets.push(D.makeTurret('bolt',cc+dx,ty,1));k++}return D.turrets.length}"""
+        # each case runs in one evaluate and leaves the game at the end (the live frame loop would run the hint check too)
+        CASE="""([seed,n,pre,t,post])=>{const D=__DH;D.setModeRaw('menu');localStorage.removeItem('deephold_save');D.META.sel.mode='cozy';D.start(seed,'m');D.S.tip=null;D.TQ.length=0;D.S.mined=3;Object.assign(D.S.ore,{c:5000,i:5000,x:500});D.setModeRaw('play');
+          const cc=Math.floor((D.core.x+D.core.w/2)/20);let k=0;for(const dx of [5,-5,7,-7,9,-9,11,-11]){if(k>=n)break;let ty=0;while(ty<D.H-1&&!D.tiles[(ty+1)*D.W+cc+dx])ty++;D.turrets.push(D.makeTurret('bolt',cc+dx,ty,1));k++}
+          if(pre)(new Function('D',pre))(D);D.S.tip=null;D.tick(t);const o={k:D.S.tip&&D.S.tip.k,n:D.turrets.length,seen:!!D.META.hint.move,phase:D.S.phase};if(post)(new Function('D',post))(D);
+          if(o.k!=='hn_move')D.setModeRaw('menu');return o}"""
+        LEAVE="()=>{const t=document.getElementById('qText').textContent;__DH.setModeRaw('menu');return t}"
+        await ev("()=>{const D=__DH;D.setModeRaw('menu');D.META.hint={};D.META.st.nights=0;delete D.SET.hints;D.padReset();D.setDev('kb')}")
+        kl=await ev("()=>__DH.KL('lift')")
+        a=await ev(CASE,[801,3,'',30*30,'']);c=await ev(CASE,[801,4,'',30*30,'']);await pg.wait_for_timeout(350);txt=await ev(LEAVE)
+        saved=await ev("()=>JSON.parse(localStorage.getItem('deephold_meta')).hint||{}")
+        check('move hint: not with 3 turrets, shown once the 4th stands (day, home), saved in META.hint',a['n']==3 and a['k']!='hn_move' and not a['seen'] and c['k']=='hn_move' and saved.get('move')==1,[a,c,saved])
+        check('move hint text names the key, Store All and the Shop key',txt.startswith('Want a new layout?') and f' {kl} ' in txt and 'Store All' in txt and '{K_' not in txt,txt)
+        e=await ev(CASE,[802,4,'',30*30,'']);early=await ev(CASE,[802,6,"D.META.hint={shop:1,dig:1,ore:1,night:1}",30*10,''])
+        check('move hint: never again once META.hint has it; not before 20 s of day',e['k']!='hn_move' and early['k']!='hn_move' and not early['seen'],[e,early])
+        offs={}
+        base="D.META.hint={shop:1,dig:1,ore:1,night:1};"
+        offs['setting']=await ev(CASE,[803,5,base+"D.SET.hints=false",30*40,"delete D.SET.hints"])
+        offs['tut']=await ev(CASE,[804,5,base+"D.S.tut=2",30*40,"D.S.tut=-1"])
+        offs['night']=await ev(CASE,[805,5,base+"D.startNight(false);D.enemies.length=0;D.S.spawnQ=[{type:'crawler',side:1,gap:99}];D.S.spawnT=99",30*30,''])
+        offs['bag']=await ev(CASE,[806,5,base+"D.S.bag=[{type:'bolt',lvl:1,spent:{c:8}}]",30*40,"D.S.bag=[]"])
+        offs['peace_ok']=await ev(CASE,[808,5,base+"D.S.peace=true",30*30,"D.S.peace=false"])
+        check('move hint: not with Settings > Hints off, in the tutorial, at night or when Storage is already used',all(offs[x]['k']!='hn_move' and not offs[x]['seen'] for x in ['setting','tut','night','bag']) and offs['night']['phase']=='night',offs)
+        await ev("()=>__DH.setModeRaw('menu')")
+        check('move hint shows in Peaceful too when turrets stand',offs['peace_ok']['k']=='hn_move',offs['peace_ok'])
+        v=await ev(CASE,[807,5,base+"D.META.st.nights=30",30*30,"D.META.st.nights=0"])
+        await ev("()=>__DH.setModeRaw('menu')")
+        check('move hint is new to everyone: shown for veterans too (other hints stay off for them)',v['k']=='hn_move',v)
+        r=await ev("()=>{const D=__DH;return D.HINTS.filter(x=>x.all).map(x=>x.id)}")
+        check('only the move hint ignores the veteran limit',r==['move'],r)
+        await ev("()=>{const D=__DH;D.META.sel.mode='cozy';D.start(809,'m');D.S.tip=null;D.TQ.length=0;D.setModeRaw('play');const cc=Math.floor((D.core.x+D.core.w/2)/20);for(const dx of [5,-5]){let ty=0;while(ty<D.H-1&&!D.tiles[(ty+1)*D.W+cc+dx])ty++;D.turrets.push(D.makeTurret('bolt',cc+dx,ty,1))}}")
+        # help screen (? / H): Move with its key, the Store All line; not on the first-game intro
+        r=await ev("""()=>{const D=__DH;D.setModeRaw('play');D.onPress(D.KB.help);const ik=document.getElementById('ikeys').innerText,im=document.getElementById('iMove'),o={mode:D.mode,ik,im:im.innerText,vis:!im.classList.contains('hidden')&&im.offsetParent!==null};
+          document.getElementById('introGo').click();D.setDev('pad');D.onPress(D.KB.help);o.padIk=document.getElementById('ikeys').innerText;o.padIm=document.getElementById('iMove').innerText;document.getElementById('introGo').click();D.setDev('kb');D.openIntro(false);o.introVis=!document.getElementById('iMove').classList.contains('hidden');o.introIk=document.getElementById('ikeys').innerText;D.setModeRaw('play');return o}""")
+        check('help screen lists Move turret with its key and explains Store All',r['mode']=='intro' and f'{kl} Move turret' in r['ik'].replace('\n',' ') and r['vis'] and 'Store All' in r['im'] and f' {kl} ' in r['im'],r)
+        check('help screen on a pad with no Move button: no chip, the line says where to set one',('Move turret' not in r['padIk']) and 'Settings > Gamepad' in r['padIm'],r)
+        check('the first-game intro does not show the Move line',not r['introVis'] and 'Move turret' not in r['introIk'],r)
+        # day tip about Store All
+        r=await ev("()=>{const D=__DH;D.S.tip=null;D.showTip(11);const k=D.S.tip&&D.S.tip.k;return{tips:D.TIPS,k,t:D.L.en.tp_11}}")
+        check('a day tip (tp_11) tells about Store All',r['k']=='tp_11' and 11 in r['tips'] and 'Store All' in r['t'],r)
+        # Storage panel: empty with turrets standing -> explainer; nothing placed -> the old line
+        r=await ev("""()=>{const D=__DH;D.S.bag=[];D.openShop();const a=document.querySelector('#bagW .bagn').innerText,all=!!document.querySelector('#bagW [data-bag="all"]');D.closeShop();const keep=D.turrets.splice(0);D.openShop();const b=document.querySelector('#bagW .bagn').innerText;D.closeShop();D.turrets.push(...keep);D.setModeRaw('play');return{a,b,all}}""")
+        check('empty Storage with turrets standing explains Move and Store All next to the button',r['all'] and r['a']==f'Move turrets with {kl} or store everything with Store All.' and r['b'].startswith('Empty.'),r)
+        # fit: the hint box and the help line at 844x390 in the longest languages
+        await pg.set_viewport_size({'width':844,'height':390})
+        for lang in ['de','ru','ja','es']:
+            r=await ev("""(lang)=>{const D=__DH;D.setLang(lang);D.setModeRaw('play');D.S.tip={k:'hn_move',life:12,max:12,h:'move'};D.tick(2);return 1}""",lang);await pg.wait_for_timeout(350)
+            r=await ev("""()=>{const W=innerWidth,H=innerHeight,o=[];const q=document.getElementById('quest'),b=q.getBoundingClientRect();if(q.offsetParent!==null&&(b.left<-1||b.top<-1||b.right>W+1||b.bottom>H+1))o.push('quest:'+[b.left,b.top,b.right,b.bottom].map(Math.round));
+              const D=__DH;D.onPress(D.KB.help);const c=document.querySelector('#intro .mcard'),cb=c.getBoundingClientRect();if(cb.right>W+1||cb.left<-1||cb.bottom>H+1)o.push('help:'+[cb.left,cb.top,cb.right,cb.bottom].map(Math.round));
+              for(const el of document.querySelectorAll('#iMove,#ikeys span')){const q2=el.getBoundingClientRect();if(q2.right>cb.right+1||q2.left<cb.left-1)o.push('wide:'+el.id)}
+              document.getElementById('introGo').click();return{o,sw:document.documentElement.scrollWidth<=W}}""")
+            check(f'move hint and help line fit at 844x390 in {lang}',r['o']==[] and r['sw'],r)
+        await ev("()=>{__DH.setLang('en')}")
+        await pg.set_viewport_size({'width':1280,'height':760})
 
         # ---- every language has the new strings with the same placeholders
         r=await ev("""(keys)=>{const D=__DH,L=D.L,out=[];const ph=s=>(String(s).match(/\\{[A-Za-z_]+\\}/g)||[]).sort().join();for(const k of keys){const e=L.en[k];for(const l of ['id','es','zh','pt','ru','de','ja']){const v=L[l][k];if(v===undefined)out.push(l+':'+k+' missing');else if(ph(v)!==ph(e))out.push(l+':'+k+' placeholders');else if(v===e)out.push(l+':'+k+' english')}}return out}""",NEW)
