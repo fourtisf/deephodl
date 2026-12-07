@@ -97,7 +97,7 @@ async def main():
         await ev("()=>{const D=__DH;D.openShop()}")
         await pg.click('#bagW [data-bag="all"]');await pg.wait_for_timeout(150)
         a=await ev("()=>({mode:__DH.mode,t:document.getElementById('askS').textContent,no:document.activeElement&&document.activeElement.id,red:document.getElementById('askYes').classList.contains('danger')})")
-        check('Store All asks first, naming the turrets and blocks in plain words, not as a danger',a['mode']=='ask' and a['t']==f"2 turrets go to Storage and keep their level. {pre['nb']} blocks go back to your Blocks. Placing them again is free." and not a['red'],a)
+        check('Store All asks first, naming the turrets and blocks in plain words, not as a danger',a['mode']=='ask' and a['t']==f"2 turrets go to Storage and keep their level. {pre['nb']} blocks go back to your Blocks. Placing again is free." and not a['red'],a)
         await ev("()=>{document.getElementById('askNo').click()}");await pg.wait_for_timeout(100)
         check('Cancel changes nothing',await ev("()=>__DH.turrets.length")==2 and await ev("()=>__DH.mode")=='shop')
         await pg.click('#bagW [data-bag="all"]');await pg.wait_for_timeout(150)
