@@ -150,7 +150,57 @@ async def main():
         # texts in every language: numbers filled, no placeholders left, the Map key filled
         t=await ev("""()=>{const D=__DH,o=[];for(const l of Object.keys(D.L)){D.setLang(l);for(const k of ['ol_hint_l','ol_hint_r','ol_hint_d','rg_near']){const s=D.F(k,{n:37,m:12,d:D.T('ev_left')});if(!s.includes('37')||/[{}]/.test(s)||s===D.L.en[k]&&l!=='en')o.push(l+':'+k)}}D.setLang('en');return o}""")
         check('every language fills the numbers and the Map key (no {placeholders} left)',t==[],t)
+
+        # ---- review fixes ----
+        # Daily/Weekly: no ore anywhere -> the tip must not promise regrowth (regrowth is off there)
+        for md in ('daily','weekly'):
+            await ev(SETUP,[0,md,'m']);await ev(KEEP,{'l':0,'r':0,'d':0})
+            r=await hint_run(w+1)
+            ro=await ev("()=>({on:__DH.regrowOn(),t:__DH.T('ol_none0')})")
+            check(f'{md}: no ore left -> the tip says ore does not grow back here (ol_none0), no arrow',r['tip']=='ol_none0' and r['olA'] is None and not ro['on'],[r,ro])
+        # Rift Ore: hidden before the Rift is found, counted once it is
+        await ev(SETUP,[7,'cozy','m'])
+        await ev(KEEP,{'l':0,'r':0,'d':0})
+        r0=await ev("()=>{const D=__DH;D.S.drill=0;D.S.maxD=0;D.S.ore.r=0;D.OLC=null;return{seen:D.riftSeen(),n:D.olCount(true).d.n,rift:[...D.tiles].filter(t=>t===D.RIFTORE).length}}")
+        p0=await ev(PANEL);await ev("()=>__DH.setModeRaw('play')")
+        await ev("()=>{const D=__DH;D.S.drill=1;D.OLC=null}")
+        p1=await ev(PANEL);await ev("()=>__DH.setModeRaw('play')")
+        r=await hint_run(w+1)
+        check('Rift Ore before the Rift is found: deep reads None, no Rift icon',not r0['seen'] and r0['rift']>0 and p0['o']['d']['lv']==0 and 'r' not in p0['o']['d']['ty'],[r0,p0['o']['d']])
+        check('Rift Ore once the Rift is found: deep is not None and shows the Rift icon; the tip points deep',p1['o']['d']['lv']>0 and 'r' in p1['o']['d']['ty'] and r['tip']=='ol_hint_d' and r['olA'] is not None,[p1['o']['d'],r['tip']])
+        # big map markers pulse (the map redraws every 300 ms), and stay still with Reduce flashes
+        await ev(SETUP,[777,'cozy','m']);await ev(STRIP,.1);await ev("()=>{const D=__DH;D.regrowDawn();D.explored.fill(1);D.buildMiniBase();D.openMap()}")
+        # hash of the pixels around the first marker only (the rest of the map may animate)
+        HS="""(ms)=>new Promise(res=>{const D=__DH,c=document.getElementById('bigmap'),m=D.nvMid(D.S.nv[0].t),out=[];let k=0;const f=()=>{const d=c.getContext('2d').getImageData(Math.round(m[0]*4)-16,Math.round(m[1]*4)-16,32,32).data;let h=0;for(let i=0;i<d.length;i++)h=(h*31+d[i])|0;out.push(h);if(++k<8)setTimeout(f,ms);else res([...new Set(out)].length)};f()})"""
+        n1=await ev(HS,170)
+        await ev("()=>{__DH.SET.rflash=true}");await pg.wait_for_timeout(400)
+        n2=await ev(HS,170)
+        mm=await ev("""()=>new Promise(res=>{const D=__DH;D.setModeRaw('play');const q=D.mini.getContext('2d'),m=D.nvMid(D.S.nv[0].t),o=[];let k=0;const f=()=>{D.drawMini();const d=q.getImageData(Math.floor(m[0])-3,Math.floor(m[1])-3,6,6).data;let h=0;for(let i=0;i<d.length;i++)h=(h*31+d[i])|0;o.push(h);if(++k<6)setTimeout(f,230);else res([...new Set(o)].length)};f()})""")
+        await ev("()=>{__DH.SET.rflash=false}")
+        check('the big map\'s New ore markers pulse while the map is open',n1>1,n1)
+        check('with Reduce flashes the big map and minimap markers stay still',n2==1 and mm==1,[n2,mm])
+        # touch: the dawn toast names the on-screen Map button, not a keyboard key
+        k=await ev("()=>{const D=__DH;D.setDev('touch');const a=D.KL('map'),b=D.T('h_map').toUpperCase();D.setDev('kb');return{a,b,kb:D.KL('map')}}")
+        check('touch: {K_map} is the MAP button text, not a key letter',k['a']==k['b'] and k['a']!=k['kb'],k)
         await pg.close()
+
+        # ---- the arrow's pill is never under the tip box, the minimap or the stats panel ----
+        OV="(a,b)=>a.l<b.r&&a.r>b.l&&a.t<b.b&&a.b>b.t"
+        ARROW="""async(dir)=>{const D=__DH;D.SET.map=true;const a=D.S.olA;a.t=8;const VW=D.VW,VH=D.VH;
+          if(dir==='d'){a.x=D.cam.x+VW/2+20;a.y=D.cam.y+VH*3}else if(dir==='ur'){a.x=D.cam.x+VW*3;a.y=D.cam.y-VH*3}else{a.x=D.cam.x-VW*3;a.y=D.cam.y-VH*3}
+          await new Promise(r=>setTimeout(r,420));await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));const o=D.OLA;if(!o)return{none:1};
+          const pill={l:(o.x-34)*o.z,r:(o.x+44)*o.z,t:(o.y-13)*o.z,b:(o.y+13)*o.z},box={};for(const id of ['quest','mm','tl','phase']){const e=document.getElementById(id);if(e.classList.contains('hidden'))continue;const r=e.getBoundingClientRect();box[id]={l:r.left,r:r.right,t:r.top,b:r.bottom}}
+          const ov=("""+OV+"""),hit=Object.keys(box).filter(k=>ov(pill,box[k]));return{pill,hit,quest:!!box.quest,mm:!!box.mm,inside:pill.l>=0&&pill.r<=innerWidth+1&&pill.t>=0&&pill.b<=innerHeight}}"""
+        bad={}
+        for (W_,H_) in [(844,390),(1280,800)]:
+            pg=await page(W_,H_);ev=pg.evaluate
+            await ev(SETUP,[777,'cozy','m']);await ev(CLEARNEAR,22);await hint_run(w+1)
+            await pg.wait_for_timeout(200)
+            for dr in ('d','ur','ul'):
+                r=await ev(ARROW,dr)
+                if r.get('none') or r['hit'] or not r['inside'] or (dr=='d' and not r['quest']) or (dr!='d' and not r['mm']): bad[f'{W_}x{H_} {dr}']=r
+            await pg.close()
+        check('the edge arrow stays clear of the tip box (pointing down), the minimap and the stats panel (pointing up)',bad=={},bad)
 
         # ---- layout: all 8 languages fit on a phone (844x390) and a laptop (1280x800) ----
         SCAN="""()=>{const W=innerWidth,H=innerHeight,bad=[];let n=0;for(const e of document.querySelectorAll('#map *')){if(![...e.childNodes].some(x=>x.nodeType===3&&x.textContent.trim()))continue;const cs=getComputedStyle(e);if(cs.visibility==='hidden'||cs.display==='none')continue;
