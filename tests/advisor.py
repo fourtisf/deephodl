@@ -281,7 +281,7 @@ async def main():
         await tap(0);s=await ev(st);check('pad: A on Start night anyway starts the night',s['mode']=='play' and s['ph']=='night',s)
         await ev(START,['challenge']);await ev(SETUP,dict(day=3,t=[]));await tap(12);await pg.wait_for_timeout(100);await tap(0);s=await ev(st)
         check('pad: A on Prepare first closes it',s['mode']=='play' and s['ph']=='day',s)
-        await tap(12);await tap(15);await tap(0);s=await ev(st);check('pad: Open Shop opens the Shop',s['mode']=='shop',s)
+        await tap(12);await pg.wait_for_timeout(250);await tap(15);await pg.wait_for_timeout(100);await tap(0);await pg.wait_for_timeout(100);s=await ev(st);check('pad: Open Shop opens the Shop',s['mode']=='shop',s)
         await tap(1);await tap(12);await tap(1);s=await ev(st);check('pad: B closes the briefing',s['mode']=='play' and s['ph']=='day',s)
         await tap(12);await tap(3);s=await ev(st);check('pad: the Shop button (Y) in the briefing opens the Shop',s['mode']=='shop',s)
         await tap(1)

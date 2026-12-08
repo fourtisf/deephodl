@@ -38,7 +38,7 @@ async def main():
 
         # ---- the table, strings
         r=await ev("""(keys)=>{const D=__DH;return{F:D.FILL,miss:keys.filter(k=>D.T(k)===k)}}""",NEW)
-        check('FILL holds ALFA's numbers (4 holes per Copper, 15 rows) and every new string exists',r['F']=={'per':4,'depth':15} and not r['miss'],r)
+        check('FILL holds the numbers ALFA chose (4 holes per Copper, 15 rows) and every new string exists',r['F']=={'per':4,'depth':15} and not r['miss'],r)
         for lg in LANGS:
             m=await ev("""([lg,keys])=>{const D=__DH;D.setLang?D.setLang(lg):0;return keys.filter(k=>D.T(k)===k)}""",[lg,NEW])
             if m: check(f'{lg}: strings',False,m)
