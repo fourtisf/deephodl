@@ -77,7 +77,7 @@ async def main():
         # ---- XP and loot ----
         await ev(RESET)
         await ev(SETUP,[12])
-        xp=await ev("""()=>{const D=__DH,M=D.META;const x0=M.st.xp||0;const e=D.spawnAt('crawler',D.P.x+600,D.P.y-200);e.hp=1;D.hurtEnemy(e,99);const x1=M.st.xp;
+        xp=await ev("""()=>{const D=__DH,M=D.META;const md=D.missDay();md.done=md.ids.slice();md.bonus=true;const x0=M.st.xp||0;const e=D.spawnAt('crawler',D.P.x+600,D.P.y-200);e.hp=1;D.hurtEnemy(e,99);const x1=M.st.xp;
           const inv0=M.gear.inv.length;const t=D.spawnAt('titan',D.P.x+800,D.P.y-200);t.hp=1;D.hurtEnemy(t,99);return[x1-x0,M.st.xp-x1,M.gear.inv.length-inv0,M.gear.inv.slice(-1)[0]]}""")
         check('a kill by day gives 1 XP, a boss 51 XP and always a Rare or better gear',xp[0]==1 and xp[1]==51 and xp[2]==1 and xp[3]['r']>=1,xp)
         ch=await ev("""()=>{const D=__DH,M=D.META;const c=D.chests.find(c=>!c.open);const r=Math.random;Math.random=()=>.1;const n0=M.gear.inv.length;
