@@ -102,6 +102,10 @@ async def main():
         check('Cancel changes nothing',await ev("()=>__DH.turrets.length")==2 and await ev("()=>__DH.mode")=='shop')
         await pg.click('#bagW [data-bag="all"]');await pg.wait_for_timeout(150)
         await ev("()=>{document.getElementById('askYes').click()}");await pg.wait_for_timeout(150)
+        # the base was dug, so a second dialog offers Fill Holes (tests/fill.py); Cancel keeps the natural tiles as they are here
+        fo=await ev("()=>({mode:__DH.mode,t:document.getElementById('askT').textContent,n:__DH.fillPlan().n})")
+        check('after Store All a second dialog offers Fill Holes when the ground has holes',(fo['mode']=='ask' and fo['t'].startswith('Fill ')) if fo['n'] else fo['mode']=='shop',fo)
+        await ev("()=>{if(__DH.mode==='ask')document.getElementById('askNo').click()}");await pg.wait_for_timeout(100)
         r=await ev("""()=>{const D=__DH,p=window.__pre;let nat=0,left=0;for(let i=0;i<D.tiles.length;i++){if(D.isBuilt(D.tiles[i]))left++;if(!D.isBuilt(p.tiles[i])&&p.tiles[i]!==D.tiles[i])nat++;else if(D.isBuilt(p.tiles[i])&&D.tiles[i]!==0)nat++}
           return{mode:D.mode,nt:D.turrets.length,bag:D.S.bag.map(o=>JSON.stringify({type:o.type,lvl:o.lvl,m:o.m||null,hp:o.hp,spent:o.spent})),b:D.S.ore.b,left,nat,
            torches:[...D.torches].sort().join()===p.torches,deco:JSON.stringify(D.S.deco)===p.deco,farm:JSON.stringify(D.S.farm)===p.farm,core:JSON.stringify({x:D.core.x,y:D.core.y,hp:D.core.hp})===p.core,portal:JSON.stringify(D.S.portal)===p.portal,dirty:D.ffDirty,tv:D.TVER>p.tv,html:document.getElementById('bagW').innerText}}""")
