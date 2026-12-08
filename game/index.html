@@ -1209,10 +1209,11 @@ window.addEventListener('resize',resize);resize();
 // World size: W x H tiles. New worlds use WSIZES (picked in the mode picker); saves from before v1.5 are 240x130 ('o').
 const WSIZES={s:[180,160],m:[240,160],l:[320,160],o:[240,130]};let W=240,H=130,WSZ='o';
 const TS=20,SURF=42,G=1500,DAY_LEN=75,FINAL_NIGHT=10;
-// Sky ceiling for players (a bug fix, not a gameplay number): a player's top never goes above SKY_CEIL world px (14 tiles from the
-// top of the world, 28 tiles above the ground line) so the camera, clamped at the world top, still shows the player below the top
-// HUD (the day panel ends at about 200-260 CSS px with the largest text). Upward speed fades to 0 over SKY_FADE px under it.
-const SKY_CEIL=14*TS,SKY_FADE=3*TS;
+// Sky ceiling for players (a bug fix, not a gameplay number): a player's top never goes above skyTop(p) world px: at least SKY_CEIL
+// (14 tiles from the top of the world, 28 tiles above the ground line), lower when the top HUD box over the player's screen column
+// (#tl, #phase, .panel.tr, #mm; measured by skyMeasure()) reaches further down (large text, small screens), at most SKY_MAX.
+// The camera, clamped at the world top, then shows the player below the top HUD. Upward speed fades to 0 over SKY_FADE px under it.
+const SKY_CEIL=14*TS,SKY_FADE=3*TS,SKY_MAX=(SURF-8)*TS,SKY_PAD=10;
 const AIR=0,GRASS=1,DIRT=2,STONE=3,COPPER=4,IRON=5,CRYSTAL=6,BEDROCK=7,BRICK=8,FOUND=9,ICE=10,BASALT=11;
 // v1.5 Rift Depths: Rift Rock and Rift Ore need the Rift Drill; Heart Wall (the Rift Heart's room) cannot be dug. RIFT_D: depth where the Rift starts.
 const RIFTROCK=12,RIFTORE=13,HEARTWALL=14,RIFT_D=92;
@@ -5492,8 +5493,19 @@ function updatePlayer(dt){const I=P.inp,ML=I?I.l:mouse.l,MR=I?I.r:mouse.r,PLC=I?
  if(!P.mining)P.swingT=0;
 }
 // Sky ceiling: near SKY_CEIL a rising player slows down (jetpack, jump, Bounce Shroom, low gravity alike) and stops there; no bounce.
-// Only rising is stopped: a player who is already higher (placed there, an old save) is never pushed down through a deck.
-function skyCeil(p,after,y0){const room=p.y-SKY_CEIL;if(after){if(room<0&&p.y<y0){p.y=Math.min(y0,SKY_CEIL);if(p.vy<0)p.vy=0}return}
+// A player above it (the HUD grew, moved under the side panel at the world edge) sinks back down gently through moveBody(), so a
+// deck under the feet still holds.
+// skyMeasure(): the bottoms of the top HUD boxes (CSS px, with their left/right) and the hotbar's height, a few times a second.
+let SKYB=[],HOTB=0,SKYMT=0;
+window.addEventListener('resize',()=>{SKYMT=0});
+function skyMeasure(){const hud=$('hud');if(!hud||hud.classList.contains('hidden'))return;const out=[];
+ for(const e of [$('tl'),$('phase'),hud.querySelector('.panel.tr'),$('mm')]){if(!e||e.classList.contains('hidden'))continue;const r=e.getBoundingClientRect();if(r.width>4&&r.height>4)out.push([r.left,r.right,r.bottom])}
+ SKYB=out;const hb=$('hotbar').getBoundingClientRect();HOTB=hb.height>4?Math.max(0,window.innerHeight-hb.top)/GZ:0}
+// skyHud(p): world px the player's top must keep from the top of the view to clear the HUD boxes over its screen column
+function skyHud(p){let hb=0;const l=(p.x-cam.x)*GZ,r=(p.x+p.w-cam.x)*GZ;for(const b of SKYB)if(r>b[0]-8&&l<b[1]+8)hb=Math.max(hb,b[2]);return hb?(hb+SKY_PAD)/GZ:0}
+function skyTop(p){return clamp(Math.ceil(skyHud(p)),SKY_CEIL,SKY_MAX)}
+function skyCeil(p,after,y0){const c=skyTop(p),room=p.y-c;if(after){if(room<0&&p.y<y0){p.y=Math.min(y0,c);if(p.vy<0)p.vy=0}return}
+ if(room<0){p.vy=Math.max(p.vy,Math.min(120,-room*4));return}
  if(p.vy<0&&room<SKY_FADE)p.vy=room<.5?0:Math.max(p.vy,-room/SKY_FADE*300)}
 // Bounce Shroom: true when a player's feet rest on one (monsters never call this, so they are not launched)
 function onBounce(p){const ty=Math.floor((p.y+p.h+1)/TS),a=Math.floor((p.x+1)/TS),b=Math.floor((p.x+p.w-1)/TS);if(ty<0||ty>=H)return false;for(let tx=Math.max(0,a);tx<=Math.min(W-1,b);tx++)if(tiles[ty*W+tx]===BOUNCE)return true;return false}
@@ -7284,7 +7296,7 @@ function gameOver(){stCommit();safe(heroTick,'hero');const nights=S.day-1;let be
 
 /* ================= UPDATE ================= */
 function update(dt){HVC={};if(P1&&P!==P1)P=P1;
- S.time+=dt;META.st.time=(META.st.time||0)+dt;
+ S.time+=dt;SKYMT-=dt;if(SKYMT<=0){SKYMT=.25;safe(skyMeasure,'sky')}META.st.time=(META.st.time||0)+dt;
  updateTut();safe(()=>hintTick(dt),'hints');safe(()=>portalTick(dt),'portal');if(AWAY)safe(()=>owAmb(dt),'worlds');safe(()=>olTick(dt),'oreleft');if(S.tip){if(!(S.tip.h&&tipHid()))S.tip.life-=dt;if(S.tip.life<=0)S.tip=null}
  if(S.phase==='day'){if(!(S.tut>=0&&S.tut<4)&&!S.cozy)S.t-=dt;S.dawnT=Math.max(0,(S.dawnT||0)-dt);caveBats(dt);if(AWAY)safe(()=>owTick(dt),'worlds');
   if(AWAY&&!S.cozy&&S.t<=20&&!S.owWarn){S.owWarn=true;toast(T('ow_dusk'))}
@@ -7296,8 +7308,10 @@ function update(dt){HVC={};if(P1&&P!==P1)P=P1;
  S.revealT-=dt;if(S.revealT<=0&&PLS().some(p=>!p.dead)){S.revealT=.2;for(const p of PLS())if(!p.dead)asP(p,()=>{const dp=Math.floor((P.y+P.h)/TS)-surf[clamp(Math.floor(cxOf(P)/TS),0,W-1)];if(!AWAY){S.maxD=Math.max(S.maxD||0,dp);if(dp>(META.st.depth||0))META.st.depth=dp;if(dp>=74)achv('deep');if(dp>=RIFT_D&&hasRift())achv('rift')}if(inFung(P)){achv('fungal');if(!S.fgs){S.fgs=1;toast(T('t_fung'))}}reveal(Math.floor(cxOf(P)/TS),Math.floor(cyOf(P)/TS),9)});questTick()}
  const m=mw();S.hover=S.placing?null:turrets.find(t=>m.x>=t.x-3&&m.x<=t.x+TS+3&&m.y>=t.y-10&&m.y<=t.y+TS+2)||null;
  const fc=camFocus(),tx=cxOf(fc)-VW/2;let ty=cyOf(fc)-VH/2;
- // co-op midpoint: keep the higher player clear of the top HUD (as far as the lower one stays on screen)
- if(P2&&fc!==P1&&fc!==P2){const top=Math.min(P1.y,P2.y),bot=Math.max(P1.y+P1.h,P2.y+P2.h);ty=Math.max(Math.min(ty,top-Math.min(SKY_CEIL,VH*.4)),bot+24-VH)}
+ // in the sky, keep the followed player under the top HUD (co-op midpoint: the higher one; the lower one stays clear of the hotbar when
+ // both fit, and always inside the view)
+ if(P2&&fc!==P1&&fc!==P2){const hi=P1.y<=P2.y?P1:P2,bot=Math.max(P1.y+P1.h,P2.y+P2.h);if(hi.y<SURF*TS){const A=hi.y-skyHud(hi),B=bot+HOTB+8-VH;ty=Math.max(Math.min(ty,A),B<=A?B:bot+24-VH)}}
+ else if((fc===P1||fc===P2||fc===P)&&fc.y<SURF*TS)ty=Math.min(ty,fc.y-skyHud(fc));
  cam.x+=(tx-cam.x)*Math.min(1,dt*7);cam.y+=(ty-cam.y)*Math.min(1,dt*7);
  cam.x=clamp(cam.x,0,Math.max(0,W*TS-VW));cam.y=clamp(cam.y,0,Math.max(0,H*TS-VH));
  if(!AWAY&&core.hp<=0){core.hp=0;if(S.cozy)coreDormant();else gameOver()}
@@ -7582,7 +7596,7 @@ function frame(now){requestAnimationFrame(frame);HVC={};const raw=now-last,dt=Ma
 buildVillageArt();buildTraderArt();newRun();applyLang();setMode('menu');requestAnimationFrame(frame);
 // Test hook for the automated tests: exposed for local files / localhost (the Python tests) or with ?debug.
 // Hidden on a public website and in the Electron/Steam build (main.js adds ?debug for npm start and --dh-debug).
-if((!window.steamBridge&&(location.protocol==='file:'||/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)))||/[?&]debug\b/.test(location.search))window.__DH={get S(){return S},SKY_CEIL,skyCeil,PN,get LTN(){return LTN},set LTN(v){LTN=v},ESPW,drawEnemy,drawBurrower,drawSky,get P(){return P},get P1(){return P1},get P2(){return P2},PIN,coopOn,coopFix,coopSet,coopUI,pollP2,pollPad,nearPl,get eshots(){return eshots},get drops(){return drops},cam,boom,render,setLang,saveMeta,get KB(){return KB},TRK,wantTrack,mstep,mprep,MUSIC,ensureAC,get AC(){return AC},get HRT(){return HRT},camFocus,pAim,mkP2,get core(){return core},get enemies(){return enemies},get stains(){return stains},get corpses(){return corpses},VOICE,VVOL,EVOICE,sfxPos,get HSTOP(){return HSTOP},hitStop,get parts(){return parts},hurtEnemy,get turrets(){return turrets},get mode(){return mode},get tiles(){return tiles},
+if((!window.steamBridge&&(location.protocol==='file:'||/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)))||/[?&]debug\b/.test(location.search))window.__DH={get S(){return S},SKY_CEIL,skyCeil,skyTop,skyHud,skyMeasure,get SKYB(){return SKYB},PN,get LTN(){return LTN},set LTN(v){LTN=v},ESPW,drawEnemy,drawBurrower,drawSky,get P(){return P},get P1(){return P1},get P2(){return P2},PIN,coopOn,coopFix,coopSet,coopUI,pollP2,pollPad,nearPl,get eshots(){return eshots},get drops(){return drops},cam,boom,render,setLang,saveMeta,get KB(){return KB},TRK,wantTrack,mstep,mprep,MUSIC,ensureAC,get AC(){return AC},get HRT(){return HRT},camFocus,pAim,mkP2,get core(){return core},get enemies(){return enemies},get stains(){return stains},get corpses(){return corpses},VOICE,VVOL,EVOICE,sfxPos,get HSTOP(){return HSTOP},hitStop,get parts(){return parts},hurtEnemy,get turrets(){return turrets},get mode(){return mode},get tiles(){return tiles},
  start,cont,startNight,tutTarget,pickPerk,buildFF,markDirty,get chests(){return chests},get lava(){return lava},get FF(){return FF},tick:n=>{for(let i=0;i<n;i++){if(mode!=='play')break;update(1/30)}},setModeRaw:m=>{mode=m},spawnAt,villageDawn,comfort,openNpc,openShop,buy,tryPlace,spawnEdge,upgradeTurret,sellTurret,keys,mouse,cam,endNight,save,readSave,get META(){return META},PERKS,QUESTS,VIL,DECO_DEF,perkPool,tStat,tCost,hurtPlayer,damageCore,gameOver,dayKey,openLab,openMap,openPhoto,closePhoto,openRecords,openCredits,seedCode,parseSeed,SKINS,get WS(){return WS},get LOWG(){return LOWG},set LOWG(v){LOWG=v},peaceDawn,questTick,get finds(){return finds},get bombs(){return bombs},FINDS,MAST,EDEF,throwBomb,takeFind,openMast,pickMast,waveFor,frostPulse,lobFire,openJournal,get ACH(){return ACH},NPCS,TQ,get eshots(){return eshots},get torches(){return torches},get explored(){return explored},reveal,perkRec,get perkOpts(){return perkOpts},bombSpot,T,KL,setDev,get INDEV(){return INDEV},get W(){return W},get H(){return H},get WSZ(){return WSZ},get surf(){return surf},WSIZES,worldCode,parseSize,newRun,load,get mini(){return mini},get HRT(){return HRT},get METS(){return METS},BSTYLES,cycleBlock,placeBlock,moveBody,get PAD(){return PAD},dayEventOf,stormNight,dayEvent,launchMeteor,traderOffers,TRADES,openNpc,nearNpc,STORM_BONUS,EVT,HEART,UPS,WDEF,fire,damageTile,breakTile,get drops(){return drops},hasRift,growWorld,
  get lights(){return lights},CROPS,RECIPES,openFarm,nearFarm,talkPick,plantCrop,harvestPlot,cook,canCook,mealFx,plotX,plotGY,fireX,farmFix,get fmAt(){return fmAt},renderShop,hud,CURSES,curseBonus,curseWave,weekKey,weekSeed,weekCurses,playerLightR,calcShards,expireWeekly,weeklyScore,openModes,
  get SHOP(){return SHOP},HINT,HINTS,hintTick,hintsOn,TIPS,showTip,openHelp,openIntro,padItems,demoEnd,openLink,placeFreeBolt,txtMul,get TXS(){return TXS},linkUI,openStore,get DEMO(){return DEMO},skinFx,skinFix,wornSkin,shopCall,shopInit,openTopup,closeTopup,renderTopup,openGemShop,openPreview,SHOP_PV,SHOP_BV,bunList,bunSave,bunState,LINKS,tuBuy,get tuPrev(){return tuPrev},gemLeft,SHOP_MS,F,set shopReMs(v){shopReMs=v},fmtPrice,renderLab,gemSkin,get CHAR(){return CHAR},SKINSETS,CHARSETS,get bullets(){return bullets},get shells(){return shells},WFIRE,wStat,TDEF,openMBook,closeMBook,mbKills,MB_ORDER,MB_TR,L,bossNight,ESPR,ICON,get mbSel(){return mbSel},get NST(){return NST},EDEF,HEART,onPress,heartDie,

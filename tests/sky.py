@@ -16,7 +16,7 @@ GO="""(n)=>{const D=__DH;D.S.day=10;D.tick(75);D.owTravel(n);D.setModeRaw('play'
 # hold jump with endless fuel for n frames; returns the highest point (smallest top y) of every player and the end state
 FLY="""(n)=>{const D=__DH,ps=[D.P1,D.P2].filter(Boolean);D.keys[' ']=true;D.PIN.jump=true;D.S.fuelMax=999;const lo=ps.map(p=>p.y);
   for(const p of ps){p.fuel=999;p.vx=0}for(let i=0;i<n;i++){for(const p of ps){p.fuel=999;if(p.dead){p.dead=false;p.hp=p.maxHp}}D.tick(1);ps.forEach((p,k)=>{lo[k]=Math.min(lo[k],p.y)})}
-  return{lo,y:ps.map(p=>p.y),vy:ps.map(p=>p.vy),ceil:D.SKY_CEIL}}"""
+  return{lo,y:ps.map(p=>p.y),vy:ps.map(p=>p.vy),ceil:ps.map(p=>D.skyTop(p))}}"""
 MOCK="""()=>{window.__gps=[{id:'Mock Pad 0',index:0,connected:true,axes:[0,0,0,0],buttons:Array.from({length:17},(_,k)=>({pressed:k===0,value:k===0?1:0}))}];navigator.getGamepads=()=>window.__gps}"""
 STOP="()=>{const D=__DH;D.keys[' ']=false;D.PIN.jump=false}"
 # screen rects (CSS px) of the players and the top HUD panels
@@ -48,7 +48,7 @@ async def main():
         async def fly_check(pg,tag,shot=None):
             ev=pg.evaluate
             r=await ev(FLY,360)
-            c=r['ceil'];okc=all(y>=c-.01 for y in r['lo']) and all(abs(y-c)<1.5 for y in r['y']) and all(v>=-1e-9 for v in r['vy'])
+            c=r['ceil'];okc=all(c[k]>=280 and r['lo'][k]>=c[k]-.01 and abs(r['y'][k]-c[k])<1.5 for k in range(len(c))) and all(v>=-1e-9 for v in r['vy'])
             check(f'{tag}: 12 s of jetpack straight up stops at the sky ceiling (y {c}), never above it, upward speed 0 there',okc,r)
             await pg.wait_for_timeout(500)
             await ev("()=>{const D=__DH;for(const p of [D.P1,D.P2].filter(Boolean))p.fuel=999;D.tick(30);D.render()}")
@@ -61,7 +61,7 @@ async def main():
         # ---- 1280x800 dpr 2: home, every other world, the fade, co-op ----
         ctx,pg,errs=await page(1280,800,2);ev=pg.evaluate
         r=await ev("()=>({c:__DH.SKY_CEIL,surf:__DH.SURF})")
-        check('the sky ceiling is 14 tiles under the world top (280 px), 28 tiles above the ground line',r['c']==280 and r['surf']-r['c']/20==28,r)
+        check('the lowest sky ceiling is 14 tiles under the world top (280 px), 28 tiles above the ground line',r['c']==280 and r['surf']-r['c']/20==28,r)
         await ev(SETUP,[4242]);await ev(STAND,3)
         await fly_check(pg,'home','sky_home_1280.png')
         # jumping, a Bounce Shroom launch and anything faster than the jetpack also stop softly: no overshoot, no bounce
@@ -99,14 +99,19 @@ async def main():
         check('1280x800: no page errors',not errs,errs[:5])
         await ctx.close()
 
-        # ---- larger text and a big screen: still below the HUD ----
-        for (w,h,dpr) in [(1920,1080,1),(1366,768,1)]:
-            ctx,pg,errs=await page(w,h,dpr,False,{'txt':1.3,'ui':1.15});ev=pg.evaluate
-            r=await ev("()=>[__DH.SET.txt,__DH.SET.ui]")
-            check(f'{w}x{h}: largest text and UI size are on',r==[1.3,1.15],r)
+        # ---- larger text and other screens: the ceiling follows the real HUD (the day panel, the resource panel at the world edge) ----
+        for (w,h,dpr,lang,sv) in [(1920,1080,1,'en',{'txt':1.3,'ui':1.15}),(1920,1080,1,'de',{'txt':1.3,'ui':1.15}),(1366,768,1,'ru',{'txt':1.3,'ui':1.15}),
+                                  (1600,900,1,'en',{'txt':1.3,'ui':1.15}),(1600,900,1,'de',{'txt':1.3}),(1280,720,1,'en',{'txt':1.3,'ui':1.15})]:
+            ctx,pg,errs=await page(w,h,dpr,False,dict(sv,lang=lang));ev=pg.evaluate
+            await ev("(l)=>__DH.setLang(l)",lang)
             await ev(SETUP,[77]);await ev(STAND,3)
-            await fly_check(pg,f'{w}x{h} (largest text and UI)')
-            check(f'{w}x{h}: no page errors',not errs,errs[:5])
+            await fly_check(pg,f'{w}x{h} {lang} {sv} middle',f'sky_{w}_{lang}.png' if (w,lang)==(1600,'en') else None)
+            # the world's right edge: the camera stops, the player is under the resource / MAP panel column
+            await ev("()=>{const D=__DH,P=D.P1;P.x=(D.W-4)*20+3;P.y=D.topSolid(D.W-4)*20-P.h-1;P.vy=0;D.tick(40)}")
+            await fly_check(pg,f'{w}x{h} {lang} {sv} world right edge',f'sky_{w}_{lang}_edge.png' if (w,lang)==(1600,'en') else None)
+            await ev("()=>{const D=__DH,P=D.P1;P.x=3*20+3;P.y=D.topSolid(3)*20-P.h-1;P.vy=0;D.tick(40)}")
+            await fly_check(pg,f'{w}x{h} {lang} {sv} world left edge')
+            check(f'{w}x{h} {lang}: no page errors',not errs,errs[:5])
             await ctx.close()
 
         # ---- phone landscape 844x390 (touch) ----
@@ -117,8 +122,28 @@ async def main():
         await fly_check(pg,'844x390 touch, Crystal Wilds','sky_crystal_844.png')
         check('844x390: no page errors',not errs,errs[:5])
         await ctx.close()
+        ctx,pg,errs=await page(844,390,2,True,{'txt':1.3,'ui':1.15,'lang':'ru'});ev=pg.evaluate
+        await ev("()=>__DH.setLang('ru')")
+        await ev(SETUP,[4242]);await ev(STAND,3)
+        await fly_check(pg,'844x390 touch ru, largest text, home')
+        await ev("()=>{const D=__DH,P=D.P1;P.x=(D.W-4)*20+3;P.y=D.topSolid(D.W-4)*20-P.h-1;P.vy=0;D.tick(40)}")
+        await fly_check(pg,'844x390 touch ru, largest text, world right edge','sky_edge_844.png')
+        check('844x390 ru: no page errors',not errs,errs[:5])
+        await ctx.close()
+
+        # ---- co-op underground: the camera stays on the midpoint (the sky rule only works in the sky) ----
+        ctx,pg,errs=await page(844,390,2,True);ev=pg.evaluate
+        await ev(MOCK);await ev("()=>{window.__gps[0].buttons[0].pressed=false;window.__gps[0].buttons[0].value=0}")
+        await ev(SETUP,[4242,1])
+        r=await ev("""()=>{const D=__DH,cx=Math.floor((D.core.x+D.core.w/2)/20)+12,y0=D.SURF+20;
+          for(let y=y0-2;y<y0+12;y++)for(let x=cx-1;x<=cx+2;x++)D.tiles[y*D.W+x]=0;for(let x=cx-1;x<=cx+2;x++)D.tiles[(y0+12)*D.W+x]=3;D.markDirty&&D.markDirty(cx,y0);
+          const a=D.P1,b=D.P2;a.x=b.x=cx*20+3;a.y=(y0+2)*20;b.y=(y0+10)*20;a.vy=b.vy=0;D.tick(1);a.y=(y0+2)*20;a.vy=0;a.x=cx*20+3;
+          for(let i=0;i<120;i++){a.y=(y0+2)*20;a.vy=0;D.tick(1)}const GZ=Math.max(1,Math.round(Math.min(innerHeight/800,innerWidth/1200)*2)/2),m=Math.max(0,(a.y+b.y)/2+a.h/2-innerHeight/GZ/2);return{cam:D.cam.y,mid:m,y1:a.y,y2:b.y,g:b.onGround}}""")
+        check('co-op underground: the camera centres on the midpoint as before (no upward shift toward the hotbar)',abs(r['cam']-r['mid'])<3,r)
+        check('co-op underground 844x390: no page errors',not errs,errs[:5])
+        await ctx.close()
 
         await b.close()
-        print('\nALL PASS' if not fails else f'\n{len(fails)} FAILED: {fails}')
+        print('\nALL PASS\nNO ERRORS' if not fails else f'\n{len(fails)} FAILED: {fails}')
         sys.exit(1 if fails else 0)
 asyncio.run(main())
