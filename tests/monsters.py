@@ -48,7 +48,7 @@ async def main():
         q=await ev("""()=>{const D=__DH;D.S.day=6;D.startNight(false);const c={};for(const s of D.S.spawnQ)c[s.type+(s.elite?'!':'')]=(c[s.type+(s.elite?'!':'')]||0)+1;const r={c,total:D.S.nightTotal,w:D.waveFor(6)};D.S.spawnQ=[];D.S.phase='day';return r}""")
         w6=q['w'];old6=sum(v for k,v in w6.items() if k not in ('splitter','driller','mender'));new6=w6['splitter']+w6['driller']+w6['mender']
         check('night 6 spawns 2 Splitters, 1 Driller, 1 Mender on top of the old wave',q['c'].get('splitter')==w6['splitter']==2 and q['c'].get('driller')==w6['driller']==1 and q['c'].get('mender')==w6['mender']==1,q)
-        check('night 6 total = old wave (elites merge two into one) + 4 new',q['total']-new6<=old6 and q['total']-new6>=old6-6,[q['total'],old6,new6])
+        check('night 6 total = old wave (elites merge two into one) + 4 new',q['total']-new6<=old6 and q['total']-new6>=old6-sum(v for k,v in q['c'].items() if k.endswith('!')),[q['total'],old6,new6,q['c']])
         # Splitter
         await ev(SETUP,[607])
         sp=await ev("""()=>{const D=__DH;const e=D.spawnAt('splitter',D.P.x+240,D.P.y+20);const ref=D.spawnAt('mite',D.P.x+600,D.P.y);const hp=ref.maxHp;ref.dead=true;D.enemies.splice(D.enemies.indexOf(ref),1);
