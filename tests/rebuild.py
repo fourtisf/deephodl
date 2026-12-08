@@ -11,7 +11,7 @@ from playwright.async_api import async_playwright
 # counts as building (t10 achievement, guide, S.blocksPlaced, META.st). The night briefing names bag turrets that are not placed.
 # Player-facing words (ALFA: plain words other games use): Storage, Move, Store All, Place; counts through PN() (1 turret / 2 turrets).
 LANGS=['en','id','es','zh','pt','ru','de','ja']
-NEW=['act_lift','tt_lift','bg_title','bg_n','bg_bn','bg_sub','bg_empty','bg_free','rb_all','rb_ask_t','rb_ask_s','rb_ask_b','rb_ask_f','rb_yes','rb_done','rb_none','rb_night','rb_away','rb_tut','rb_lift','rb_back','rb_place','rb_left','adv_r_bag','pad_none','hn_move','i_move','tp_11','bg_how']
+NEW=['act_lift','tt_lift','bg_title','bg_n','bg_bn','bg_sub','bg_empty','bg_free','rb_all','rb_ask_t','rb_ask_s','rb_ask_b','rb_ask_f','rb_yes','rb_done','rb_none','rb_night','rb_away','rb_tut','rb_lift','rb_back','rb_place','rb_left','adv_r_bag','pad_none','hn_move','i_move','tp_11','bg_how','act_store','h_store','hn_move_p','i_move_p','hn_move_t','i_move_t']
 async def main():
     async with async_playwright() as p:
         b=await p.chromium.launch(executable_path=CHROME)
@@ -269,6 +269,77 @@ async def main():
             check(f'move hint and help line fit at 844x390 in {lang} (help line visible without scrolling)',r['o']==[] and r['sw'],r)
         await ev("()=>{__DH.setLang('en')}")
         await pg.set_viewport_size({'width':1280,'height':760})
+
+        # ---- Store All right in the game (ALFA: "harusnya ada tombolnya langsung di gamenya"): key T and a HUD chip by MAP and ?
+        await pg.set_viewport_size({'width':1280,'height':760})
+        await ev("()=>{const D=__DH;D.setLang('en');D.setDev('kb');D.padReset();D.setModeRaw('menu');localStorage.removeItem('deephold_save');D.META.sel.mode='cozy';D.start(790,'m');D.S.tip=null;D.TQ.length=0;D.S.bag=[];D.turrets.length=0;for(let i=0;i<D.tiles.length;i++)if(D.isBuilt(D.tiles[i]))D.tiles[i]=0;D.markDirty(1,1);D.setModeRaw('play')}")
+        k=await ev("""()=>{const D=__DH;return{kb:D.KB.store,def:D.DEF_KB.store,dup:Object.keys(D.KB).filter(a=>a!=='store'&&D.KB[a]===D.KB.store),acts:D.ACTS.includes('store'),pacts:D.PACTS.includes('store'),pb:D.PB.store,kl:D.KL('store'),
+          pbu:(v=>new Set(v).size===v.length)(D.PACTS.map(a=>D.PB[a]).filter(i=>i>=0)),row:[...document.querySelectorAll('#kgrid [data-kb]')].length}}""")
+        check('store key: T by default, free, rebindable (ACTS), no pad button by default but remappable (PACTS)',k['kb']=='t' and k['def']=='t' and not k['dup'] and k['acts'] and k['pacts'] and k['pb']==-1 and k['pbu'] and k['kl']=='T',k)
+        CHIP="()=>{const c=document.getElementById('storeChip');return{vis:!c.classList.contains('hidden')&&c.offsetParent!==null,txt:c.innerText.replace(/\\s+/g,' ').trim(),mode:__DH.mode}}"
+        await pg.wait_for_timeout(400);c=await ev(CHIP)
+        check('Store All chip hidden when nothing is built',not c['vis'],c)
+        await ev("()=>{const D=__DH,cc=Math.floor((D.core.x+D.core.w/2)/20)+6;let ty=0;while(ty<D.H-1&&!D.tiles[(ty+1)*D.W+cc])ty++;D.turrets.push(D.makeTurret('bolt',cc,ty,1))}")
+        await pg.wait_for_timeout(400);c=await ev(CHIP)
+        check('Store All chip shown by day at home with a turret, with its key',c['vis'] and c['txt']=='STORE ALL T',c)
+        await ev("()=>{const D=__DH;D.onPress(D.KB.store)}");await pg.wait_for_timeout(100)
+        a=await ev("()=>({mode:__DH.mode,t:document.getElementById('askT').textContent,s:document.getElementById('askS').textContent})")
+        check('pressing T by day at home opens the Store All dialog',a['mode']=='ask' and a['t']=='Store all turrets and blocks?' and '1 turret goes to Storage' in a['s'],a)
+        await ev("()=>{document.getElementById('askNo').click()}");await pg.wait_for_timeout(100)
+        r=await ev("()=>({mode:__DH.mode,n:__DH.turrets.length,bag:__DH.S.bag.length})")
+        check('Cancel changes nothing',r=={'mode':'play','n':1,'bag':0},r)
+        await pg.click('#storeChip');await pg.wait_for_timeout(150)
+        check('clicking the chip opens the Store All dialog',await ev("()=>__DH.mode")=='ask')
+        await ev("()=>{document.getElementById('askYes').click()}");await pg.wait_for_timeout(450)
+        r=await ev("()=>({mode:__DH.mode,n:__DH.turrets.length,bag:__DH.S.bag.length})");c=await ev(CHIP)
+        check('confirming stores everything and the chip hides (nothing left to store)',r=={'mode':'play','n':0,'bag':1} and not c['vis'],[r,c])
+        await ev("()=>{const D=__DH,cc=Math.floor((D.core.x+D.core.w/2)/20)+8;let ty=0;while(ty<D.H-1&&!D.tiles[(ty+1)*D.W+cc])ty++;D.tiles[ty*D.W+cc]=D.BSTYLES[0][1];D.markDirty(cc,ty)}")
+        await pg.wait_for_timeout(400);c=await ev(CHIP)
+        check('a built block alone shows the chip',c['vis'],c)
+        await ev("()=>{const D=__DH;D.S.tut=2}");await pg.wait_for_timeout(400);c=await ev(CHIP)
+        await ev("()=>{const D=__DH;D.S.tut=-1;D.onPress(D.KB.store)}");m=await ev("()=>__DH.mode")
+        check('hidden in the tutorial',not c['vis'],c)
+        if m=='ask': await ev("()=>{document.getElementById('askNo').click()}")
+        await ev("()=>{const D=__DH;D.setModeRaw('play');D.startNight()}");await pg.wait_for_timeout(400);c=await ev(CHIP)
+        await ev("()=>{const D=__DH;D.onPress(D.KB.store)}");r=await ev("()=>({mode:__DH.mode,toast:document.getElementById('toast').textContent})")
+        check('hidden at night; the key only says why',not c['vis'] and r['mode']=='play' and r['toast']=='Only during the day',[c,r])
+        await ev("()=>{const D=__DH;D.endNight();D.setModeRaw('play')}");await pg.wait_for_timeout(400);c=await ev(CHIP)
+        check('shown again at dawn',c['vis'],c)
+        r=await ev("()=>{const D=__DH;D.S.day=12;D.tick(75);D.villageDawn();const ok=D.owTravel(0);D.setModeRaw('play');return{ok,away:!!D.AWAY}}")
+        await pg.wait_for_timeout(400);c=await ev(CHIP)
+        check('hidden in another world',r['away'] and not c['vis'],[r,c])
+        await ev("()=>{const D=__DH;D.owHome('quiet');D.setModeRaw('menu')}")
+        # touch: the chip is a tap target, the key label is empty (like MAP)
+        r=await ev("()=>{const D=__DH;D.setDev('touch');const k=document.getElementById('storeKey').textContent,kl=D.KL('store');D.setDev('kb');return{k,kl}}")
+        check('on touch the chip shows no key letter; {K_store} reads the chip name',r['k']=='' and r['kl']=='STORE ALL',r)
+        # pad: no Store All button by default -> no key label on the chip (no long "set one in Settings" text); a bound button shows its label
+        r=await ev("""()=>{const D=__DH;D.padReset();D.setDev('pad');const k0=document.getElementById('storeKey').textContent;D.setPad('store',14);const k1=document.getElementById('storeKey').textContent;D.padReset();D.setDev('kb');return{k0,k1,kb:document.getElementById('storeKey').textContent}}""")
+        check('on a pad the chip has no key label unless a Store All button is set; keyboard shows T',r['k0']=='' and r['k1'] not in ('','—') and 'Settings' not in r['k1'] and r['kb']=='T',r)
+        # the move hint and help line per device: keyboard key; pad without a button -> the Shop route; touch -> the button named once
+        r=await ev("""()=>{const D=__DH;D.setLang('en');D.setModeRaw('menu');localStorage.removeItem('deephold_save');D.META.sel.mode='cozy';D.start(792,'m');D.TQ.length=0;D.padReset();D.setModeRaw('play');const o={};
+          for(const dev of ['kb','pad','touch']){D.setDev(dev);D.S.tip={k:'hn_move',life:12,max:12,h:'move'};D.tick(2);D.hud();o[dev]=document.getElementById('qText').innerText;D.onPress(D.KB.help);o[dev+'_i']=document.getElementById('iMove').innerText;document.getElementById('introGo').click();D.setModeRaw('play')}
+          D.setDev('kb');D.S.tip=null;D.setModeRaw('menu');return o}""")
+        check('move hint on keyboard: press T to Store All',' T to Store All' in r['kb'].replace('\n',' ') and '(T or in the Shop)' in r['kb_i'],r)
+        check('move hint on a pad with no Store All button: points to the Shop, never to Settings for Store All',('in the Shop' in r['pad']) and 'Settings' not in r['pad'].split('Store All')[-1] and 'Store All in the Shop' in r['pad_i'],r)
+        check('move hint on touch: names the STORE ALL button once',r['touch'].count('STORE ALL')==1 and 'Store All' not in r['touch'] and 'tap the STORE ALL button' in r['touch'] and r['touch_i'].count('STORE ALL')==1 and 'Store All' not in r['touch_i'],r)
+        # fit: the chip never overlaps the phase panel; when the row is too wide with it, it hangs under the row (inside the screen)
+        for vw,vh in [(844,390),(1280,720)]:
+          await pg.set_viewport_size({'width':vw,'height':vh})
+          for lang in ['de','ru','ja','pt','es','en']:
+            await ev("""(l)=>{const D=__DH;D.setLang(l);D.setModeRaw('menu');localStorage.removeItem('deephold_save');D.META.sel.mode='cozy';D.start(791,'m');D.S.tip=null;D.TQ.length=0;const cc=Math.floor((D.core.x+D.core.w/2)/20)+6;let ty=0;while(ty<D.H-1&&!D.tiles[(ty+1)*D.W+cc])ty++;D.turrets.push(D.makeTurret('bolt',cc,ty,1));D.setModeRaw('play')}""",lang)
+            await pg.wait_for_timeout(700)
+            r=await ev("""()=>{const D=__DH;D.layoutHud();const R=e=>e.getBoundingClientRect(),c=R(document.getElementById('storeChip')),ph=R(document.getElementById('phase')),tr=R(document.querySelector('.panel.tr'));
+              const ov=(a,b)=>a.left<b.right&&b.left<a.right&&a.top<b.bottom&&b.top<a.bottom;const o=[];if(ov(c,ph))o.push('chip/phase');if(ov(tr,ph))o.push('row/phase');if(c.right>innerWidth+1||c.bottom>innerHeight+1||c.left<0)o.push('out');
+              const tl=R(document.getElementById('tl'));if(ov(c,tl))o.push('chip/tl');if(c.width<10)o.push('hidden');const sw=document.documentElement.scrollWidth<=innerWidth;D.setModeRaw('menu');return{o,sw,hang:document.querySelector('.panel.tr').classList.contains('hang')}}""")
+            check(f'Store All chip fits at {vw}x{vh} in {lang} (hangs under the row: {r["hang"]})',r['o']==[] and r['sw'],r)
+        await ev("()=>{__DH.setLang('en')}");await pg.set_viewport_size({'width':1280,'height':760})
+        # old key maps: one that uses T gets a free key for store; one that uses G and T keeps both free
+        await ev("()=>{localStorage.setItem('deephold_set',JSON.stringify({kb:{photo:'t'}}))}");await pg.reload();await pg.wait_for_timeout(500)
+        a=await ev("()=>({s:__DH.KB.store,l:__DH.KB.lift,ph:__DH.KB.photo})")
+        await ev("()=>{localStorage.setItem('deephold_set',JSON.stringify({kb:{photo:'g',map:'t'}}))}");await pg.reload();await pg.wait_for_timeout(500)
+        b2=await ev("()=>{const D=__DH;return{s:D.KB.store,l:D.KB.lift,dup:Object.keys(D.KB).filter(a=>Object.keys(D.KB).some(x=>x!==a&&D.KB[x]===D.KB[a]))}}")
+        check('old key maps on T (and G) get free keys for store (and lift), no duplicates',a=={'s':'v','l':'g','ph':'t'} and b2['s'] not in ('t','g','','v') and b2['l']=='v' and b2['dup']==[],[a,b2])
+        await ev("()=>{localStorage.removeItem('deephold_set')}");await pg.reload();await pg.wait_for_timeout(500)
 
         # ---- every language has the new strings with the same placeholders
         r=await ev("""(keys)=>{const D=__DH,L=D.L,out=[];const ph=s=>(String(s).match(/\\{[A-Za-z_]+\\}/g)||[]).sort().join();for(const k of keys){const e=L.en[k];for(const l of ['id','es','zh','pt','ru','de','ja']){const v=L[l][k];if(v===undefined)out.push(l+':'+k+' missing');else if(ph(v)!==ph(e))out.push(l+':'+k+' placeholders');else if(v===e)out.push(l+':'+k+' english')}}return out}""",NEW)
