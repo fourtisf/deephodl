@@ -7926,7 +7926,7 @@ function drawMini(){mctx.drawImage(mbase,0,0);
  if(!P.dead&&Math.floor(performance.now()/300)%2===0){mctx.fillStyle='#ffffff';mctx.fillRect(Math.floor(cxOf(P)/TS)-1,Math.floor(cyOf(P)/TS)-1,3,3)}if(P2&&!P2.dead&&Math.floor(performance.now()/300)%2===0){mctx.fillStyle='#3ef0c3';mctx.fillRect(Math.floor(cxOf(P2)/TS)-1,Math.floor(cyOf(P2)/TS)-1,3,3)}}
 
 /* ================= HUD ================= */
-let lhT=0;function layoutHud(){if(hc.lblL!==LANG){hc.lblL=LANG;const ls=[...document.querySelectorAll('#tl .lbl')];ls.forEach(e=>{e.style.width='auto'});const w=Math.max(40,...ls.map(e=>Math.ceil(e.scrollWidth)));ls.forEach(e=>{e.style.width=w+'px'})}
+let lhT=0;function layoutHud(){const ls=[...document.querySelectorAll('#tl .lbl')],lk=LANG+'|'+ls.map(e=>e.textContent).join('|');if(hc.lblL!==lk){hc.lblL=lk;ls.forEach(e=>{e.style.width='auto'});const w=Math.max(40,...ls.map(e=>Math.ceil(e.scrollWidth)));ls.forEach(e=>{e.style.width=w+'px'})}
  const z=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--z'))||1,ph=$('phase').getBoundingClientRect(),trEl=document.querySelector('.tr'),tr=trEl.getBoundingClientRect(),mm=$('mm');
  // the Store All chip (#storeChip) hangs under the row when the row fits beside the phase panel only without it
  const sc=$('storeChip'),scOn=sc&&!sc.classList.contains('hidden'),hang0=trEl.classList.contains('hang'),scW=scOn?sc.getBoundingClientRect().width+5*z:0,rowW=tr.width-(hang0?0:scW),fitAll=window.innerWidth-14*z-(rowW+scW)>=ph.right+8,fitRow=window.innerWidth-14*z-rowW>=ph.right+8;

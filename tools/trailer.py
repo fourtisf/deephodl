@@ -49,6 +49,10 @@ SHOT_HELP_JS = r"""()=>{const D=__DH;
  window.__C=null;window.follow=(x,y,r)=>{if(!__C)__C={x,y};else{__C.x+=(x-__C.x)*r;__C.y+=(y-__C.y)*r}return {x:__C.x,y:__C.y}};
  window.aimAt=(x,y)=>{D.mouse.x=x-D.cam.x;D.mouse.y=y-D.cam.y;D.mouse.mt=performance.now()};
  window.pc=()=>({x:D.P.x+D.P.w/2,y:D.P.y+D.P.h/2});
+ // other worlds (v1.8): open the portal and travel to world n by day; no hazards or day monsters until the shot adds its own
+ window.travel=n=>{D.S.day=10;D.S.t=60;D.tick(75);if(!D.S.portal)D.portalOpen(true);D.owTravel(n);D.setModeRaw('play');D.S.caveT=1e9;D.enemies.length=0;D.eshots.length=0;D.OWH.l.length=0;D.TQ.length=0;D.S.tip=null;D.explored.fill(1)};
+ window.standW=x=>{const g=D.topSolid(x);D.P.x=x*20+3;D.P.y=g*20-D.P.h-1;D.P.vx=D.P.vy=0;return g};
+ window.owCalm=()=>{D.S.tip=null;D.P.hp=D.P.maxHp;D.P.inv=999;D.S.caveT=1e9};
 }"""
 
 # One video frame: advance the offline audio to this frame's time, run the shot's step (inputs, events, camera),
@@ -104,8 +108,9 @@ SHOTS = [
         return follow(p.x,p.y+(k<154?36:-24),k===0?1:.16)}"""),
 
     # 3. Building: turrets go up around the Core one after another (with the game's placement ghost), walls, a Tesla Coil.
-    Shot('build', 8.4, 3, r"""()=>{const D=__DH,{c,s,L,R}=CC();D.S.weather='clear';D.S.t=60;revealAll(c-40,s-30,c+40,s+20);
+    Shot('build', 7.4, 3, r"""()=>{const D=__DH,{c,s,L,R}=CC();D.S.weather='clear';D.S.t=60;revealAll(c-40,s-30,c+40,s+20);
         torch(L(2),s-1);torch(R(2),s-1);ore(9999,9999,9999,99);goTo(R(1)*20+3,s*20-35);D.P.face=-1;D.P.inv=0;
+        D.SET.brief='off';// no guide placement spots (teal ghosts, star, dotted line): only the game's own placement ghost
         return Object.assign(info(),{plan:[['frost',L(3)],['bolt',L(5)],['mortar',L(7)],['flame',R(3)],['bolt',R(7)],['mortar',R(9)],['tesla',R(5)]],
           walls:[L(9),R(11)]})}""",
          r"""(k,t,I)=>{const D=__DH;D.P.inv=0;Object.assign(D.S.ore,{c:9999,i:9999,x:9999,b:99});const Q=CC(),cell=x=>({x:x*20+10,y:(top_(x)-1)*20+10}),sky={x:Q.cx+30,y:(Q.s-7)*20};
@@ -122,8 +127,32 @@ SHOTS = [
           if(B[i+1]===k){D.openShop();D.buy('t:'+I.plan[i+1][0]);D.setModeRaw('play')}else aimAt(sky.x,sky.y)}
         return null}""", play=True),
 
-    # 4. Nightfall: the sky darkens over the finished base, then Crawlers and Brutes charge from both sides; turrets open fire.
-    Shot('nightfall', 9.0, 2, r"""()=>{const D=__DH,{c,s,L,R}=CC();D.S.weather='clear';D.S.t=60;revealAll(c-60,s-30,c+60,s+20);
+    # 4-6. Other worlds (v1.8.1) through the Rift Portal. Crystal Wilds: low gravity, a jetpack hop past a crystal spire in shard rain, Prism Wisps.
+    Shot('crystal', 3.0, 2, r"""()=>{const D=__DH;travel(0);const W=D.W,T=D.tiles;let x=D.S.portal.x+18;for(;x<W-10;x++){const t=D.topSolid(x);if(T[t*W+x]===44&&D.surf[x]-t>8)break}
+        let px=x-11;while(px>x-20&&D.topSolid(px)!==D.surf[px])px--;const g=standW(px);D.P.face=1;owCalm();D.owHazForce('shards');for(let k=0;k<40;k++){D.tick(1);owCalm()}
+        const w1=D.spawnAt('prismwisp',D.P.x+300,D.P.y-190,{cave:true}),w2=D.spawnAt('prismwisp',D.P.x+520,D.P.y-260,{cave:true});for(const w of [w1,w2]){w.atk=9;w.maxHp*=6;w.hp=w.maxHp}
+        for(const dx of [210,240,275])D.spawnAt('shardmite',D.P.x+dx,D.P.y+D.P.h-1,{cave:true});return {g,px,x}}""",
+         r"""(k,t,I)=>{const D=__DH,K=D.keys,p=pc();owCalm();D.P.fuel=3;K.w=k>=6&&k<30;K.d=k>=4&&k<70;
+        const w=D.enemies.find(e=>e.type==='prismwisp');if(w){aimAt(w.x+8,w.y+8);D.mouse.l=k>=20&&k%9<4}else D.mouse.l=false;
+        return follow(p.x+150,p.y-70,k===0?1:.08)}""", mode='cozy', seed=4242, day=10),
+
+    # Glowmoss Jungle: warm rain over the Overgrown Temple and a giant tree; a Spore Beetle overhead and a Vine Lurker in the treasure room.
+    Shot('jungle', 3.0, 2, r"""()=>{const D=__DH;travel(1);const c=D.chests.find(c=>c.lm);torch(c.tx-1,c.ty-1);torch(c.tx+6,c.ty-1);
+        D.P.x=(c.tx-2)*20+3;D.P.y=c.ty*20-D.P.h+19;D.P.vx=D.P.vy=0;D.P.face=-1;owCalm();D.owHazForce('mist');D.SET.auto=false;
+        const e=D.spawnAt('vinelurker',(c.tx-5)*20+10,(c.ty+1)*20-.5,{cave:true});e.atk=1.2;
+        for(let k=0;k<40;k++){D.tick(1);owCalm()}const b=D.spawnAt('sporebeetle',D.P.x+300,D.P.y-200,{cave:true});b.atk=1.5;return {cx:(c.tx+2)*20,cy:c.ty*20}}""",
+         r"""(k,t,I)=>{const D=__DH;owCalm();const e=D.enemies.find(q=>q.type==='vinelurker');if(e){aimAt(e.x+10,e.y+10);D.mouse.l=k>=40&&k%10<4}
+        return {x:I.cx+lerp(-90,40,ease(t/3.0)),y:I.cy-lerp(150,110,ease(t/3.0))}}""", mode='cozy', seed=4242, day=10),
+
+    # Ember Wastes: a volcano erupts, lava bombs set the ground burning, Magma Imps hop in and lob fireballs.
+    Shot('ember', 3.0, 2, r"""()=>{const D=__DH;travel(2);const v=D.OWX[2].vol[0],x=v.x+v.hw+4,g=standW(x);D.P.face=-1;owCalm();
+        D.owHazForce('erupt');for(let k=0;k<150;k++){D.tick(1);owCalm()}
+        for(const dx of [-150,-200]){const e=D.spawnAt('magmaimp',D.P.x+dx,D.P.y+D.P.h-1,{cave:true});e.atk=dx<-170?.4:1.6}return {x:v.x,top:v.top,px:D.P.x,py:D.P.y}}""",
+         r"""(k,t,I)=>{const D=__DH;owCalm();const e=D.enemies.find(q=>q.type==='magmaimp');if(e){aimAt(e.x+8,e.y+8);D.mouse.l=k>=24&&k%8<3}else D.mouse.l=false;
+        return {x:lerp(I.px-160,I.px-60,ease(t/3.0)),y:lerp(I.py-140,I.py-110,ease(t/3.0))}}""", mode='cozy', seed=4242, day=10),
+
+    # 7. Nightfall: the sky darkens over the finished base, then Crawlers and Brutes charge from both sides; turrets open fire.
+    Shot('nightfall', 8.4, 2, r"""()=>{const D=__DH,{c,s,L,R}=CC();D.S.weather='clear';D.S.t=60;revealAll(c-60,s-30,c+60,s+20);
         ringBase();goTo(R(1)*20+3,s*20-35);D.P.face=1;calm();return info()}""",
          r"""(k,t,I)=>{const D=__DH,{L,R}=CC(),s=I.s;calm();
         if(k===15){nightNow();D.S.duskT=2.2}
@@ -132,10 +161,10 @@ SHOTS = [
         if(k===62){mob('crawler',L(22));mob('spitter',L(24));mob('crawler',R(23));mob('bomber',R(24));mob('flyer',L(20),(s-8)*20);mob('flyer',R(20),(s-9)*20)}
         if(k===100){mob('brute',L(23));mob('crawler',L(20));mob('brute',R(24));mob('crawler',R(21));mob('flyer',L(18),(s-7)*20);mob('flyer',R(18),(s-6)*20);mob('flyer',R(22),(s-10)*20)}
         if(k===150){mob('crawler',L(22));mob('crawler',L(24));mob('crawler',R(22));mob('crawler',R(24))}
-        tough(3);return {x:I.cx+lerp(-16,16,t/8.6),y:s*20-65}}"""),
+        tough(3);return {x:I.cx+lerp(-16,16,t/8.4),y:s*20-65}}"""),
 
-    # 5. The hook: Burrowers dig up into the player's tunnel and race through it toward the Core, into Spike Traps and a Flame Turret.
-    Shot('hook', 10.0, 3, r"""()=>{const D=__DH,{c,s,L,R,X}=CC(),ty=s+4;D.S.weather='clear';revealAll(c-60,s-30,c+40,s+30);ringBase();
+    # 8. The hook: Burrowers dig up into the player's tunnel and race through it toward the Core, into Spike Traps and a Flame Turret.
+    Shot('hook', 9.0, 3, r"""()=>{const D=__DH,{c,s,L,R,X}=CC(),ty=s+4;D.S.weather='clear';revealAll(c-60,s-30,c+40,s+30);ringBase();
         fill(L(32),ty+2,L(1),ty+6,2);carve(L(32),ty,L(1),ty+1);
         for(const x of [L(31),L(27),L(23),L(19),L(15),L(11),L(7),L(3)])torch(x,ty);
         put('spike',L(14),3,null,ty+1);put('spike',L(10),3,null,ty+1);put('spike',L(6),3,null,ty+1);put('flame',L(2),3,null,ty+1);
@@ -150,25 +179,25 @@ SHOTS = [
         // follow the Burrower furthest along the tunnel, between the burst-in spot and the Flame Turret
         let lead=X(L(23));for(const e of D.enemies)if(e.type==='burrower'&&!e.inRock&&e.ty<=I.ty+1)lead=Math.max(lead,e.x+90);
         I.lead=Math.max(I.lead||0,Math.min(lead,X(L(7))));I.cx2=I.cx2===undefined?X(L(23)):I.cx2+(I.lead-I.cx2)*.08;
-        return {x:I.cx2,y:lerp(I.ty*20-20,I.ty*20-80,ease((t-7)/2.6))}}"""),
+        return {x:I.cx2,y:lerp(I.ty*20-20,I.ty*20-80,ease((t-6.4)/2.6))}}"""),
 
-    # 6. Frost Caves: walking through an ice cave, shooting Frostwings, finding a treasure.
-    Shot('frost', 3.2, 3, r"""()=>{const D=__DH,f=D.finds.find(x=>x.id==='bloom');carve(f.tx-24,f.ty-4,f.tx+6,f.ty);fill(f.tx-24,f.ty+1,f.tx+6,f.ty+1,10);
-        revealAll(f.tx-50,f.ty-30,f.tx+40,f.ty+20);for(let x=f.tx-23;x<=f.tx+6;x+=3)torch(x,f.ty-1);goTo((f.tx-18)*20,f.ty*20-14);calm();D.S.caveT=99;
-        D.spawnAt('frostbat',(f.tx-6)*20,(f.ty-3)*20,{cave:true});D.spawnAt('frostbat',(f.tx+3)*20,(f.ty-4)*20,{cave:true});D.spawnAt('frostbat',(f.tx-13)*20,(f.ty-4)*20,{cave:true});
-        return {fx:f.tx,fy:f.ty}}""",
-         r"""(k,t,I)=>{const D=__DH,p=pc();calm();D.keys.d=(k<26)||(k>=46&&k<86);return follow(p.x+70,p.y-30,k===0?1:.15)}""",
-         mode='cozy', seed=30117, day=8),
+    # 9. Auto Place (v1.8.2): the fortress the game builds from Storage turrets and Blocks holds a night attack from both sides.
+    Shot('fortress', 4.6, 2, r"""()=>{const D=__DH,{c,s,L,R}=CC();D.S.weather='clear';revealAll(c-60,s-30,c+60,s+20);ore(9999,9999,9999,140);
+        const M=['bolt','flame','tesla','frost','mortar','spike','mine','bolt','tesla','bolt','frost','mortar','bolt','flame'];
+        D.S.bag=M.map((t,i)=>({type:t,lvl:2+(i%2),spent:Object.assign({},D.TDEF[t].base)}));D.buildFF();const r=D.autoPlace();console.log('autoPlace '+JSON.stringify(r));
+        ore(212,88,31,6);goTo(D.core.x+90,D.core.y-10);calm();nightNow();
+        // the fortress spans about 17 tiles each side: the walkers start just outside the outer walls, and the shot starts once both fronts are at them
+        const LL=[],RR=[];for(const [k,x] of [['brute',L(19)],['crawler',L(21)],['spitter',L(24)],['crawler',L(26)]])LL.push(mob(k,x));
+        for(const [k,x] of [['crawler',R(19)],['brute',R(21)],['bomber',R(24)],['crawler',R(26)]])RR.push(mob(k,x));
+        mob('flyer',L(15),(s-9)*20);mob('flyer',R(15),(s-10)*20);tough(4);
+        const at=()=>{const l=LL.filter(e=>e.hp>0).map(e=>e.x/20-c),q=RR.filter(e=>e.hp>0).map(e=>e.x/20-c);return l.length&&Math.max(...l)>-19.5&&q.length&&Math.min(...q)<19.5};
+        for(let i=0;i<400&&!at();i++){D.tick(1);calm();hold();D.drops.length=0}for(let i=0;i<10;i++){D.tick(1);calm();hold();D.drops.length=0}return info()}""",
+         r"""(k,t,I)=>{const D=__DH,{L,R}=CC(),s=I.s;calm();hold();D.drops.length=0;
+        if(k===40){mob('crawler',L(21));mob('brute',L(23));mob('crawler',R(21));mob('crawler',R(23));mob('flyer',L(18),(s-8)*20)}
+        if(k===85){mob('brute',L(21));mob('crawler',R(21));mob('spitter',R(23));mob('flyer',R(18),(s-9)*20)}
+        tough(3);return {x:I.cx+lerp(-60,60,ease(t/4.6)),y:s*20-110}}"""),
 
-    # 7. Magma Depths: lava, a Cinder Shade and a bomb blowing the rock apart.
-    Shot('magma', 3.2, 4, r"""()=>{const D=__DH,f=D.finds.find(x=>x.id==='ember');carve(f.tx-9,f.ty-3,f.tx+2,f.ty);revealAll(f.tx-50,f.ty-30,f.tx+40,f.ty+20);
-        for(let x=f.tx-8;x<=f.tx+2;x+=3)torch(x,f.ty-1);goTo((f.tx-7)*20,f.ty*20-14);calm();D.S.caveT=99;D.S.bombs=5;
-        D.spawnAt('cinder',(f.tx+4)*20,(f.ty-6)*20,{cave:true});return {fx:f.tx,fy:f.ty}}""",
-         r"""(k,t,I)=>{const D=__DH;calm();if(k===6)D.throwBomb({x:(I.fx-3)*20+10,y:(I.fy-1)*20+10});
-        return {x:(I.fx-3.5)*20,y:(I.fy-1.6)*20}}""",
-         mode='cozy', seed=30117, day=8),
-
-    # 8. The end goal (v1.5): the Rift Heart at the bottom of the world, fought with the Rift Lance while it fires bolts and calls helpers.
+    # 10. The end goal (v1.5): the Rift Heart at the bottom of the world, fought with the Rift Lance while it fires bolts and calls helpers.
     Shot('heart', 3.2, 3, r"""()=>{const D=__DH,cx=D.W>>1,fy=D.H-7;D.S.weapons.push('lance');D.S.wi=D.S.weapons.indexOf('lance');D.P.tool=0;D.S.drill=3;D.S.maxD=D.H-8;
         Object.assign(D.S.ore,{c:212,i:96,x:41,b:36,r:18});revealAll(cx-30,fy-20,cx+30,fy+3);for(let x=cx-11;x<=cx+11;x+=5)torch(x,fy-2);
         goTo((cx-8)*20,fy*20-35);D.P.face=1;calm();D.HRT.hp=D.HRT.maxHp*.46;D.S.hhp=Math.round(D.HRT.hp);
@@ -179,19 +208,13 @@ SHOTS = [
         return {x:(I.cx-3.5)*20+lerp(-20,20,ease(t/3.2)),y:(I.fy-4)*20}}""",
          mode='cozy', seed=30117, day=9),
 
-    # 9. Boss: the Burrow Queen digs up under the base.
-    Shot('queen', 3.8, 3, r"""()=>{const D=__DH,{c,s,L,R}=CC();D.S.weather='clear';revealAll(c-60,s-30,c+60,s+30);ringBase();nightNow();goTo(R(1)*20+3,s*20-35);calm();
-        const q=digger('queen',L(14),s+3);q.maxHp*=3;q.hp=q.maxHp;for(const x of [L(19),L(23),L(27)])mob('crawler',x);mob('flyer',L(18),(s-6)*20);mob('flyer',L(24),(s-8)*20);
-        D.buildFF();return info()}""",
-         r"""(k,t,I)=>{const D=__DH,{L,X}=CC();calm();hold();return {x:X(L(10))-lerp(10,-30,ease(t/3.8)),y:I.s*20+lerp(40,0,ease(t/3.8))}}"""),
-
-    # 10. Boss: the Rift Colossus marches on the wall while every turret fires.
+    # 11. Boss: the Rift Colossus marches on the wall while every turret fires.
     Shot('colossus', 3.8, 3, r"""()=>{const D=__DH,{c,s,L,R}=CC();D.S.weather='clear';revealAll(c-60,s-30,c+60,s+30);ringBase();nightNow();goTo(R(1)*20+3,s*20-35);calm();
         const e=mob('colossus',R(16));e.maxHp*=3;e.hp=e.maxHp;mob('crawler',R(15));mob('crawler',R(22));mob('flyer',R(14),(s-6)*20);mob('flyer',R(18),(s-8)*20);
         for(let i=0;i<10;i++){D.tick(1);calm()}return info()}""",
          r"""(k,t,I)=>{const D=__DH,{R,X}=CC();calm();hold();return {x:X(R(11))+lerp(40,0,ease(t/3.8)),y:I.s*20-45}}"""),
 
-    # 11. End card over the key-art scene (card 'end').
+    # 12. End card over the key-art scene (card 'end').
     Shot('outro', 7.0, 2, r"""()=>{const D=__DH;window.__noflash=1;D.setModeRaw('play');const r=(""" + capsules.STAGE_JS + r""")([45,0]);hold();return r}""",
          r"""(k,t,I)=>{const D=__DH;calm();hold();return {x:I.cx+lerp(-150,150,t/7.0),y:I.s*20-10}}"""),
 ]
@@ -218,8 +241,10 @@ CARDS = [
     ('logo', 'intro', 1.05, 3.45, band(372, 420, .5) + f'<div style="position:absolute;left:0;right:0;top:290px;text-align:center">{logo_html(118)}'
      f'<div style="margin-top:38px">{tag_html(30)}</div></div>'),
     ('dig', 'dig', .5, 3.0, band(905, 170) + '<div class="cap wide" style="top:872px;font-size:52px">DIG <span class="t">BY DAY</span></div>'),
+    ('worlds', 'crystal', .35, 3.4, band(905, 170) + '<div class="cap wide" style="top:872px;font-size:52px">EXPLORE <span class="t">OTHER WORLDS</span></div>'),
     ('night', 'nightfall', 2.4, 3.2, band(905, 170) + '<div class="cap wide" style="top:872px;font-size:52px">HOLD <span class="v">BY NIGHT</span></div>'),
     ('hook', 'hook', .6, 4.2, band(172, 200, .6) + '<div class="cap" style="top:133px;font-size:64px;letter-spacing:.01em">Your tunnels are <span class="t">their roads.</span></div>'),
+    ('fort', 'fortress', .4, 3.6, band(905, 170) + '<div class="cap wide" style="top:872px;font-size:52px">AUTO-BUILD <span class="v">A FORTRESS</span></div>'),
     ('end', 'outro', .35, 6.65, '<div class="band" style="top:0;height:1080px;background:radial-gradient(ellipse 70% 62% at 50% 46%,rgba(6,8,24,.62) 0,rgba(6,8,24,.9) 100%)"></div>'
      f'<div style="position:absolute;left:0;right:0;top:300px;text-align:center">{logo_html(132)}<div style="margin-top:40px">{tag_html(28)}</div>'
      '<div style="margin-top:70px"><span class="pill" style="font-size:40px">WISHLIST NOW ON STEAM</span></div>'
@@ -269,7 +294,7 @@ async def render_music(browser, starts, total):
     """The music bed from the game's own sequencer: the day track up to nightfall, then the night track
     (with the boss layer during the boss shots). Each part is recorded from the first beat of its track."""
     t_night = starts['nightfall'] + 15 / FPS  # nightfall happens on frame 15 of that shot
-    boss = (starts['queen'] - t_night, starts['colossus'] + SHOTS[[s.name for s in SHOTS].index('colossus')].dur - t_night)
+    boss = (starts['colossus'] - t_night, starts['colossus'] + SHOTS[[s.name for s in SHOTS].index('colossus')].dur - t_night)
     parts = [('day', t_night + 1.0, 'day', None), ('night', total - t_night + 1.0, 'night', boss)]
     for name, length, phase, bwin in parts:
         pg = await new_game_page(browser, 320, 180, 1, settings={'snd': True, 'vol': 1, 'mus': 1, 'sfxv': 0}, audio_len=length)

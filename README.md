@@ -284,7 +284,7 @@ The game ships in **English (main language)**, **Bahasa Indonesia**, **Español*
 - **To add a language:** add a row to `LANGS` (`[code, own name, short label, html lang]`) and a table with the same keys to `L`. `tests/i18n.py` checks every table against `L.en` (same keys, same `{placeholders}`, nothing empty), walks the main screens in each language and fails on left-over English or raw keys.
 - Fonts: Chinese uses the base font stack (Microsoft YaHei, PingFang SC, Noto Sans SC); Japanese has its own stack under `:lang(ja)` (Yu Gothic UI, Yu Gothic, Hiragino Sans, Hiragino Kaku Gothic ProN, Meiryo, Noto Sans JP) so it never shows Chinese glyph shapes. Both get the larger small print (`:is(:lang(zh),:lang(ja))` rules). Cyrillic uses the base stack.
 - The language switch at the top right of the main menu holds all 8 buttons (`#langSw`, `data-lang`); Settings and the pause screen cycle through them with one button.
-- `python tools/steam_screenshots.py <lang>` renders the store screenshots in any of the 8 languages (`SHOTS_OUT=folder` writes them elsewhere).
+- `python tools/steam_screenshots.py <lang>` renders the 13 store screenshots in any of the 8 languages (`SHOTS_OUT=folder` writes them elsewhere, `--only 08,11` renders some of them). 01-07 show the home world; 08-13 show the Crystal Wilds, the Glowmoss Jungle, the Ember Wastes, the Auto Place fortress at night, local co-op and the Rift Portal next to the Core by day.
 - The Spanish, Chinese, Portuguese, Russian, German and Japanese texts were written without a native-speaker review. Have them proofread before a Steam release in those languages.
 
 ## Plain-language and motion pass (after v1.1)

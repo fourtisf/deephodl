@@ -48,8 +48,8 @@ Burrowlight (called DEEPHOLD until v1.3; ALFA chose the name in v1.4) is a 2D pi
 | `server/`, `shop_client.js`, `shop.json`, `deploy/shop.sh`, `docs/SHOP.md` | Gems shop (v1.6): server, app client, app config (empty url = off), VPS setup, contract. |
 | `docs/ACHIEVEMENTS.md` | The 45 achievement API names to create in Steamworks. |
 | `docs/STEAM_LAUNCH_KIT.md` | Name check, store copy, assets, trailer plan, Next Fest dates. |
-| `art/` | Capsules (all Steam sizes), library hero and logo, 6 screenshots at 1920×1080, and the 60 s trailer in `art/trailer/`. All rendered from the real game; the launch kit still suggests commissioned key art. |
-| `tools/steam_screenshots.py` | Renders the store screenshots from the real game (`python tools/steam_screenshots.py [lang]`). Re-run after UI changes. |
+| `art/` | Capsules (all Steam sizes), library hero and logo, 13 store screenshots at 1920×1080 (01-07 home world, 08-13 the v1.7-v1.8.2 features: other worlds, Auto Place fortress, co-op, Rift Portal), and the 60 s trailer in `art/trailer/`. All rendered from the real game; the launch kit still suggests commissioned key art. |
+| `tools/steam_screenshots.py` | Renders the store screenshots from the real game (`python tools/steam_screenshots.py [lang] [--only 08,11]`). Re-run after UI changes. |
 | `tools/capsules.py`, `tools/trailer.py` | Render the capsules and the trailer from the real game (helpers in `tools/media_kit.py`; about 10 s and 6-10 min). Re-run after art, UI or music changes. |
 | `tools/keyart.py`, `art/keyart/` | Code-drawn key-art poster from the game's sprites (loads a temporary copy of the game with a sprite lookup; never edits `game/index.html`) and a capsule set built from it (`python tools/keyart.py`, about 10 s). Kept apart from `art/*.png`; ALFA picks. `docs/ARTIST_BRIEF.md` is the brief for a human artist. |
 | `README.md` | Feature list per version and a code map of `game/index.html`. **Read it first.** |

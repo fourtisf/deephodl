@@ -85,6 +85,18 @@ Steam currently asks for:
 - Vertical 748×896
 - At least 5 screenshots at 1920×1080
 
+**Suggested screenshot order** (Steam shows the first 4-5 next to the capsule, so lead with the strongest):
+1. `01_night_defense` (the core loop at a glance)
+2. `11_fortress` (the Auto Place fortress holding a night attack)
+3. `08_crystal_wilds` (another world: spires, sky islands, twin moons)
+4. `02_tunnel_ambush` (the hook: Burrowers in the player's tunnel)
+5. `10_ember_wastes` (eruption, lava, Magma Imps)
+6. `09_glowmoss_jungle` (temple, Vine Lurker, giant trees)
+7. `12_coop` (two players on one screen)
+8. `07_rift_heart` (the end boss)
+9. `13_rift_portal` (choose a world)
+10. `05_cozy_village`, `03_frost_caves`, `04_magma_depths`, `06_world_map` (optional extras; Steam allows many, but 8-10 strong ones beat 13 average ones)
+
 Library art is a separate set:
 - Library capsule 600×900
 - Library hero 3840×1240
@@ -103,7 +115,7 @@ Placeholders rendered from the real game are in `art/`, made by `python tools/ca
 | `library_capsule_600x900.png` | Placeholder |
 | `library_hero_3840x1240.png` | Placeholder (art only, no logo) |
 | `library_logo_1280x720.png` | Placeholder (word mark on a transparent background) |
-| `screenshots/01–06` | 1920×1080, rendered from the real game by `python tools/steam_screenshots.py` (night defense, tunnel ambush, Frost Caves, Magma Depths with a bomb, Cozy village, world map). Run it with `id`, `es` or `zh` for localized sets. |
+| `screenshots/01–13` | 1920×1080, rendered from the real game by `python tools/steam_screenshots.py` (night defense, tunnel ambush, Frost Caves, Magma Depths with a bomb, Cozy village, world map, Rift Heart, Crystal Wilds, Glowmoss Jungle, Ember Wastes, Auto Place fortress at night, local co-op, the Rift Portal next to the Core). Run it with a language code (`id`, `es`, `zh`, `pt`, `ru`, `de`, `ja`) for localized sets, or `--only 08,11` for some shots. |
 | `trailer/burrowlight_trailer_1080p.mp4` | First cut, 60 s, rendered from the real game by `python tools/trailer.py` (see `art/trailer/README.md`). Ends on "Coming soon to PC" until there is a date. |
 
 ## 4. Trailer (60 seconds)
@@ -111,15 +123,16 @@ Placeholders rendered from the real game are in `art/`, made by `python tools/ca
 | Time | Shot |
 |---|---|
 | 0–4s | Black, then the Core lights up. Logo. |
-| 4–14s | Day: fast digging, ore bursting out, jetpack back up. |
-| 14–22s | Building: placing turrets, walls and a Tesla Coil around the Core. |
-| 22–30s | Nightfall transition. Crawlers and Brutes charge from both sides and turrets open fire. |
-| 30–40s | **The hook:** a Burrower bursts into the player's tunnel and gets shredded by Spike Traps and the Flame Turret. Text: "Your tunnels are their roads." |
-| 40–48s | Biomes: Frost Caves, then lava in the Magma Depths, then the Rift Heart at the bottom of the world. |
-| 48–55s | Bosses: Burrow Queen and Rift Colossus. |
-| 55–60s | Logo, "Wishlist now", platform and date. |
+| 4–12s | Day: fast digging, ore bursting out, jetpack back up. |
+| 12–18s | Building: placing turrets, walls and a Tesla Coil around the Core. |
+| 18–26s | Other worlds through the Rift Portal: Crystal Wilds, Glowmoss Jungle, Ember Wastes. Text: "Explore other worlds." |
+| 26–34s | Nightfall transition. Crawlers and Brutes charge from both sides and turrets open fire. |
+| 34–43s | **The hook:** Burrowers burst into the player's tunnel and get shredded by Spike Traps and the Flame Turret. Text: "Your tunnels are their roads." |
+| 43–47s | The Auto Place fortress holds a night attack. Text: "Auto-build a fortress." |
+| 47–53s | The Rift Heart at the bottom of the world, then the Rift Colossus. |
+| 53–60s | Logo, "Wishlist now", platform and date. |
 
-`tools/trailer.py` renders this plan from the real game into `art/trailer/burrowlight_trailer_1080p.mp4`. Its cut runs about 2 s ahead of the table in the middle (digging is shorter); `art/trailer/README.md` has the exact timeline.
+`tools/trailer.py` renders this plan from the real game into `art/trailer/burrowlight_trailer_1080p.mp4`; `art/trailer/README.md` has the exact timeline.
 
 ## 5. Demo and Steam Next Fest
 
