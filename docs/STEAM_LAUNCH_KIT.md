@@ -22,41 +22,57 @@ Renaming is a one-string change in the game plus regenerating the capsules.
 
 ## 2. Store page copy (English)
 
+Matches the game as of v1.8.2. Numbers are counted from the tables in `game/index.html` (`EDEF`, `HEART`, `TDEF`, `WDEF`, `PERKS`, `QUESTS`, `VIL`, `DECO_DEF`, `CHARS`, `SKINS`, `DIFFS`, `BSTYLES`, `ACH`, `CURSES`, `FINDS`, `OTHERW`); recount them after adding content.
+
 **Short description (under 300 characters)**
 
-> Dig by day, hold by night. Mine deep for ore, grow a cozy village and defend the glowing Core — but every tunnel you dig is a road for the Burrowers. Relax in Cozy or Peaceful mode, or test yourself in Challenge and the Daily Challenge.
+> Dig by day, hold by night. Mine deep for ore, grow a cozy village and defend the glowing Core, alone or with a friend on one screen. But every tunnel you dig is a road for the Burrowers. Step through the Rift Portal to three strange worlds, or test yourself in Challenge mode.
+
+(276 characters.)
 
 **About this game**
 
 > The Rift has opened beneath your feet. Every day you dig — every night, they come.
 >
-> **Dig by day.** Carve through dirt, stone, Frost Caves and the Magma Depths for copper, iron and crystal — or blast through with bombs. Find chests, relics and 8 hidden treasures, dodge lava, and race back before nightfall.
+> **Dig by day.** Carve through dirt and stone, the glowing Fungal Caves, the Frost Caves and the Magma Depths for copper, iron and crystal — or blast through with bombs. Find chests, relics and 8 hidden treasures, dodge lava, and race back before nightfall. Mining out never ends the game: when your world runs low, new ore veins grow back at dawn.
 >
-> **Hold by night.** Build Bolt Turrets, Frost Pylons, Flame Turrets, Tesla Coils and Rift Mortars around the Core, then give your best ones a mastery. Stack walls. Fight alongside your defenses with six weapons.
+> **Hold by night.** Build Bolt Turrets, Frost Pylons, Flame Turrets, Tesla Coils, Rift Mortars, Spike Traps and Proximity Mines around the Core, then give your best turrets a mastery. Stack walls in seven building styles, from brick and glass to doors, platforms and springy Bounce Shrooms. Fight alongside your defenses with six weapons.
 >
-> **Your tunnels are their roads.** Burrowers dig up from below and race through every tunnel you've carved toward the Core. Turn tunnel mouths into kill zones with Spike Traps, Proximity Mines and flame — or seal them off.
+> **Your tunnels are their roads.** Burrowers dig up from below and race through every tunnel you've carved toward the Core. Turn tunnel mouths into kill zones with traps and flame — or seal them off.
 >
-> **Every game is different.** Procedural worlds you can share with a world code, 24 perks, relics, elite monsters, five bosses (Titan, Burrow Queen, Rift Colossus, and in endless mode the Frost Warden and Magma Tyrant) and an endless mode after night 10. Meteor showers, a wandering trader and Rift Storm nights keep the days surprising. A new Daily Challenge world every day and a Weekly Challenge with curses.
+> **Plan your base, then change your mind.** A night briefing tells you if your defenses are Ready, Risky or in Danger, and a shopping list shows the best buys for the ore you have, with suggested spots for every turret. Move any turret for free, put everything into Storage with Store All, restore the dug ground for a little copper, or let Auto Place build a stepped fortress from your blocks with your turrets on top.
+>
+> **Step through the Rift Portal.** From day 10, or sooner once your world runs low on ore, a portal opens next to the Core. It leads to three other worlds, each with its own ground, monsters, weather and treasure: the low-gravity **Crystal Wilds** with shard rain and floating islands, the **Glowmoss Jungle** with giant trees, vines to climb, thorns and an overgrown temple, and the **Ember Wastes** with erupting volcanoes, lava rivers, ash storms and a ruined forge. Everything you dig there stays as you left it.
+>
+> **Every game is different.** Procedural worlds in three sizes that you can share with a world code, 24 perks, relics, elite monsters, 25 kinds of monsters among them six bosses (Titan, Burrow Queen and Rift Colossus, and in endless mode the Frost Warden, Magma Tyrant and Rift Wyrm), and an endless mode after night 10. Meteor showers, a wandering trader, glowing crystal veins and Rift Storm nights keep the days surprising. A new Daily Challenge world every day and a Weekly Challenge with curses.
 >
 > **Dig to the bottom.** Far below the magma lie the Rift Depths, and at the very bottom the Rift Heart waits. Destroy it to free your world for good.
 >
-> **Grow stronger between games.** Earn Rift Shards to unlock new characters (Miner, Engineer, Gunner, Scout), costumes, new perks, permanent upgrades and five Depth difficulty levels. Optional Gem Suits (an in-game purchase) each add a small +5% bonus, never in the Daily or Weekly Challenge.
+> **Play together.** A friend can join on the same screen with a controller (or through Steam Remote Play Together). You share the Core, the ore and the Shop, and the monsters go for whoever is closest.
+>
+> **Grow stronger between games.** Earn Rift Shards to unlock new characters (Miner, Engineer, Gunner, Scout), costumes, new perks and permanent upgrades, and win to open the next of five Depth difficulty levels. On the Hero screen you collect gear, level up to 30, spend skill points, raise a pet and finish three daily missions. Optional Gem Suits (an in-game purchase) each add a small +5% bonus, never in the Daily or Weekly Challenge.
 
 **Features (short list)**
-- Five ways to play: Cozy (no timer, you never lose your world), Peaceful (no monsters at all), Challenge (classic 10-night roguelite, with optional curses for more Rift Shards), the Daily Challenge and the Weekly Challenge.
-- A village that grows: 5 villagers with services, 9 decorations, a pet fox, farming and cooking, 42 quests and a journal with treasures to collect.
-- Three world sizes, a deep Rift layer with a final boss, day events and Rift Storm nights.
-- Build your way: brick, wood, glass, platforms and doors.
+- Five ways to play: Cozy (no timer, you never lose your world), Peaceful (no monsters at all), Challenge (classic 10-night roguelite, with 6 optional curses for more Rift Shards), the Daily Challenge and the Weekly Challenge.
+- 2-player co-op on one screen (works with Steam Remote Play Together); the Daily and Weekly Challenge are single player.
+- A village that grows: 5 villagers with services and a wandering trader, 8 decorations including a pet fox, farming and cooking, 42 quests and a journal with treasures to collect.
+- The Rift Portal: 3 other worlds (Crystal Wilds, Glowmoss Jungle, Ember Wastes), each with its own ground, 2 monsters of its own, weather hazards, a landmark with a treasure chest and its own music.
+- Three world sizes, the Fungal Caves, a deep Rift layer with a final boss, day events and Rift Storm nights. Ore grows back when your world runs low.
+- Build your way: 7 building styles (brick, wood, glass, platforms, doors, soil and Bounce Shrooms).
+- Rearrange freely: move turrets, Store All, Restore Ground and Auto Place, which builds a whole fortress for you. Nothing is lost when you pick things up.
+- Night briefing with a shopping list and suggested turret spots, so new players always know what to do next.
 - Simple controls: smart tool and auto-shoot. Easy to pick up, great with a controller.
 - Dig-and-defend loop: mining by day, tower defense plus action by night.
 - Smart Burrower AI that uses your own tunnels against you.
-- 7 defenses with masteries, 6 weapons, bombs, 24 perks, 13 monsters including 5 bosses plus the Rift Heart, 4 underground layers.
-- 4 characters, 5 costumes, permanent upgrades, 6 difficulty levels, 45 achievements, lifetime records.
+- 7 defenses with masteries, 6 weapons, bombs, 24 perks, 25 kinds of monsters including 6 bosses plus the Rift Heart, and a Monster Book that fills in as you defeat them.
+- 4 characters, 5 costumes, permanent upgrades, 7 difficulty levels (Easy, Normal and Depth 1-5), 45 achievements, lifetime records.
+- Hero screen: gear in 4 slots and 4 rarities, levels up to 30, 15 skills in 3 branches, 4 pets that grow with you, 3 daily missions.
 - Optional Gem Suits: six suits bought with gems (an in-game purchase through Steam). Each gives a small +5% bonus while you wear it (damage, digging, health, speed, turret damage or Core health), only one at a time, and never in the Daily or Weekly Challenge. Rift Shards are never sold.
-- Full controller support, touch controls, rebindable keys, photo mode, low-graphics option.
+- Full controller support with button remapping and vibration, touch controls, rebindable keys, photo mode, big map, low-graphics option.
+- Accessibility: text size up to Extra large, interface size, colour-blind modes (red-green and blue-yellow), shake strength, reduce flashes, a high-contrast HUD, and blood and hints that can be turned off.
 - Languages (interface and subtitles; there is no voice acting): English, Indonesian, Spanish (Spain), Simplified Chinese, Portuguese (Brazil), Russian, German, Japanese. In Steamworks, tick "Interface" and "Subtitles" for all 8 (for Spanish, the game text is neutral and works for Latin America as well).
 
-**Suggested tags:** Cozy · Roguelite · Tower Defense · Mining · Base Building · Pixel Graphics · 2D · Action Roguelike · Survival · Procedural Generation · Singleplayer · Local Co-Op · Controller · Atmospheric
+**Suggested tags:** Cozy · Roguelite · Tower Defense · Mining · Base Building · Pixel Graphics · 2D · Action Roguelike · Survival · Procedural Generation · Exploration · Singleplayer · Local Co-Op · Controller · Atmospheric
 
 **AI disclosure:** Steam's content survey asks how AI was used. Fill it in honestly. For example: game code was drafted with AI assistance and reviewed by the developer.
 

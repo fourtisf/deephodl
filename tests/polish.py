@@ -74,7 +74,7 @@ async def main():
         # ore: lots of copper, no Shop visit
         await ev(START,['challenge']);await ev("()=>{const D=__DH;D.S.mined=3;D.S.freeBolt=true;D.placeFreeBolt();D.openShop();D.setModeRaw('play');D.S.ore.c=60;D.tick(60)}")
         check('hint ore: no hint after a Shop visit this game',await ev(hk) is None)
-        await ev(START,['challenge']);await ev("()=>{const D=__DH;D.S.mined=3;D.S.freeBolt=true;D.placeFreeBolt();D.S.ore.c=60;D.tick(30)}")
+        await ev(START,['challenge']);await ev("()=>{const D=__DH;D.S.mined=3;D.S.freeBolt=true;D.placeFreeBolt();D.S.ore.c=60;D.tick(30*4)}")   # hints wait while the day banner shows (bnHold, 3.4 s)
         check('hint ore: ore piling up and no Shop visit -> ore hint',await ev(hk)=='hn_ore')
         # night: Cozy, defense built, long day
         await ev(START,['cozy']);await ev("()=>{const D=__DH;D.S.mined=3;D.S.freeBolt=true;D.placeFreeBolt();D.S.ore.c=0;D.tick(30*140)}");a=await ev(hk);nt=await ev("()=>__DH.turrets.length")
