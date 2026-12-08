@@ -5,11 +5,14 @@ SHOTS=pathlib.Path(os.environ.get("SKY_SHOTS") or OUT)
 GAME=(pathlib.Path(__file__).resolve().parent.parent/"game"/"index.html").as_uri()
 import asyncio
 from playwright.async_api import async_playwright
-# Sky ceiling (bug fix): flying high with the jetpack used to take the player above the top of the world, where the camera (clamped
-# to the world) no longer followed, so the character left the screen. Now a player's top never goes above SKY_CEIL (14 tiles from
-# the world top); rising speed fades out over SKY_FADE under it. With the camera clamped at the world top the player then stays
-# inside the view and below the top HUD panels (#tl, #phase, .panel.tr), at home, in the 3 other worlds (Crystal Wilds: low
-# gravity) and with co-op player 2. Screenshots: tests/out/sky_*.png (or $SKY_SHOTS). Note: __DH.tick(n) runs n frames of 1/30 s.
+# Sky ceiling (bug fix, reworked): flying high with the jetpack once took the player above the top of the world, out of the view.
+# The first fix stopped the player 14 tiles under the world top (lower under a big HUD) with the camera clamped at the world top, so
+# the player could no longer fly high. Now a player's top stops at SKY_CEIL (2 tiles under the world top, 40 tiles above the ground
+# line); rising speed fades out over SKY_FADE under it. In the sky the camera may rise above the world top (negative cam.y, only sky
+# is drawn there) so the player stays inside the view and below the top HUD panels (#tl, #phase, .panel.tr), at home, in the 3 other
+# worlds (Crystal Wilds: low gravity), at every screen / language / text size and with co-op player 2. Back on the ground the camera
+# eases back to the world (cam.y >= 0) with the normal lerp, no snap. Screenshots: tests/out/sky_*.png and sky2_*.png (or $SKY_SHOTS).
+# Note: __DH.tick(n) runs n frames of 1/30 s.
 SETUP="""(a)=>{const D=__DH;D.setModeRaw('menu');D.META.sel.mode='cozy';D.META.sel.diff=0;D.META.sel.curses=[];D.META.sel.char='miner';D.META.sel.coop=a[1]||0;D.start(a[0],'m');D.setModeRaw('play');D.S.tip=null;D.S.tut=-1;
   D.enemies.length=0;D.S.spawnQ=[];D.S.caveT=1e9;D.S.phase='day';D.TQ.length=0;D.turrets.length=0;return D.W}"""
 GO="""(n)=>{const D=__DH;D.S.day=10;D.tick(75);D.owTravel(n);D.setModeRaw('play');D.S.caveT=1e9;D.enemies.length=0;D.OWH.l.length=0;D.TQ.length=0;return D.AWAY&&D.AWAY.n}"""
@@ -19,6 +22,12 @@ FLY="""(n)=>{const D=__DH,ps=[D.P1,D.P2].filter(Boolean);D.keys[' ']=true;D.PIN.
   return{lo,y:ps.map(p=>p.y),vy:ps.map(p=>p.vy),ceil:ps.map(p=>D.skyTop(p))}}"""
 MOCK="""()=>{window.__gps=[{id:'Mock Pad 0',index:0,connected:true,axes:[0,0,0,0],buttons:Array.from({length:17},(_,k)=>({pressed:k===0,value:k===0?1:0}))}];navigator.getGamepads=()=>window.__gps}"""
 STOP="()=>{const D=__DH;D.keys[' ']=false;D.PIN.jump=false}"
+# let go of jump at the ceiling and fall to the ground; every frame the camera step must be the lerp toward the target of update()
+LAND="""()=>{const D=__DH,P=D.P1;D.keys[' ']=false;D.PIN.jump=false;const c0=D.cam.y,seq=[],bad=[];let maxd=0,maxok=0;
+  for(let i=0;i<300;i++){const a=D.cam.y;D.tick(1);const b=D.cam.y,VH=D.VH;let ty=P.y+P.h/2-VH/2;if(P.y<D.SURF*20)ty=Math.min(ty,P.y-D.skyHud(P));
+    const want=(ty-a)*7/30,d=b-a;seq.push([+a.toFixed(1),+b.toFixed(1),+P.y.toFixed(1)]);maxd=Math.max(maxd,Math.abs(d));maxok=Math.max(maxok,Math.abs(want)+2);
+    if(Math.abs(d-want)>1.5&&!(b===Math.max(0,D.H*20-VH)))bad.push({i,a,b,ty,want,d,y:P.y});if(i>40&&P.onGround&&D.cam.y>=0&&Math.abs(d)<.3)break}
+  return{c0,end:D.cam.y,g:P.onGround,seq,bad,maxd,maxok}}"""
 # screen rects (CSS px) of the players and the top HUD panels
 VIEW="""()=>{const D=__DH,iw=innerWidth,ih=innerHeight,GZ=Math.max(1,Math.round(Math.min(ih/800,iw/1200)*2)/2);
   const pl=[D.P1,D.P2].filter(Boolean).map(p=>({l:(p.x-D.cam.x)*GZ,t:(p.y-D.cam.y)*GZ,r:(p.x+p.w-D.cam.x)*GZ,b:(p.y+p.h-D.cam.y)*GZ}));
@@ -48,20 +57,26 @@ async def main():
         async def fly_check(pg,tag,shot=None):
             ev=pg.evaluate
             r=await ev(FLY,360)
-            c=r['ceil'];okc=all(c[k]>=280 and r['lo'][k]>=c[k]-.01 and abs(r['y'][k]-c[k])<1.5 for k in range(len(c))) and all(v>=-1e-9 for v in r['vy'])
+            c=r['ceil'];okc=all(c[k]==40 and r['lo'][k]>=c[k]-.01 and c[k]-.01<=r['y'][k]<=c[k]+1 for k in range(len(c))) and all(v>=-1e-9 for v in r['vy'])
             check(f'{tag}: 12 s of jetpack straight up stops at the sky ceiling (y {c}), never above it, upward speed 0 there',okc,r)
             await pg.wait_for_timeout(500)
             await ev("()=>{const D=__DH;for(const p of [D.P1,D.P2].filter(Boolean))p.fuel=999;D.tick(30);D.render()}")
             v=await ev(VIEW)
             check(f'{tag}: the player at the ceiling is drawn inside the canvas and below the top HUD panels',not v['bad'] and len(v['hud'])>=1,v)
+            check(f'{tag}: the camera rises above the world top to show the player at the ceiling (cam.y < 0)',v['cam'][1]<0,v['cam'])
             if shot:await pg.screenshot(path=str(SHOTS/shot))
+            if tag=='home':
+                r=await ev("""()=>{const D=__DH,c0=D.cam.y;D.openPhoto();const m=D.mode;for(let i=0;i<5;i++)D.photoPan(1/30);const c1=D.cam.y;D.keys[D.KB.jump]=true;D.photoPan(1/30);D.keys[D.KB.jump]=false;const c2=D.cam.y;
+                  D.keys.s=true;D.photoPan(.5);D.keys.s=false;D.keys[D.KB.jump]=true;for(let i=0;i<30;i++)D.photoPan(1/30);D.keys[D.KB.jump]=false;const c3=D.cam.y;D.closePhoto();D.keys[' ']=true;return{m,c0,c1,c2,c3}}""")
+                check('photo mode opened at the ceiling keeps the camera where it was (cam.y < 0, no snap to the world top) and pans back up to it',
+                      r['m']=='photo' and r['c0']<0 and abs(r['c1']-r['c0'])<.01 and abs(r['c2']-r['c0'])<.01 and abs(r['c3']-r['c0'])<.01,r)
             await ev(STOP)
             return v
 
         # ---- 1280x800 dpr 2: home, every other world, the fade, co-op ----
         ctx,pg,errs=await page(1280,800,2);ev=pg.evaluate
         r=await ev("()=>({c:__DH.SKY_CEIL,surf:__DH.SURF})")
-        check('the lowest sky ceiling is 14 tiles under the world top (280 px), 28 tiles above the ground line',r['c']==280 and r['surf']-r['c']/20==28,r)
+        check('the sky ceiling is 2 tiles under the world top (40 px), 40 tiles above the ground line',r['c']==40 and r['surf']-r['c']/20==40,r)
         await ev(SETUP,[4242]);await ev(STAND,3)
         await fly_check(pg,'home','sky_home_1280.png')
         # jumping, a Bounce Shroom launch and anything faster than the jetpack also stop softly: no overshoot, no bounce
@@ -70,14 +85,27 @@ async def main():
           P.y=c+40;P.vy=-300;D.skyCeil(P,0);const f=P.vy;return{out,c,fade:f}}""")
         check('a fast launch (jump, Bounce Shroom, faster) slows down under the ceiling and never passes it; no bounce back down',
               all(o['lo']>=r['c']-.01 for o in r['out']) and -300<r['fade']<0,r)
-        # the camera stays in the world (no negative cam.y): sky, hills and chunks draw as before
-        r=await ev("()=>{const D=__DH;D.tick(10);D.render();return D.cam.y}")
-        check('the camera stays clamped at the world top',r>=0,r)
+        # fly back down: the camera eases back into the world with the normal lerp (no snap), the landed player is fine
+        r=await ev(LAND)
+        check('flying back down: the camera returns to the world (cam.y >= 0) after landing',r['c0']<0 and r['end']>=0 and r['g'],{k:r[k] for k in r if k!='seq'})
+        check('flying back down: every camera step is a normal lerp step toward the player (no jump)',r['bad']==[] and r['maxd']<r['maxok'],{'bad':r['bad'][:5],'maxd':r['maxd'],'maxok':r['maxok']})
+        await pg.wait_for_timeout(300);await ev("()=>{__DH.tick(10);__DH.render()}")
+        v=await ev(VIEW);r=await ev("()=>{const D=__DH,P=D.P1;return{g:P.onGround,dead:P.dead,hp:P.hp,max:P.maxHp,y:P.y,top:D.topSolid(Math.floor((P.x+P.w/2)/20))*20,cam:D.cam.y,vy:P.vy}}")
+        check('a player flown up and landed again stands on the ground, alive and unhurt, drawn on screen clear of the HUD',
+              r['g'] and not r['dead'] and r['hp']==r['max'] and abs(r['y']+24-r['top'])<30 and r['cam']>=0 and not v['bad'],{'r':r,'v':v})
+        await ev("()=>{const D=__DH;D.keys[' ']=true;D.P1.fuel=999;D.tick(60);D.keys[' ']=false}")
+        r=await ev("()=>{const D=__DH;return{y:D.P1.y,vy:D.P1.vy}}")
+        check('after landing the jetpack still lifts the player again',r['y']<700,r)
         for n,nm in [(0,'crystal'),(1,'jungle'),(2,'ember')]:
             await ev(SETUP,[4242]);a=await ev(GO,n)
             check(f'travelled to world {n} ({nm})',a==n,a)
             await ev(STAND,4);g=await ev("()=>__DH.gMul()")
             await fly_check(pg,f'{nm} (gravity x{g})',f'sky_{nm}_1280.png' if n==0 else None)
+            if n==0:
+                # shard rain with the camera above the world top: the shards start above the view (no rain popping up mid-screen)
+                r=await ev("""()=>{const D=__DH,P=D.P1;D.keys[' ']=true;P.inv=1e9;D.owHazForce('shards');const h=D.OWH.l.find(q=>q.k==='shards');let lo=1e9,cy=0,on=0;
+                  for(let i=0;i<150;i++){P.fuel=999;D.tick(1);if(h.on){on++;cy=D.cam.y;for(const s of h.sh||[])if(s.f)lo=Math.min(lo,s.y-D.cam.y)}}D.keys[' ']=false;h.on=false;h.t=0;return{lo,cy,on}}""")
+                check('Crystal Wilds shard rain at the ceiling (cam.y < 0): the shards start above the top of the view',r['on']>0 and r['cy']<0 and r['lo']<0,r)
             await ev("()=>{const D=__DH;D.owHome();D.setModeRaw('play')}")
         # co-op: both players fly up; the camera midpoint keeps both in view, player 2 is not pulled back
         # (a mock pad holds player 2's jump button, so the real frames between ticks keep player 2 flying too)
@@ -88,18 +116,56 @@ async def main():
         await fly_check(pg,'co-op (both players)','sky_coop_1280.png')
         r=await ev("()=>{const D=__DH;return{off:D.P2.offT||0,f:D.camFocus()!==D.P1}}")
         check('co-op: player 2 at the ceiling counts as on screen (no off-screen pull) and the camera follows the midpoint',r['off']==0 and r['f'],r)
-        # player 1 at the ceiling, player 2 on the ground: the midpoint camera keeps player 1 clear of the HUD and player 2 on screen
+        # player 1 at the ceiling, player 2 lower down. Fitting in one view (player 2 on a ledge 20 tiles down): the midpoint camera keeps
+        # both inside the canvas, player 1 clear of the HUD. Player 2 on the ground (40 tiles down, more than a view): the camera follows
+        # player 1 (inside the canvas, under the HUD) and player 2 is pulled back to player 1 after 4 s off screen, as on the ground.
         await ev("()=>{window.__gps[0].buttons[0].pressed=false;window.__gps[0].buttons[0].value=0;__DH.PIN.jump=false}")
         await ev(STAND,3);await ev(FLY,200)
-        await ev("()=>{const D=__DH;D.PIN.jump=false;D.P2.x=D.P1.x+40;D.P2.y=D.topSolid(Math.floor(D.P2.x/20))*20-D.P2.h-1;D.P2.vy=0;D.tick(60);D.P1.fuel=999;D.tick(30)}")
-        await pg.wait_for_timeout(400);await ev("()=>{const D=__DH;D.P1.fuel=999;D.tick(30);D.render()}")
-        v=await ev(VIEW);r=await ev("()=>{const D=__DH;return{y1:D.P1.y,y2:D.P2.y,g2:D.P2.onGround,mid:D.camFocus()!==D.P1}}")
-        check('co-op: player 1 at the ceiling and player 2 on the ground are both drawn inside the canvas, below the top HUD',not v['bad'] and r['mid'] and abs(r['y1']-280)<1.5 and r['g2'],{'v':v,'r':r})
+        HB="()=>{const D=__DH;return{hud:D.skyHud(D.P1),hot:(()=>{const e=document.getElementById('hotbar'),r=e.getBoundingClientRect(),GZ=innerWidth/D.VW;return r.height>4?Math.max(0,innerHeight-r.top)/GZ:0})(),VH:D.VH}}"
+        ST="()=>{const D=__DH;return{y1:D.P1.y,y2:D.P2.y,g2:D.P2.onGround,mid:D.camFocus()!==D.P1,off:D.P2.offT||0}}"
+        for case in ('ledge','ground'):
+            await ev("""(c)=>{const D=__DH;D.PIN.jump=false;const x=Math.floor((D.P1.x+40)/20);let g;
+              if(c==='ledge'){g=22;for(let k=-1;k<=1;k++){D.tiles[g*D.W+x+k]=3;D.markDirty&&D.markDirty(x+k,g)}}else{for(let k=-1;k<=1;k++){D.tiles[22*D.W+x+k]=0;D.markDirty&&D.markDirty(x+k,22)}g=D.topSolid(x)}
+              D.P2.x=x*20+3;D.P2.y=g*20-D.P2.h-1;D.P2.vy=0;D.P2.offT=0;for(let i=0;i<45;i++){D.P1.fuel=999;D.tick(1)}D.render()}""",case)
+            v=await ev(VIEW);r=await ev(ST);hb=await ev(HB)
+            fits=(r['y2']+24-r['y1'])+hb['hud']+hb['hot']+8<=hb['VH'] and r['mid']
+            p1=v['pl'][0];p1ok=p1['l']>=0 and p1['t']>=0 and p1['r']<=v['w'] and p1['b']<=v['h'] and not [b for b in v['bad'] if b[0]=='hud' and b[2]==p1]
+            if case=='ledge':
+                check('co-op: player 1 at the ceiling, player 2 on a ledge 20 tiles down (fits one view): both inside the canvas, player 1 below the top HUD',
+                      fits and abs(r['y1']-40)<=1 and r['g2'] and not v['bad'],{'fits':fits,'v':v,'r':r,'hb':hb})
+            else:
+                check('co-op: player 1 at the ceiling, player 2 on the ground '+('(fits one view): both inside the canvas, player 1 below the top HUD' if fits else '(too far apart for one view): the camera follows player 1, inside the canvas below the top HUD'),
+                      abs(r['y1']-40)<=1 and r['g2'] and (not v['bad'] if fits else (p1ok and not r['mid'])),{'fits':fits,'v':v,'r':r,'hb':hb})
+                if not fits:
+                    r=await ev("()=>{const D=__DH;for(let i=0;i<150;i++){D.P1.fuel=999;D.tick(1);if(Math.abs(D.P2.y-D.P1.y)<8&&Math.abs(D.P2.x-D.P1.x)<8){D.P2.vy=0;D.render();return{i,y1:D.P1.y,y2:D.P2.y}}}return{i:-1,y1:D.P1.y,y2:D.P2.y}}")
+                    v=await ev(VIEW)
+                    check('co-op: player 2 left off screen below is pulled back to player 1 within 5 s; both then drawn inside the canvas below the top HUD',r['i']>=0 and not v['bad'],{'v':v,'r':r})
         await ev(STOP)
+        # co-op: player 1 stays on the ground, player 2 flies alone to the ceiling (too far apart for one view): player 2 may stay up there,
+        # it is not pulled back to player 1, and an edge pointer shows where it is
+        await ev(STAND,3);await pg.wait_for_timeout(200)
+        await ev("()=>{window.__gps[0].buttons[0].pressed=true;window.__gps[0].buttons[0].value=1}");await pg.wait_for_timeout(300)
+        r=await ev("""()=>{const D=__DH,a=D.P1,b=D.P2;D.keys[' ']=false;let lo=b.y;for(let i=0;i<240;i++){b.fuel=999;D.PIN.jump=true;D.tick(1);lo=Math.min(lo,b.y)}
+          D.render();const p=D.P2PT;return{y1:a.y,g1:a.onGround,y2:b.y,lo,off:b.offT||0,mid:D.camFocus()!==a,p,VW:D.VW,VH:D.VH,cam:D.cam.y}}""")
+        check('co-op: player 2 flies alone to the ceiling while player 1 stays on the ground; player 2 stays up (no pull back) and has an on-screen pointer',
+              r['g1'] and abs(r['y2']-40)<=1 and not r['mid'] and r['off']==0 and r['p'] and 0<=r['p']['x']<=r['VW'] and 0<=r['p']['y']<=r['VH'],r)
+        await ev("()=>{window.__gps[0].buttons[0].pressed=false;window.__gps[0].buttons[0].value=0;__DH.PIN.jump=false}")
         check('1280x800: no page errors',not errs,errs[:5])
         await ctx.close()
 
-        # ---- larger text and other screens: the ceiling follows the real HUD (the day panel, the resource panel at the world edge) ----
+        # ---- 1280x720 dpr 2, default settings, by day: home, Crystal Wilds, co-op (screenshots sky2_*.png) ----
+        ctx,pg,errs=await page(1280,720,2);ev=pg.evaluate
+        await ev(SETUP,[4242]);await ev(STAND,3)
+        await fly_check(pg,'1280x720 home','sky2_home.png')
+        await ev(SETUP,[4242]);await ev(GO,0);await ev(STAND,4)
+        await fly_check(pg,'1280x720 Crystal Wilds','sky2_crystal.png')
+        await ev("()=>{const D=__DH;D.owHome();D.setModeRaw('play')}")
+        await ev(MOCK);await ev(SETUP,[4242,1]);await ev(STAND,3)
+        await fly_check(pg,'1280x720 co-op (both players)','sky2_coop.png')
+        check('1280x720: no page errors',not errs,errs[:5])
+        await ctx.close()
+
+        # ---- larger text and other screens: the camera keeps the player under the real HUD (the day panel, the resource panel at the world edge) ----
         for (w,h,dpr,lang,sv) in [(1920,1080,1,'en',{'txt':1.3,'ui':1.15}),(1920,1080,1,'de',{'txt':1.3,'ui':1.15}),(1366,768,1,'ru',{'txt':1.3,'ui':1.15}),
                                   (1600,900,1,'en',{'txt':1.3,'ui':1.15}),(1600,900,1,'de',{'txt':1.3}),(1280,720,1,'en',{'txt':1.3,'ui':1.15})]:
             ctx,pg,errs=await page(w,h,dpr,False,dict(sv,lang=lang));ev=pg.evaluate
