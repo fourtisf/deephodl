@@ -117,7 +117,7 @@ async def main():
         # Rift Jam: turrets +15% damage until dawn
         jm=await ev("""()=>{const D=__DH,T=D.tiles,W=240,c=Math.floor((D.core.x+D.core.w/2)/20)+12;let y=0;while(!T[y*W+c])y++;D.openShop();D.buy('t:bolt');D.mouse.x=c*20+10-D.cam.x;D.mouse.y=(y-1)*20+10-D.cam.y;D.tryPlace();D.setModeRaw('play');
           const t=D.turrets[D.turrets.length-1],d0=D.tStat(t).dmg;D.cook('jam');const d1=D.tStat(t).dmg;D.startNight(false);const d2=D.tStat(t).dmg,meal=D.S.meal&&D.S.meal.id;D.enemies.length=0;D.S.spawnQ=[];D.tick(40);
-          if(D.mode==='perk')D.pickPerk(0);return {r1:d1/d0,r2:d2/d0,meal,after:D.tStat(t).dmg/d0,berry:D.S.crops.berry,phase:D.S.phase,now:D.S.meal}}""")
+          const after=D.tStat(t).dmg/d0;if(D.mode==='perk')D.pickPerk(0);return {r1:d1/d0,r2:d2/d0,meal,after,berry:D.S.crops.berry,phase:D.S.phase,now:D.S.meal}}""")
         check('Rift Jam: 2 Rift Berries, turrets deal 15% more damage through the night, back to normal at dawn',abs(jm['r1']-1.15)<1e-9 and abs(jm['r2']-1.15)<1e-9 and jm['meal']=='jam' and abs(jm['after']-1)<1e-9 and jm['berry']==7 and jm['now'] is None,jm)
         await pg.wait_for_timeout(300)
         await ev("()=>__DH.setModeRaw('play')");await pg.wait_for_timeout(300)
