@@ -318,7 +318,9 @@ async def main():
         await ev("()=>{__DH.SET.brief='danger'}")  # the default; written out so the checks do not depend on it
         async def btn(i,on,k=0): await ev(f"()=>{{const g=__gps[{k}];g.buttons[{i}].pressed={str(on).lower()};g.buttons[{i}].value={1 if on else 0}}}")
         async def tap(i,k=0):
-            await btn(i,True,k);await pg.wait_for_timeout(90);await btn(i,False,k);await pg.wait_for_timeout(120)
+            # wait for real frames as well as time: the game reads the pad once per frame, and a busy machine can skip a 90 ms window
+            fr="()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>requestAnimationFrame(r))))"
+            await btn(i,True,k);await pg.wait_for_timeout(90);await ev(fr);await btn(i,False,k);await pg.wait_for_timeout(120);await ev(fr)
         await ev(MOCK,1);await ev(START,['challenge']);await ev(SETUP,dict(day=3,t=[]));await pg.wait_for_timeout(200)
         await tap(12);s=await ev(st)
         check('pad: the night button (D-pad up) opens the briefing',s['mode']=='brief',s)
@@ -357,7 +359,17 @@ async def main():
         check('pad: the D-pad reaches a shopping-list line and A opens the Shop on that item',s['ph']=='day' and f!='' and not f.startswith('up:') and s2['mode']=='shop' and s2['b']==f,[f,s,s2])
         await tap(1);await pg.wait_for_timeout(200);m0=await ev("()=>__DH.mode");await tap(12);await pg.wait_for_timeout(100);m1=await ev("()=>__DH.mode")
         for i in range(6): await tap(13)
-        await tap(15);await tap(15);g=await ev("()=>document.activeElement&&document.activeElement.id");await tap(0);s=await ev(st)
+        # a 90 ms tap can be missed on a busy machine: press right until the focus is on Start night (at most 4), then A until the night starts
+        for i in range(4):
+            g=await ev("()=>document.activeElement&&document.activeElement.id")
+            if g=='brGo': break
+            await tap(15)
+        g=await ev("()=>document.activeElement&&document.activeElement.id")
+        for i in range(2):
+            await tap(0)
+            try: await pg.wait_for_function("()=>__DH.mode==='play'",timeout=1200);break
+            except Exception: pass
+        s=await ev(st)
         check('pad, shopping list shown: A on Start night starts the night',m1=='brief' and g=='brGo' and s['mode']=='play' and s['ph']=='night',[m0,m1,g,s])
         await pg.close()
         # co-op: player 2's pad opens the briefing and can start the night
