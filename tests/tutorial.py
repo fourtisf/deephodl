@@ -105,6 +105,48 @@ async def main():
         r=await ev(pg2,"()=>{const D=__DH;D.setDev('kb');D.P1.tool=2;D.startNight();return{tool:D.P1.tool}}")
         check('startNight during the tutorial switches the Block tool to the Blaster',r['tool']==0,r)
         await ev(pg2,"()=>__DH.setModeRaw('menu')");await pg2.close()
+        # ---- v1.8.2 (ALFA approved): no tutorial in the Daily and Weekly Challenge; they never mark it done, a new profile gets one hint toast
+        pg3=await ctx.new_page();pg3.on('pageerror',lambda e: errs.append('PAGEERROR: '+str(e)))
+        await pg3.goto(URL);await pg3.wait_for_timeout(400)
+        HINT="()=>__DH.F('tut_new',{m:__DH.T('md_c')})"
+        ST="(m)=>{const D=__DH;D.setModeRaw('menu');D.setLang('en');D.META.sel.mode=m;D.META.sel.curses=[];D.META.sel.coop=0;D.start(777,'m');const tq=D.TQ.slice();return{tut:D.S.tut,mode:D.mode,tool:D.P1.tool,daily:D.S.daily,weekly:D.S.weekly,lsTut:localStorage.getItem('deephold_tut'),tq,bn:D.bnHold(),tip:D.S.tip&&D.S.tip.k,toast:document.getElementById('toast').classList.contains('show')?document.getElementById('toast').textContent:''}}"
+        hint=await ev(pg3,HINT)
+        check('the hint text reads as asked (Cozy named by its mode name)',hint=='New here? Play Cozy first: it has a short tutorial.',hint)
+        for m in ['daily','weekly']:
+            await ev(pg3,"()=>{__DH.setModeRaw('menu');localStorage.removeItem('deephold_tut');localStorage.removeItem('deephold_save_dy');localStorage.removeItem('deephold_save_wk')}")
+            r=await pg3.evaluate(ST,m)
+            check(f'{m}: a new profile starts with no tutorial (S.tut -1, straight into play, Blaster, day-1 tip)',r['tut']==-1 and r['mode']=='play' and r['tool']==0 and (r['daily'] if m=='daily' else r['weekly']) and r['tip']=='tp_1',r)
+            check(f'{m}: the hint is queued once and waits for the day banner (not shown under it)',r['tq'].count(hint)==1 and r['bn'] and r['toast']!=hint,r)
+            await ev(pg3,"()=>__DH.tick(130)");await pg3.wait_for_timeout(50)
+            t=await ev(pg3,"()=>({toast:document.getElementById('toast').textContent,show:document.getElementById('toast').classList.contains('show'),tq:__DH.TQ.slice(),bn:__DH.bnHold(),tut:__DH.S.tut})")
+            check(f'{m}: after the banner the hint toast shows, and is not queued again',t['show'] and t['toast']==hint and hint not in t['tq'] and not t['bn'] and t['tut']==-1,t)
+            await ev(pg3,"()=>{__DH.tick(150);__DH.save()}");await pg3.wait_for_timeout(50)
+            t=await ev(pg3,"()=>({tq:__DH.TQ.slice(),lsTut:localStorage.getItem('deephold_tut'),tut:__DH.S.tut})")
+            check(f'{m}: the tutorial is not marked done (deephold_tut still unset), no second hint',t['lsTut'] is None and hint not in t['tq'] and t['tut']==-1,t)
+            # the profile has done the tutorial: no hint
+            await ev(pg3,"()=>{__DH.setModeRaw('menu');localStorage.setItem('deephold_tut','1');document.getElementById('toast').classList.remove('show');__DH.TPEND.length=0}")  # the last game's toast is gone
+            r=await pg3.evaluate(ST,m)
+            await ev(pg3,"()=>__DH.tick(130)")
+            t=await ev(pg3,"()=>({toast:document.getElementById('toast').classList.contains('show')?document.getElementById('toast').textContent:'',tq:__DH.TQ.slice(),pend:__DH.TPEND.slice()})")
+            check(f'{m}: with the tutorial done there is no hint',r['tut']==-1 and hint not in r['tq'] and t['toast']!=hint and hint not in t['tq'] and hint not in t['pend'],[r,t])
+        # Challenge and Cozy keep the tutorial for a new profile (intro screen first)
+        for m in ['challenge','cozy']:
+            await ev(pg3,"()=>{__DH.setModeRaw('menu');localStorage.removeItem('deephold_tut')}")
+            r=await pg3.evaluate(ST,m)
+            check(f'{m}: a new profile still gets the tutorial (S.tut 0, intro screen, no hint)',r['tut']==0 and r['mode']=='intro' and hint not in r['tq'],r)
+        # the Tutorial button with Daily/Weekly picked starts a Cozy game with the tutorial
+        for m in ['daily','weekly']:
+            await pg3.evaluate("(m)=>{const D=__DH;D.setModeRaw('menu');localStorage.setItem('deephold_tut','1');localStorage.removeItem('deephold_save');D.META.sel.mode=m;document.getElementById('tutBtn').click()}",m);await pg3.wait_for_timeout(200)
+            r=await ev(pg3,"()=>({tut:__DH.S.tut,mode:__DH.mode,sel:__DH.META.sel.mode,cozy:__DH.S.cozy,daily:__DH.S.daily,weekly:__DH.S.weekly})")
+            check(f'the Tutorial button with {m} picked starts Cozy with the tutorial',r['tut']==0 and r['mode']=='intro' and r['sel']=='cozy' and r['cozy'] and not r['daily'] and not r['weekly'],r)
+        # an old Daily save in the middle of the tutorial (S.tut 2, Block tool) loads with the tutorial ended, not marked done
+        await ev(pg3,"()=>{__DH.setModeRaw('menu');localStorage.removeItem('deephold_tut')}")
+        await pg3.evaluate(ST,'daily');await ev(pg3,"()=>__DH.save()")
+        for how in ['loadRaw','cont']:
+            await ev(pg3,"()=>{__DH.setModeRaw('menu');const k='deephold_save_dy',d=JSON.parse(localStorage.getItem(k));d.S.tut=2;localStorage.setItem(k,JSON.stringify(d));__DH.META.sel.mode='cozy'}")
+            r=await pg3.evaluate("(how)=>{const D=__DH;const ok=how==='cont'?(D.cont('dy'),true):D.loadRaw('dy');if(how==='loadRaw')D.setModeRaw('play');D.tick(30);return{ok,tut:D.S.tut,daily:D.S.daily,mode:D.mode,tool:D.P1.tool,lsTut:localStorage.getItem('deephold_tut'),q:(()=>{const q=document.getElementById('quest');return !q.classList.contains('hidden')&&!q.classList.contains('tip')&&document.getElementById('qStep').textContent})()}}",how)
+            check(f'old Daily save with S.tut 2 ({how}): the tutorial is ended (S.tut -1, no tutorial step box, not the Block/Torch tool), not marked done',r['ok'] and r['tut']==-1 and r['daily'] and r['mode']=='play' and r['tool'] not in (2,3) and r['lsTut'] is None and not r['q'],r)
+        await ev(pg3,"()=>{__DH.setModeRaw('menu');localStorage.removeItem('deephold_save_dy');localStorage.removeItem('deephold_save_wk');localStorage.removeItem('deephold_save')}");await pg3.close()
         print('\n'.join(errs) or 'NO ERRORS')
         await b.close()
 asyncio.run(main())

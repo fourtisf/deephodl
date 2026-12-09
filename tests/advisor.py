@@ -6,7 +6,7 @@ import asyncio
 from playwright.async_api import async_playwright
 # Night briefing (readiness advisor): the readiness level (Ready / Risky / Danger) from the coming wave against the player's
 # defenses, the recommendations, the {K_night} gate (Risky or Danger opens the briefing, a second press starts the night),
-# the setting (When in danger / Always / Off = the old behaviour), Peaceful and the tutorial never see it, gamepad and
+# the setting (When not ready = default since v1.8.2 / Always / Off = the old behaviour), the first-ever night (once per profile), Peaceful and the tutorial never see it, gamepad and
 # player 2's pad, and every language at phone (844x390) and Steam Deck (1280x800) size. __DH.tick(n) runs n frames of 1/30 s.
 START="""(a)=>{const D=__DH;D.setModeRaw('menu');D.META.sel.mode=a[0];D.META.sel.diff=0;D.META.sel.curses=[];D.META.sel.coop=a[1]||0;D.start(11);D.setModeRaw('play');D.S.tip=null;D.enemies.length=0;D.S.spawnQ=[];D.ADVC=null}"""
 # A defense setup: day, turrets [[type,count,level]], Weapon Power level, ore. Turrets alternate left and right of the Core; S.owned matches them.
@@ -40,27 +40,75 @@ async def main():
         st="()=>({mode:__DH.mode,ph:__DH.S.phase,day:__DH.S.day,q:__DH.S.spawnQ.length})"
         # ================= settings =================
         pg=await page(1280,800);ev=pg.evaluate
-        check('setting: default is "Always" (the briefing opens on every night)',await ev("()=>__DH.SET.brief")=='on')
+        check('setting: default is "When not ready" (ALFA approved in v1.8.2: only Risky or Danger nights open the briefing)',await ev("()=>__DH.SET.brief")=='danger')
+        check('new profile: the briefing has not been seen yet (META.brf unset)',not await ev("()=>!!__DH.META.brf"))
         await ev("()=>document.getElementById('setBtn').click()");await pg.wait_for_timeout(200)
-        lab=await pg.inner_text('#tBrief');check('setting: Night briefing toggle in Settings',(await ev("()=>__DH.T('g_brief')")).upper() in lab.upper() and (await ev("()=>__DH.T('g_br_on')")).upper() in lab.upper(),lab)
+        lab=await pg.inner_text('#tBrief');check('setting: Night briefing toggle in Settings shows "When not ready"',(await ev("()=>__DH.T('g_brief')")).upper() in lab.upper() and 'WHEN NOT READY' in lab.upper(),lab)
         seq=[]
         for i in range(3):
             await pg.click('#tBrief');await pg.wait_for_timeout(60);seq.append([await ev("()=>__DH.SET.brief"),await ev("()=>JSON.parse(localStorage.getItem('deephold_set')).brief")])
-        check('setting: Always -> Off -> When in danger -> Always, saved',seq==[['off','off'],['danger','danger'],['on','on']],seq)
+        check('setting: When not ready -> Always -> Off -> When not ready, saved',seq==[['on','on'],['off','off'],['danger','danger']],seq)
         await pg.close()
+        SETP="()=>{localStorage.clear();localStorage.setItem('deephold_tut','1');localStorage.setItem('deephold_set','%s')}"
         for bad in ['"x"','5','null']:
-            pg=await page(1280,800,setup="()=>{localStorage.clear();localStorage.setItem('deephold_tut','1');localStorage.setItem('deephold_set','{\"brief\":"+bad+",\"vol\":0.4}')}")
+            pg=await page(1280,800,setup=SETP%('{"brief":'+bad+',"vol":0.4}'))
             r=await pg.evaluate("()=>[__DH.SET.brief,Math.round(__DH.SET.vol*10)]")
-            check(f'setting: a broken saved value ({bad}) is repaired to "Always", other settings kept',r==['on',4],r);await pg.close()
-        for old,want in [('"danger"','on'),('"off"','off')]:
-            pg=await page(1280,800,setup="()=>{localStorage.clear();localStorage.setItem('deephold_tut','1');localStorage.setItem('deephold_set','{\"brief\":"+old+"}')}")
-            r=await pg.evaluate("()=>__DH.SET.brief")
-            check(f'setting: an older saved {old} becomes {want} once (new default Always; Off is kept)',r==want,r);await pg.close()
-        pg=await page(1280,800,setup="()=>{localStorage.clear();localStorage.setItem('deephold_tut','1');localStorage.setItem('deephold_set','{\"brief\":\"danger\",\"briefV\":2}')}")
-        check('setting: a player who picked "When in danger" after the change keeps it',await pg.evaluate("()=>__DH.SET.brief")=='danger');await pg.close()
+            check(f'setting: a broken saved value ({bad}) is repaired to "When not ready", other settings kept',r==['danger',4],r);await pg.close()
+        # migration (SET.briefV 3): an "Always" saved under v2 (its forced default) moves to "When not ready" once; Off is kept;
+        # an "Always" saved before v2 (no briefV) was the player's own pick and is kept; "When not ready" stays
+        for old,want in [('{"brief":"on","briefV":2}','danger'),('{"brief":"off","briefV":2}','off'),('{"brief":"danger","briefV":2}','danger'),('{"brief":"on"}','on'),('{"brief":"off"}','off'),('{"brief":"danger"}','danger'),('{"vol":0.5}','danger')]:
+            pg=await page(1280,800,setup=SETP%old)
+            r=await pg.evaluate("()=>[__DH.SET.brief,__DH.SET.briefV,JSON.parse(localStorage.getItem('deephold_set')).briefV,JSON.parse(localStorage.getItem('deephold_set')).brief]")
+            check(f'setting: saved {old} becomes {want} (briefV 3 written at once)',r==[want,3,3,want],r)
+            if old=='{"brief":"on","briefV":2}':
+                # the player picks Always again after the move: it stays Always on the next start (the move runs once only)
+                await pg.evaluate("()=>{document.getElementById('setBtn').click()}");await pg.wait_for_timeout(150);await pg.click('#tBrief');await pg.wait_for_timeout(60)
+                a=await pg.evaluate("()=>__DH.SET.brief");await pg.reload();await pg.wait_for_function("()=>!!window.__DH")
+                r2=await pg.evaluate("()=>[__DH.SET.brief,__DH.SET.briefV]")
+                check('setting: after the one-time move, picking Always again is kept on the next start',a=='on' and r2==['on',3],[a,r2])
+            await pg.close()
+        # ================= first-ever night: the briefing opens once even on Ready (per profile) =================
+        pg=await page(1280,800);ev=pg.evaluate
+        await ev(START,['challenge']);await ev(SETUP,dict(day=1,t=[['bolt',4]]))
+        lv=await ev("()=>__DH.advGet(true).lv")
+        await pg.keyboard.press('n');await pg.wait_for_timeout(250);s=await ev(st)
+        check('first-ever night start on a Ready night opens the briefing once (default setting)',lv==2 and s['mode']=='brief' and s['ph']=='day',[lv,s])
+        check('the briefing is marked seen in the profile at once (META.brf saved)',await ev("()=>__DH.META.brf===1&&JSON.parse(localStorage.getItem('deephold_meta')).brf===1"))
+        await pg.keyboard.press('n');await pg.wait_for_timeout(250);s=await ev(st)
+        check('first-ever briefing: a second press starts the night',s['mode']=='play' and s['ph']=='night',s)
+        await ev(START,['challenge']);await ev(SETUP,dict(day=1,t=[['bolt',4]]))
+        await pg.keyboard.press('n');await pg.wait_for_timeout(250);s=await ev(st);ts=await ev("()=>document.getElementById('toast').textContent")
+        check('a new game later: Ready skips straight to the night with "Defenses ready" (seen is never reset by a new game)',s['mode']=='play' and s['ph']=='night' and ts==await ev("()=>__DH.T('adv_ok')"),[s,ts])
+        await ev(START,['challenge']);await ev(SETUP,dict(day=3,t=[]))
+        await pg.keyboard.press('n');await pg.wait_for_timeout(250);s=await ev(st)
+        check('after that: a Danger night still opens the briefing',s['mode']=='brief' and s['ph']=='day',s)
+        await ev("()=>__DH.briefClose()");await ev(START,['challenge']);await ev(SETUP,dict(day=3,t=[['bolt',3]]))
+        lv=await ev("()=>__DH.advGet(true).lv");await pg.keyboard.press('n');await pg.wait_for_timeout(250);s=await ev(st)
+        check('after that: a Risky night still opens the briefing',lv==1 and s['mode']=='brief' and s['ph']=='day',[lv,s])
+        await ev("()=>__DH.briefClose()");await pg.reload();await pg.wait_for_function("()=>!!window.__DH")
+        await ev(START,['challenge']);await ev(SETUP,dict(day=1,t=[['bolt',4]]))
+        await pg.keyboard.press('n');await pg.wait_for_timeout(250);s=await ev(st)
+        check('after a restart: the profile remembers it, a Ready night starts at once',s['mode']=='play' and s['ph']=='night',s)
+        await pg.close()
+        # the first-ever rule still respects Off, the tutorial and Peaceful
+        pg=await page(1280,800);ev=pg.evaluate
+        await ev("()=>{__DH.SET.brief='off'}");await ev(START,['challenge']);await ev(SETUP,dict(day=1,t=[['bolt',4]]))
+        await pg.keyboard.press('n');await pg.wait_for_timeout(250);s=await ev(st)
+        check('first-ever night with the setting Off: no briefing, the night starts, not marked seen',s['mode']=='play' and s['ph']=='night' and not await ev("()=>!!__DH.META.brf"),s)
+        await ev("()=>{__DH.SET.brief='danger'}");await ev(START,['challenge']);await ev(SETUP,dict(day=1,t=[['bolt',4]]));await ev("()=>{__DH.S.tut=4}")
+        await pg.keyboard.press('n');await pg.wait_for_timeout(250);s=await ev(st)
+        check('first-ever night in the tutorial: no briefing, not marked seen',s['mode']=='play' and s['ph']=='night' and not await ev("()=>!!__DH.META.brf"),s)
+        await pg.close()
+        # a Risky/Danger briefing seen first also counts: the next Ready night skips it
+        pg=await page(1280,800);ev=pg.evaluate
+        await ev(START,['challenge']);await ev(SETUP,dict(day=3,t=[]));await pg.keyboard.press('n');await pg.wait_for_timeout(250)
+        await ev("()=>__DH.briefClose()");await ev(START,['challenge']);await ev(SETUP,dict(day=1,t=[['bolt',4]]))
+        await pg.keyboard.press('n');await pg.wait_for_timeout(250);s=await ev(st)
+        check('a briefing seen on a Danger night counts as seen: the next Ready night starts at once',s['mode']=='play' and s['ph']=='night',s)
+        await pg.close()
         # ================= readiness model =================
         pg=await page(1280,800);ev=pg.evaluate
-        await ev("()=>{__DH.SET.brief='danger'}")  # these checks are written for "When in danger"
+        await ev("()=>{__DH.SET.brief='danger'}")  # the default; written out so the checks do not depend on it
         await ev(START,['challenge'])
         n1=await ev(SETUP,dict(day=1,t=[]));n1b=await ev(SETUP,dict(day=1,t=[['bolt',2]]));n8b=await ev(SETUP,dict(day=8,t=[['bolt',2]]))
         n8t=await ev(SETUP,dict(day=8,t=[['bolt',6,2],['mortar',2]],w=4))
@@ -198,7 +246,7 @@ async def main():
         await pg.close()
         # ================= the {K_night} gate =================
         pg=await page(1280,800);ev=pg.evaluate
-        await ev("()=>{__DH.SET.brief='danger'}")  # these checks are written for "When in danger"
+        await ev("()=>{__DH.SET.brief='danger'}")  # the default; written out so the checks do not depend on it
         await ev(START,['challenge']);await ev(SETUP,dict(day=3,t=[]));await pg.wait_for_timeout(400)
         chip=await ev("()=>{const c=document.getElementById('advChip');return{vis:c.offsetParent!==null,cls:c.className,txt:c.textContent}}")
         check('day panel: readiness chip shows Danger',chip['vis'] and 'lv0' in chip['cls'] and 'Danger' in chip['txt'],chip)
@@ -267,7 +315,7 @@ async def main():
         await pg.close()
         # ================= gamepad =================
         pg=await page(1280,800);ev=pg.evaluate
-        await ev("()=>{__DH.SET.brief='danger'}")  # these checks are written for "When in danger"
+        await ev("()=>{__DH.SET.brief='danger'}")  # the default; written out so the checks do not depend on it
         async def btn(i,on,k=0): await ev(f"()=>{{const g=__gps[{k}];g.buttons[{i}].pressed={str(on).lower()};g.buttons[{i}].value={1 if on else 0}}}")
         async def tap(i,k=0):
             await btn(i,True,k);await pg.wait_for_timeout(90);await btn(i,False,k);await pg.wait_for_timeout(120)
@@ -314,7 +362,7 @@ async def main():
         await pg.close()
         # co-op: player 2's pad opens the briefing and can start the night
         pg=await page(1280,800);ev=pg.evaluate
-        await ev("()=>{__DH.SET.brief='danger'}")  # these checks are written for "When in danger"
+        await ev("()=>{__DH.SET.brief='danger'}")  # the default; written out so the checks do not depend on it
         await ev(MOCK,2);await ev(START,['challenge',1]);await ev(SETUP,dict(day=3,t=[]));await pg.wait_for_timeout(300)
         p2=await ev("()=>!!__DH.P2");await tap(12,1);s=await ev(st)
         check('co-op: player 2 pressing the night button opens the briefing',p2 and s['mode']=='brief' and s['ph']=='day',[p2,s])
