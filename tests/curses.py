@@ -220,7 +220,11 @@ async def main():
         pd=await ev("()=>({sel:__DH.META.sel.curses,cur:document.activeElement.dataset.curse||'',pf:(document.querySelector('#modes .pf')||{}).dataset})")
         check('A toggles the curse and keeps it focused',pd['sel']==[k] and pd['cur']==k,pd)
         await ev("()=>{const x=document.querySelector('#cuGrid [data-curse=\"glass\"]');x.focus();x.classList.add('pf')}")
-        await tap(15);await pg.wait_for_timeout(100);k2=await cur()
+        # hold the button until the game's pad poll has moved the focus (a fixed 90 ms press can be missed on a busy machine)
+        await ev("()=>{__gp.buttons[15].pressed=true;__gp.buttons[15].value=1}")
+        try: await pg.wait_for_function("()=>(document.activeElement&&document.activeElement.dataset.curse)!=='glass'",timeout=1500)
+        except Exception: pass
+        await ev("()=>{__gp.buttons[15].pressed=false;__gp.buttons[15].value=0}");await pg.wait_for_timeout(150);k2=await cur()
         check('D-pad right moves to the next toggle',k2=='swarm',k2)
         await ev("()=>{const x=document.getElementById('mdDaily');x.focus();x.classList.add('pf')}")
         await tap(13);await pg.wait_for_timeout(100)

@@ -15,7 +15,8 @@ def run(name,cmd):
         print('timed out after 15 minutes'); failed.append(name); return
     out=(r.stdout+r.stderr).strip().splitlines()
     print('\n'.join(out[-8:]))
-    if r.returncode!=0 or not any('NO ERRORS' in l for l in out): failed.append(name)
+    # a test can print NO ERRORS for one part and FAILED for another: any FAILED line fails the file
+    if r.returncode!=0 or not any('NO ERRORS' in l for l in out) or any(l.startswith('FAILED') for l in out): failed.append(name)
 for t in suite: run(t,[sys.executable,str(here/t)])
 node=shutil.which('node')
 # Gems shop: server (mock Steam), desktop client (pinned TLS), and both together. Plain Node, no npm packages.
