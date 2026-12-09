@@ -198,6 +198,17 @@ async def main():
             if g['mode']=='shop': await pg.keyboard.press('Escape')
             await ev("()=>__DH.gdEnd()")
         else: check('night 8 plan with an upgrade line',False)
+        # the upgrade key works on the marked turret even when the mouse is not on it (ALFA: "Upgrade: E" did nothing)
+        await ev(SETUP,dict(day=8,t=[['bolt',6,1]],w=6,ore={'c':200,'i':60,'x':20}));await ev("()=>{const S=__DH.S;for(const k in __DH.TDEF)S.owned[k]=30}")
+        upl=await ev("()=>{const p=__DH.advPlan();const g=p.groups.find(g=>g.kind==='up');return g?g.id:null}")
+        if upl:
+            await ev("(id)=>__DH.gdStart(id)",upl);await pg.wait_for_timeout(150)
+            if (await ev(GDS))['mode']=='shop': await pg.keyboard.press('Escape');await pg.wait_for_timeout(100)
+            await pg.mouse.move(4,4);await pg.wait_for_timeout(100)
+            r=await ev("""(k)=>{const D=__DH,lv=()=>D.turrets.filter(t=>t.type===k).reduce((a,t)=>a+t.lvl,0);const h=D.S.hover,tg=D.gdUpTarget(),a=lv(),c=D.S.ore.c;D.onPress(D.KB.up);return{h:!!h,tg:!!tg,a,b:lv(),paid:c>D.S.ore.c}}""",upl[3:])
+            check('guide upgrade line: the upgrade key upgrades the marked turret with the mouse elsewhere',not r['h'] and r['tg'] and r['b']==r['a']+1 and r['paid'],r)
+            await ev("()=>__DH.gdEnd()")
+        else: check('night 8 plan with an upgrade line (upgrade key)',False)
         # reason texts: no "your other turrets" without turrets
         await ev(SETUP,dict(day=2,t=[],ore={'c':200,'i':60,'x':20}))
         for t in ['frost','mortar']:
