@@ -37,6 +37,16 @@ ipcRenderer.on('shop:update', (_e, info) => {
   for (const cb of shopCbs) { try { cb({ ...shopLast, owned: shopLast.owned.slice() }); } catch (e) {} }
 });
 
+// Online co-op (docs/NETCOOP.md): Steam lobby and P2P messages from main.js. Callbacks registered late still get a join
+// request that came first. Without Steam, available() is false and every call answers { ok: false, error: 'nosteam' }.
+const netOk = (() => { try { return ipcRenderer.sendSync('net:ok') === true; } catch (e) { return false; } })();
+const netCbs = { msg: [], peer: [], join: [] };
+let netJoinLast = null;
+ipcRenderer.on('net:msg', (_e, list) => { if (!Array.isArray(list)) return; for (const cb of netCbs.msg) { try { cb(list); } catch (e) {} } });
+ipcRenderer.on('net:peer', (_e, ev) => { if (!ev || typeof ev !== 'object') return; const v = { t: String(ev.t || ''), owner: ev.owner === true }; for (const cb of netCbs.peer) { try { cb(v); } catch (e) {} } });
+ipcRenderer.on('net:joinReq', (_e, id) => { const s = String(id || ''); if (!/^\d{1,20}$/.test(s)) return; if (!netCbs.join.length) { netJoinLast = s; return; } for (const cb of netCbs.join) { try { cb(s); } catch (e) {} } });
+const netNone = () => Promise.resolve({ ok: false, error: 'nosteam' });
+
 // 3) The game calls window.steamBridge.achieve(id) whenever an achievement unlocks.
 //    Fullscreen goes through Electron's win.setFullScreen so it works in the packaged app.
 contextBridge.exposeInMainWorld('steamBridge', {
@@ -57,6 +67,24 @@ contextBridge.exposeInMainWorld('steamBridge', {
   // rect = the field in physical pixels {x,y,w,h}, for the floating keyboard when the full-screen one cannot open.
   textInput: (desc, max, text, rect) => ipcRenderer.invoke('steam:textInput', { desc: String(desc || ''), max: Number(max) || 32, text: String(text || ''), rect: rect && typeof rect === 'object' ? { x: +rect.x, y: +rect.y, w: +rect.w, h: +rect.h } : null }).catch(() => null),
   logError: (text) => ipcRenderer.send('log:error', String(text).slice(0, 4000)),
+  // Online co-op: send(u8, reliable) answers false for a message it refuses (unreliable over 1200 bytes, reliable over 1 MB,
+  // no Steam); onMsg(cb) gets batches of { d: Uint8Array } from the other player only.
+  net: {
+    available: () => netOk,
+    host: (v) => (netOk ? ipcRenderer.invoke('net:host', String(v || '').slice(0, 16)) : netNone()),
+    invite: () => (netOk ? ipcRenderer.invoke('net:invite') : netNone()),
+    join: (id) => (netOk ? ipcRenderer.invoke('net:join', String(id || '')) : netNone()),
+    leave: () => (netOk ? ipcRenderer.invoke('net:leave') : netNone()),
+    send: (u8, rel) => {
+      if (!netOk || !(u8 instanceof Uint8Array) || !u8.length || u8.length > (rel ? 1048576 : 1200)) return false;
+      ipcRenderer.send('net:send', u8, !!rel); return true;
+    },
+    onMsg: (cb) => { if (typeof cb === 'function') netCbs.msg.push(cb); },
+    onPeer: (cb) => { if (typeof cb === 'function') netCbs.peer.push(cb); },
+    onJoinReq: (cb) => { if (typeof cb !== 'function') return; netCbs.join.push(cb); if (netJoinLast) { const s = netJoinLast; netJoinLast = null; try { cb(s); } catch (e) {} } },
+    pending: () => (netOk ? ipcRenderer.invoke('net:pending') : Promise.resolve(null)),
+    name: () => { if (!netOk) return ''; try { return String(ipcRenderer.sendSync('net:name') || ''); } catch (e) { return ''; } }
+  },
   // Gems shop (v1.6, docs/SHOP.md). Steam and the shop server are reached from main.js; every call resolves
   // with a result ({enabled, owned, gems} for info, {ok:true, ...} or {ok:false, error} for the others).
   shop: {

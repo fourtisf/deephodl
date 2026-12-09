@@ -193,6 +193,115 @@ shopHandle('cancel', (arg) => arg === undefined || arg === null, () => shop.canc
 if (shop) shop.onUpdate((info) => { try { if (gameWin && !gameWin.isDestroyed()) gameWin.webContents.send('shop:update', info); } catch {} });
 app.on('will-quit', () => { try { if (shop) shop.dispose(); } catch {} });
 
+// ---------- Online co-op (docs/NETCOOP.md) ----------
+// A friends-only Steam lobby of 2 and Steam P2P packets: Valve's relay carries everything, nothing goes to our servers.
+// The host creates the lobby (lobby data v = game version) and opens Steam's invite dialog; the guest joins from the
+// invite, from "Join Game" in the Steam overlay (GameLobbyJoinRequested) or from a +connect_lobby <id> launch option.
+// Packets are read every 8 ms while a lobby is open and only those from the other player are passed on, in batches.
+// Without Steam every call answers { ok: false, error: 'nosteam' }. Steam ids cross IPC as strings.
+const NET_MAX_U = 1200, NET_MAX_R = 1024 * 1024;
+const NETCB = { LobbyChatUpdate: 5, P2PSessionRequest: 6, P2PSessionConnectFail: 7, GameLobbyJoinRequested: 8 };
+let netLobby = null, netPeer = null, netPoll = null, netHost = false, netGen = 0;
+// P2P session requests from users who are not lobby members yet (the guest can send before our member list has it)
+const netAsk = new Set();
+const netArg = (argv) => { const a = Array.isArray(argv) ? argv : [], i = a.indexOf('+connect_lobby'), id = i >= 0 ? String(a[i + 1] || '') : ''; return /^\d{1,20}$/.test(id) ? id : null; };
+let netPending = netArg(process.argv);
+const netOk = () => !!(steam && steam.matchmaking && steam.networking);
+const netNo = () => ({ ok: false, error: 'nosteam' });
+const netSid = (p) => { try { return p && typeof p.steamId64 === 'bigint' ? p.steamId64 : null; } catch { return null; } };
+const netMe = () => { try { return netSid(steam.localplayer.getSteamId()); } catch { return null; } };
+function netMember(id) { try { return !!netLobby && netLobby.getMembers().some((m) => netSid(m) === id); } catch { return false; } }
+function netOwner() { try { return netLobby ? netSid(netLobby.getOwner()) : null; } catch { return null; } }
+// a join request: a loaded game gets it at once (net:joinReq); only a game that is still loading reads it later (net:pending),
+// so an old request never auto-joins after a reload
+function netReq(id) { let live = false; try { live = !!gameWin && !gameWin.isDestroyed() && !gameWin.webContents.isLoading(); } catch {} if (live) { netPending = null; netToGame('net:joinReq', id); } else netPending = id; }
+function netToGame(ch, v) { try { if (gameWin && !gameWin.isDestroyed()) gameWin.webContents.send(ch, v); } catch {} }
+function netRead() {
+  if (!netOk()) return;
+  const out = [];
+  try {
+    let n, guard = 0;
+    while ((n = steam.networking.isP2PPacketAvailable()) > 0 && guard++ < 1024) {
+      const p = steam.networking.readP2PPacket(n), from = netSid(p && p.steamId);
+      if (from === null) continue;
+      if (netPeer === null && netHost && netMember(from) && from !== netMe()) netPeer = from;
+      if (from === netPeer && p.data) out.push({ d: new Uint8Array(p.data) });
+    }
+  } catch (err) { logError('net: read failed: ' + (err && err.message)); }
+  if (out.length) netToGame('net:msg', out);
+}
+function netStart() { if (!netPoll) netPoll = setInterval(netRead, 8); }
+function netLeave() {
+  netGen++; netAsk.clear();
+  if (netPoll) { clearInterval(netPoll); netPoll = null; }
+  try { if (netLobby) netLobby.leave(); } catch {}
+  netLobby = null; netPeer = null; netHost = false;
+}
+if (steam && steam.callback) {
+  const on = (k, fn) => { try { steam.callback.register(NETCB[k], (v) => { try { fn(v || {}); } catch (err) { logError('net: ' + k + ': ' + (err && err.message)); } }); } catch {} };
+  // only lobby members may open a P2P session with us
+  on('P2PSessionRequest', (v) => { if (netLobby && netMember(v.remote)) { steam.networking.acceptP2PSession(v.remote); if (netHost && netPeer === null) netPeer = v.remote; } else if (netLobby && netHost && typeof v.remote === 'bigint' && netAsk.size < 16) netAsk.add(v.remote); });
+  on('LobbyChatUpdate', (v) => {
+    if (!netLobby || v.lobby !== netLobby.id) return;
+    const who = v.user_changed, st = v.member_state_change;
+    if (st === 0 || st === 'Entered') { if (netHost && who !== netMe()) { netPeer = who; try { steam.networking.acceptP2PSession(who); } catch {} netAsk.delete(who); netToGame('net:peer', { t: 'entered' }); } }
+    else if (who === netPeer || who === netOwner()) { const owner = !netHost; if (who === netPeer && netHost) netPeer = null; netToGame('net:peer', { t: 'left', owner }); }
+  });
+  on('P2PSessionConnectFail', (v) => { if (netPeer !== null && v.remote === netPeer) netToGame('net:peer', { t: 'fail', owner: !netHost }); });
+  on('GameLobbyJoinRequested', (v) => { const id = String(v.lobby_steam_id || ''); if (/^\d{1,20}$/.test(id)) { netReq(id); } });
+}
+app.on('second-instance', (_e, argv) => { const id = netArg(argv); if (id) netReq(id); });
+ipcMain.on('net:ok', (e) => { e.returnValue = fromGame(e) && netOk(); });
+ipcMain.on('net:name', (e) => { let n = ''; try { if (fromGame(e) && steam) n = String(steam.localplayer.getName() || '').slice(0, 32); } catch {} e.returnValue = n; });
+ipcMain.handle('net:host', async (e, v) => {
+  if (!fromGame(e)) return { ok: false, error: 'bad' };
+  if (!netOk()) return netNo();
+  netLeave();
+  const gen = netGen;
+  try {
+    const lob = await steam.matchmaking.createLobby(1 /* FriendsOnly */, 2);
+    // the game left (or asked again) while Steam was creating the lobby: close it, never poll it
+    if (gen !== netGen) { try { lob.leave(); } catch {} return { ok: false, error: 'stale' }; }
+    netLobby = lob; netHost = true;
+    try { netLobby.setData('v', String(v || '').slice(0, 16)); } catch {}
+    netStart();
+    return { ok: true, id: String(netLobby.id) };
+  } catch (err) { logError('net: host failed: ' + (err && err.message)); netLeave(); return { ok: false, error: 'fail' }; }
+});
+ipcMain.handle('net:invite', (e) => {
+  if (!fromGame(e)) return { ok: false, error: 'bad' };
+  if (!netOk()) return netNo();
+  if (!netLobby || !netHost) return { ok: false, error: 'nolobby' };
+  try { netLobby.openInviteDialog(); return { ok: true }; } catch { return { ok: false, error: 'fail' }; }
+});
+ipcMain.handle('net:join', async (e, id) => {
+  if (!fromGame(e)) return { ok: false, error: 'bad' };
+  if (typeof id !== 'string' || !/^\d{1,20}$/.test(id)) return { ok: false, error: 'bad' };
+  if (!netOk()) return netNo();
+  netLeave(); netPending = null;
+  const gen = netGen;
+  try {
+    const lob = await steam.matchmaking.joinLobby(BigInt(id));
+    if (gen !== netGen) { try { lob.leave(); } catch {} return { ok: false, error: 'stale' }; }
+    netLobby = lob; netHost = false;
+    netPeer = netOwner();
+    if (netPeer === null || netPeer === netMe()) { netLeave(); return { ok: false, error: 'fail' }; }
+    steam.networking.acceptP2PSession(netPeer);
+    netStart();
+    let v = ''; try { v = String(netLobby.getData('v') || ''); } catch {}
+    return { ok: true, v };
+  } catch (err) { logError('net: join failed: ' + (err && err.message)); netLeave(); return { ok: false, error: 'fail' }; }
+});
+ipcMain.handle('net:leave', (e) => { if (!fromGame(e)) return { ok: false, error: 'bad' }; if (!netOk()) return netNo(); netLeave(); return { ok: true }; });
+ipcMain.handle('net:pending', (e) => { if (!fromGame(e)) return null; const id = netPending; netPending = null; return netOk() ? id : null; });
+ipcMain.on('net:send', (e, data, rel) => {
+  if (!netOk() || netPeer === null || !fromGame(e)) return;
+  if (!(data instanceof Uint8Array) || !data.length) return;
+  if (data.length > (rel ? NET_MAX_R : NET_MAX_U)) { logError('net: dropped a ' + (rel ? 'reliable' : 'unreliable') + ' message of ' + data.length + ' bytes'); return; }
+  try { steam.networking.sendP2PPacket(netPeer, rel ? 2 /* Reliable */ : 1 /* UnreliableNoDelay */, Buffer.from(data.buffer, data.byteOffset, data.byteLength)); } catch (err) { logError('net: send failed: ' + (err && err.message)); }
+});
+app.on('will-quit', () => { try { netLeave(); } catch {} });
+
 // ---------- Fullscreen (shared by F11, Alt+Enter and the in-game Settings toggle) ----------
 // Remembered per machine in userData/window.json (outside saves/, so Steam Cloud does not
 // carry a desktop's fullscreen choice over to a Steam Deck or the other way round).

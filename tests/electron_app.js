@@ -32,7 +32,7 @@ function check(name, ok, detail) {
 }
 
 async function launch(label, opt = {}) {
-  const args = [...(exe ? [] : [root]), ...sandboxArgs, ...(debugFlag ? ['--dh-debug'] : [])];
+  const args = [...(exe ? [] : [root]), ...sandboxArgs, ...(debugFlag ? ['--dh-debug'] : []), ...(opt.args || [])];
   const app = await _electron.launch({
     executablePath: exe || require('electron'),
     args,
@@ -77,6 +77,16 @@ async function closeSettings(win) { await win.click('#setClose'); await win.wait
   // Steam Deck bridge: not a Deck here, and with no Steam the on-screen keyboard answers null (the field keeps its text).
   check('steamBridge.isDeck() -> false off the Deck', (await win.evaluate(() => window.steamBridge.isDeck())) === false);
   check('steamBridge.textInput() without Steam -> null', (await win.evaluate(() => window.steamBridge.textInput('World code', 14, 'abc', { x: 1, y: 2, w: 3, h: 4 }))) === null);
+  // Online co-op bridge (docs/NETCOOP.md) without Steam: not available, every call answers nosteam, oversized messages refused,
+  // and the game hides the Online button and the invite button.
+  const net = await win.evaluate(async () => { const n = window.steamBridge.net; if (!n) return null;
+    return { keys: ['available', 'host', 'invite', 'join', 'leave', 'send', 'onMsg', 'onPeer', 'onJoinReq', 'pending', 'name'].every((k) => typeof n[k] === 'function'),
+      av: n.available(), host: await n.host('1.8.2'), join: await n.join('123'), inv: await n.invite(), leave: await n.leave(), pend: await n.pending(),
+      big: n.send(new Uint8Array(1300), false), bigR: n.send(new Uint8Array(1048577), true), bad: n.send('x', true), name: n.name() }; });
+  check('steamBridge.net exists and available() -> false without Steam', !!net && net.keys && net.av === false, net && net.av);
+  check('steamBridge.net host/join/invite/leave -> nosteam, pending -> null', !!net && [net.host, net.join, net.inv, net.leave].every((x) => x && x.ok === false && x.error === 'nosteam') && net.pend === null && net.name === '', net);
+  check('steamBridge.net.send refuses oversized and non-binary messages', !!net && net.big === false && net.bigR === false && net.bad === false);
+  check('Online button and invite button hidden without Steam', await win.evaluate(() => document.getElementById('coNet').classList.contains('hidden') && document.getElementById('pInvBtn').classList.contains('hidden')));
   check(`__DH ${expectHook ? 'available' : 'hidden'}`, (await win.evaluate(() => typeof window.__DH)) === (expectHook ? 'object' : 'undefined'));
   check('menu visible', await win.isVisible('#startBtn'));
   check('Quit button shown in the app', await win.isVisible('#mQuitBtn'));
@@ -187,6 +197,12 @@ async function closeSettings(win) { await win.click('#setClose'); await win.wait
   await new Promise((res) => setTimeout(res, 800));
   const mainUrl = await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].webContents.getURL());
   check('navigation away from the game is blocked', mainUrl === navUrl, mainUrl);
+  await app.close().catch(() => {});
+
+  // ---------- Run 4b: launched by a Steam "Join Game" link (+connect_lobby <id>) without Steam: reaches the menu, no errors ----------
+  ({ app, win } = await launch('lobby', { args: ['+connect_lobby', '123'] }));
+  await win.waitForTimeout(800);
+  check('+connect_lobby without Steam: menu shows, no join started', await win.evaluate(() => !document.getElementById('menu').classList.contains('hidden') && document.getElementById('netWait').classList.contains('hidden')));
   await app.close().catch(() => {});
 
   // ---------- Run 5: Steam Deck (SteamDeck=1, as Steam sets it there), first start on this machine ----------

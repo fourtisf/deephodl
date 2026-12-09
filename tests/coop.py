@@ -20,7 +20,7 @@ async def main():
             if not ok: fails.append(name)
         await pg.goto(GAME);await ev("()=>{localStorage.clear();localStorage.setItem('deephold_tut','1')}");await pg.reload();await pg.wait_for_function("()=>!!window.__DH")
         # ---- the toggle in the mode picker ----
-        t=await ev("""()=>{const D=__DH;D.openModes&&D.openModes();const seg=document.getElementById('coopSeg');const r=[!!seg,seg.querySelectorAll('[data-co]').length];
+        t=await ev("""()=>{const D=__DH;D.openModes&&D.openModes();const seg=document.getElementById('coopSeg');const r=[!!seg,seg.querySelectorAll('[data-co]:not(.hidden)').length];
           seg.querySelector('[data-co="1"]').click();r.push(D.META.sel.coop,JSON.parse(localStorage.getItem('deephold_meta')).sel.coop,document.getElementById('coopH').textContent.length>10,seg.querySelector('[data-co="1"]').classList.contains('on'));
           seg.querySelector('[data-co="0"]').click();r.push(D.META.sel.coop,document.getElementById('coopH').textContent);return r}""")
         check('mode picker has a 1/2 players switch that is remembered',t[:2]==[True,2] and t[2]==1 and t[3]==1 and t[4] and t[5] and t[6]==0 and t[7]=='',t)

@@ -231,3 +231,41 @@ Add it to `run_all.py`. `tests/i18n.py` already checks key parity.
 - /home/user/deephodl/preload.js
 - /home/user/deephodl/tests/coop.py (pattern for the new /home/user/deephodl/tests/netcoop.py)
 - /home/user/deephodl/node_modules/steamworks.js/client.d.ts
+## 9. Phase 2 as built
+- **Guest Shop.** The guest opens its own Shop (the host keeps playing; the guest's input is zeroed while it is open). It renders from the replica `S`, which re-renders on every SDIFF and TURRETS message. `buy()` on the guest goes to `netBuy()`:
+  - turret: the guest enters placing mode with `S.placing.net` (nothing paid; `unPlace()` refunds nothing). `tryPlace()` picks the cell with the ghost and the spots against the replica and sends CMD `tbuy {k,tx,ty}`. The host checks `validTurretCell`, `tCost`/`afford`, pays from the shared ore and calls `tryPlaceAt(tx,ty,pl)` (the old body of `tryPlace()`), all in one step.
+  - weapon already owned: equipped locally only. Everything else: CMD `buy {id}`, run on the host as `asP(P2,()=>buy(id))` under `NETCMD` (no host Shop flash, guide step, `unPlace` or `closeShop`; a weapon bought this way is equipped on the guest via the `eq` event, never `S.wi`).
+  - upgrade / sell / mastery: CMD `tup`/`tsell {n}` and `tmast {n,k}` by turret nid. At level 3 the mastery screen opens on the guest; `pickMast()` there sends `tmast`. Under `NETCMD`, `pickMast()` does not change the host's mode, and the host's own `mastOf` is kept.
+  - Refusals (`t_cell`, `t_needc`, `t_maxlv`) are toasts routed to the guest only (`NETPL` 2). Placement, upgrade, mastery and sale bursts go to the guest as `bst` events.
+  - The recommended-item tags (`slPlan()`) are off on the guest (the advisor is host-side).
+- **Ready vote.** The guest's night key/button toggles `NET.rdy` and sends `ready {on}`; the button reads `nc_rb`/`nc_rb2`. The host gets the `nc_ready`/`nc_unready` toast, its night button glows (`.nbtn.rdy`) and its chip starts with `netRdyT()` (the sentence `nc_rdy_h`, or only "✓ name" below 1000 px width). Only the host starts the night; the night start clears the vote on both sides.
+- **Achievements.** `achv()` on the host forwards each id once per session (`NET.achS`), except `ACH_HOSTONLY` and in Peaceful. The guest runs `achv()` with `NETEV` and stores only `META.ach[id]` into its stored `deephold_meta` (`netAchSave()`), so nothing else the session changed in memory reaches its profile. Its game saves stay byte-identical.
+- **nfx mirror.** `netFx()` = the host's `heroV`/`skinV` values for `NFX_K`. It is sent in WORLD and in SDIFF (`@fx`) when it changes; on the guest `heroV()`/`skinV()` return them.
+- **Village.** Type 12 `VIL` (reliable JSON, 4 Hz when changed): villager/trader positions, face and walking, plus the pet. The guest eases them there (`netVilTick()`; butterflies are local looks). Glowcaps (`S.gcap`) and plots (`S.farm`) ride SDIFF; chests and finds ride TILES.
+- **Host screens.** The snapshot flags carry the host mode in 4 bits (`netHM()`): pause, Shop, perk, mastery, villager/farm, briefing, other → `nc_hpause`, `nc_hshop`, `nc_hperk`, `nc_hmast`, `nc_hnpc`, `nc_hbrief`, `nc_hmenu`.
+- The guest's day panel hides the "start the night now (+Copper)" hint (`ph_n`).
+- Still open (phase 3 and later): Rift Heart and pet behaviour beyond position, Tesla arcs, perk screen for the guest, guest character choice, name tags, portal travel together.
+
+## 10. Built so far (status) and the review fixes
+**Built:** phase 1 (all of §7 phase 1) and phase 2 (§9). **Not built:** phase 3 (portal travel together, hazard visuals as events, `NET_EX` animation extras, guest character choice and name tags, muzzle prediction). The host going through the portal ends the session for the guest (`nc_haway`).
+
+Review fixes (network/saves and gameplay/UI reviews):
+- **Guest game over:** the "New game" button on the guest's game over screen opens the mode picker (`NET.gov`, cleared by `setMode()` for any other screen), so it never runs `start()` and never clears the guest's own save without `ask()`.
+- **Turret ids:** turrets get their own id (`tnidFix()`, counter `NTID`, unique among the standing turrets, duplicates renumbered); the wrapping `NID` is only for short-lived objects.
+- **Stale lobbies:** `main.js` keeps `netGen`; `netLeave()` bumps it and a `createLobby`/`joinLobby` that resolves after a leave closes its lobby and answers `{ok:false,error:'stale'}`. The game's stale branches also call `leave()` when no other Steam session is running.
+- **First packets:** the host accepts the P2P session when the guest enters the lobby (`LobbyChatUpdate` Entered); a session request from a user who is not a member yet is remembered (`netAsk`, cleared by `netLeave()`).
+- **Join requests:** `netReq()` sends a join request straight to a loaded game and keeps it in `netPending` only while the page is loading; `net:join` clears it, so a reload never auto-joins an old lobby.
+- **Colours:** `NET.colI` resets on every HELLO; a colour that arrives after its bullet is applied afterwards (`netPCol()`).
+- **Duplicate HELLO:** the guest sends a session id (`NET.sid`); a repeated HELLO of the guest already in is ignored instead of refused as `full`.
+- **Online without Steam:** `netAutoHost()` needs `netAvail()`.
+- **End reasons:** type 11 carries `win`, `demo`, `away`, `kick` or `bye` (`NET_WHY` → `nc_hwin`, `nc_hdemo`, `nc_haway`, `nc_end`, else `nc_hleft`).
+- **Shop upgrades by the guest** (`u:*`) run as player 1, so More Health reaches both players as in local co-op; unknown ids are refused (`netBuyOk()`).
+- **Achievements:** lifetime ones (`k1000`, `bur50`, `mender`, `bomb`, `elite10`, `chars`, `skin`) are in `ACH_HOSTONLY`.
+- **Local co-op:** a local player 2 blocks hosting and hides the invite button.
+- **Toast language:** names (`NM()`) and costs (`costTxt()`) made while hosting are remembered (`ntv()`); a toast's variables travel as ids (`ntVars()`) and the guest resolves them in its own language (`ntRes()`). The decoration toast is `nc_ok`.
+- **Queued toasts** keep their target and text key (`TQR`, `tqToast()`); profile toasts (`hq()`: gear, level, missions) go to the host only. Gear from a chest the guest opens still goes to the host's profile (the guest has no profile in the session).
+- **Block-style hint** is the host's (`!P.net`).
+- **Host menus** freeze guest commands: the host refuses `buy`/`tbuy`/`tup`/`tsell`/`tmast` (`NET_LIVE`) outside play and the Shop (toast `nc_hmenu`); the guest cannot open its Shop or send them while `NET.frz`.
+- **Peaceful:** no ready vote (no night); the guest has no ready button and its night key says `nc_host`. Votes also clear when the day changes.
+
+**Needs a real two-machine Steam test with the App ID** (cannot run here): lobby create/join/invite through the overlay, `+connect_lobby` and "Join Game" while running, the P2P accept timing, NAT relay latency, packet loss, and the 1200-byte unreliable limit on the wire.
