@@ -17,6 +17,7 @@ Burrowlight (called DEEPHOLD until v1.3; ALFA chose the name in v1.4) is a 2D pi
 - By day you mine and build. By night you defend the glowing Core from monsters.
 - **The hook:** Burrowers tunnel up from underground and race through the tunnels the player dug.
 - **Modes:**
+  - **Save slots** (v1.8.2): Cozy, Challenge and Peaceful keep 3 worlds each (`SLOT_N`, `SLOT_MULTI`), Daily and Weekly one. Slot 1 = the mode's original key, slot n = key + `_n` (`skey(sl,n)`). `META.slot` = the chosen slot per mode (`slotFix()`), `RUN` = the running game's mode and slot (set by `start()`/`loadRaw()`); `save()`, `clearSave()` without argument, game over, restart and the demo end touch only that slot. Continue = `lastPick()` (`META.last`/`META.lastN`). Picker under each mode card (`slotHTML()`, `data-svs`, Delete through `ask()`); test `tests/slots.py`.
   - **Cozy** (default): no timer, the Core goes dormant instead of game over, adaptive difficulty, a village with NPCs, quests and a journal, farming and cooking (Farm Plots, crops, meals; Cozy and Peaceful only, the `cz` flag).
   - **Challenge**: the original 10-night roguelite. Optional **curses** (`CURSES`, toggles under the Challenge card, remembered in `META.sel.curses`, saved with the game in `S.curses`) make it harder and add a Rift Shard bonus (sum capped at +100%, `curseBonus()`). Challenge and Weekly only.
   - **Daily Challenge**: Challenge rules on normal difficulty in a world seeded from the UTC date (`dayKey()`, `daySeed()`), best score per day in `META.daily`. Always a Medium world. No tutorial in the Daily or Weekly (ALFA approved in v1.8.2, `tutMode()`); they never mark it done (`deephold_tut`), a profile without it gets the `tut_new` toast once at the start, old saves mid-tutorial end it on load (`tutLoadFix()`).
@@ -62,7 +63,7 @@ npm install                 # electron, electron-builder, steamworks.js
 npm start                   # run in Electron
 npm run dist:win            # Windows build -> dist/
 pip install playwright && python -m playwright install chromium
-python tests/run_all.py     # fast suite (smoke, tutorial, cozy, gamepad, flowfield, i18n, save, touch, demo, content, extras, combat, padui, world, farm, curses, build, shop, bestiary, monsters, hero, coop, music, access, achv17, fungal, regrow, polish, advisor, guide, oreleft, newland, worlds, worlds2, worlds3, worlds4, rebuild, sky, fill, autoplace, repair) + Node shop tests (shop_server, shop_client, shop_e2e) + Electron shell test
+python tests/run_all.py     # fast suite (smoke, tutorial, cozy, gamepad, flowfield, i18n, save, touch, demo, content, extras, combat, padui, world, farm, curses, build, shop, bestiary, monsters, hero, coop, music, access, achv17, fungal, regrow, polish, advisor, guide, oreleft, newland, worlds, worlds2, worlds3, worlds4, rebuild, sky, fill, autoplace, repair, slots) + Node shop tests (shop_server, shop_client, shop_e2e) + Electron shell test
 npm run test:electron       # Electron shell test only (saves, fullscreen, __DH hidden when packaged)
 python tests/run_all.py --soak   # + 13-night soak in both modes
 ```
@@ -86,8 +87,8 @@ python tests/run_all.py --soak   # + 13-night soak in both modes
    - No white or light backgrounds.
    - Sprites are pixel art drawn in code (`buildTiles`, `buildActors`, `buildExtraArt`, `buildVillageArt`). Keep `image-rendering: pixelated`.
    - Motion is CSS under `MOTION & POLISH`. Entrance animations use `animation-fill-mode: backwards` so hover and press transforms still work afterwards. Lists that re-render (shop, lab, perks, villager) animate only while their screen has the `.fresh` class: call `fresh(id)` when the screen opens, not on re-render. Keep the `prefers-reduced-motion` rule.
-5. **Saves:** the game uses the localStorage keys `deephold_save` (Cozy game), `deephold_save_ch` (Challenge game), `deephold_save_dy` (daily challenge), `deephold_save_wk` (weekly challenge), `deephold_save_pc` (Peaceful game), `deephold_meta`, `deephold_set`, `deephold_best`, `deephold_won` and `deephold_tut`. `preload.js` mirrors every `deephold_*` key to `userData/saves/deephold.json`.
-   - One save per mode (`SLOT_KEY`, `slotOf()`, `readSave(slot)`): starting or losing a game in one mode must never touch another mode's save. `readSave()` rejects a save whose own mode does not match the slot.
+5. **Saves:** the game uses the localStorage keys `deephold_save` (Cozy game, slot 1; slots 2-3 `deephold_save_2`/`_3`), `deephold_save_ch` (Challenge game, slot 1; `deephold_save_ch_2`/`_3`), `deephold_save_dy` (daily challenge), `deephold_save_wk` (weekly challenge), `deephold_save_pc` (Peaceful game, slot 1; `deephold_save_pc_2`/`_3`), `deephold_meta`, `deephold_set`, `deephold_best`, `deephold_won` and `deephold_tut`. `preload.js` mirrors every `deephold_*` key to `userData/saves/deephold.json`.
+   - One save per mode and slot (`SLOT_KEY`, `slotOf()`, `skey(sl,n)`, `readSave(sl,n)`, `RUN`): starting or losing a game in one mode or slot must never touch another mode's or slot's save. `readSave()` rejects a save whose own mode does not match the slot.
    - Anything that pays Rift Shards during a game must be saved in the same step (see `dawnDone()` and the win branch of `endNight()`), or closing the game and replaying the night pays it again.
    - `save()` counts ore drops still in the air as collected (drops are not saved), so a chest saved as open never loses its loot.
    - Never break old saves.
