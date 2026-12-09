@@ -111,7 +111,10 @@ async def main():
         cl=await ev("""()=>{const D=__DH,P=D.P;D.enemies.length=0;P.sporeT=0;const e=D.spawnAt('sporeling',P.x+7+30,P.y+P.h),near=D.spawnAt('crawler',P.x+7+20,P.y+P.h),far=D.spawnAt('crawler',P.x+7+120,P.y+P.h);near.spd=far.spd=0;
           D.hurtEnemy(e,9999);D.tick(1);return{p:+P.sporeT.toFixed(2),near:+(near.sslow||0).toFixed(2),far:far.sslow||0,mul:D.slowMul(near),mulFar:D.slowMul(far),cloud:D.SPC.length,dead:D.enemies.includes(e)}}""")
         check('a dying Sporeling slows the player and monsters within 2.5 tiles to 60% for 2 seconds',1.9<=cl['p']<=2 and 1.9<=cl['near']<=2 and cl['far']==0 and cl['mul']==.6 and cl['mulFar']==1 and cl['cloud']>=1 and not cl['dead'],cl)
-        mv=await ev("""()=>{const D=__DH,P=D.P,k=D.KB.right;D.keys[k]=true;D.tick(12);const slow=P.vx;P.sporeT=0;D.tick(12);const fast=P.vx;D.keys[k]=false;P.sporeT=2;D.tick(61);const left=P.sporeT;D.tick(1);return{slow,fast,left,after:P.sporeT}}""")
+        mv=await ev("""()=>{const D=__DH,P=D.P,k=D.KB.right,W=D.W;D.enemies.length=0;const x0=P.x,y0=P.y,tx=Math.floor((P.x+7)/20),ty=Math.floor((P.y+P.h-1)/20);
+          // a clear corridor ahead and the same start for both runs, so a wall or a cave monster never stops the player mid-measure
+          for(let x=tx-1;x<=tx+16;x++){for(let y=ty-2;y<=ty;y++){D.tiles[y*W+x]=0;D.markDirty(x,y)}if(!D.tiles[(ty+1)*W+x]){D.tiles[(ty+1)*W+x]=3;D.markDirty(x,ty+1)}}
+          const go=()=>{P.x=x0;P.y=y0;P.vx=0;P.vy=0;D.tick(12);return P.vx};D.keys[k]=true;const slow=go();P.sporeT=0;const fast=go();D.keys[k]=false;P.sporeT=2;D.tick(61);const left=P.sporeT;D.tick(1);return{slow,fast,left,after:P.sporeT}}""")
         check('a slowed player moves 40% slower and the slow wears off after 2 seconds',abs(mv['slow']/mv['fast']-.6)<.05 and mv['after']==0,mv)
         fr=await ev("()=>{const D=__DH,e=D.spawnAt('crawler',D.P.x,D.P.y);e.slow=1;e.sslow=1;return D.slowMul(e)}")
         check('frost (45%) wins over spores when both apply',fr==.45,fr)
