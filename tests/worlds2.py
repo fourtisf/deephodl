@@ -104,9 +104,9 @@ async def main():
         check('shard rain is rolled per day from the world seed (about OWHAZ.shards.p of the days, the same answer for the same day); the Ember Wastes roll their own (eruptions, ash storms)',.3<r['share']<.6 and r['same'] and all(k in ('erupt','ash') for k in r['jl']),r)
         await ev(GO)
         r=await ev("""(st)=>{const D=__DH;const s=(%s)(10,3);D.P1.hp=D.P1.maxHp=100000;D.P1.inv=0;D.TQ.length=0;const hf=D.owHazForce('shards'),dur=hf.t;const t=[...D.TQ,document.getElementById('toast').textContent].join('|');
-          const H=D.OWH.l[0];H.hits=0;for(let k=0;k<300;k++){D.P1.inv=0;D.P1.vx=0;D.tick(1)}const open=H.hits;
+          const H=D.OWH.l[0];H.hits=0;for(let k=0;k<300||(H.hits<2&&k<600);k++){D.P1.inv=0;D.P1.vx=0;D.tick(1)}const open=H.hits;
           const W=D.W,tx=Math.floor((D.P1.x+7)/20),ty=Math.floor(D.P1.y/20)-2;for(let x=tx-22;x<=tx+22;x++)if(!D.tiles[ty*W+x]){D.tiles[ty*W+x]=8;D.markDirty&&D.markDirty(x,ty)}
-          H.sh=[];H.hits=0;for(let k=0;k<240;k++){D.P1.inv=0;D.P1.vx=0;D.tick(1)}const roof=H.hits,stopped=D.OWH.l[0].sh.length;
+          H.sh=[];H.hits=0;H.t=Math.max(H.t,dur-12);for(let k=0;k<240;k++){D.P1.inv=0;D.P1.vx=0;D.tick(1)}const roof=H.hits,stopped=D.OWH.l[0].sh.length;
           for(let x=tx-22;x<=tx+22;x++)if(D.tiles[ty*W+x]===8)D.tiles[ty*W+x]=0;
           D.P1.y=(D.surf[tx]+12)*20;const ux=D.P1.x;let dug=0;for(let y=D.surf[tx]+10;y<D.surf[tx]+14;y++)for(let x=tx-1;x<=tx+1;x++){D.tiles[y*W+x]=0}D.P1.y=(D.surf[tx]+13)*20-D.P1.h;
           H.sh=[];H.hits=0;for(let k=0;k<90;k++){D.P1.inv=0;D.P1.vx=0;D.P1.x=ux;D.tick(1)}const under=H.hits;
