@@ -82,6 +82,15 @@ async def main():
         check('Rook: turrets 15% faster tonight',abs(await ev("()=>__DH.tStat(__DH.turrets[0]).rate")/t0-1.15)<.001)
         check('Rook: crystals for shards',await ev("()=>__DH.META.shards")==sh0+2 and await ev("()=>__DH.S.ore.x")==7)
         await pg.keyboard.press('Escape');await pg.wait_for_timeout(200)
+        # Mira: the HUD is hidden behind the dialog, so the dialog shows what you have and what a purchase gave (ALFA thought BUY did nothing)
+        await ev("()=>{__DH.S.ore.c=100;__DH.S.ore.i=20;__DH.openNpc('mira')}");await pg.wait_for_timeout(400)
+        hv0=await pg.inner_text('#npcHave')
+        await pg.click('#npcSv [data-sv="0"]');await pg.wait_for_timeout(250)
+        got=await ev("()=>[...document.querySelectorAll('#npcSv .got')].map(e=>e.textContent).join('|')")
+        check('Mira: BUY trades 12 Copper for 3 Iron',await ev("()=>[__DH.S.ore.c,__DH.S.ore.i]")==[88,23])
+        check('Mira: the row says what came in',got=='+3 Iron',got)
+        check('Mira: the have line shows the new amounts','100' in hv0 and '88' in await pg.inner_text('#npcHave') and '23' in await pg.inner_text('#npcHave'))
+        await pg.keyboard.press('Escape');await pg.wait_for_timeout(200)
         # ---- three more decorations
         dz=await ev("""()=>{const D=__DH;D.S.ore.c=300;D.S.ore.i=300;D.S.ore.x=50;const c0=D.comfort();for(const k of ['well','mill','statue'])D.buy('v:'+k);
           const b0=D.S.ore.b;D.P.hp=10;D.villageDawn();return {deco:Object.keys(D.S.deco),gain:D.comfort()-c0,blocks:D.S.ore.b-b0,hp:D.P.hp,max:D.P.maxHp}}""")

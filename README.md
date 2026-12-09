@@ -317,7 +317,7 @@ No gameplay numbers changed.
    - RMB places blocks.
    - The blaster auto-fires at the nearest visible enemy.
 4. **Village.**
-   - 3 villagers (`VIL`): Mira the merchant, Brann the smith and Pip the gardener. Each arrives at dawn when its condition is met, gets a house, wanders in the daytime and has daily services (`NSV`). Talk with F, or click the left stick on a gamepad.
+   - 3 villagers (`VIL`): Mira the merchant, Brann the smith and Pip the gardener. Each arrives at dawn when its condition is met, gets a house, wanders in the daytime and has daily services (`NSV`). Talk with F, or click the left stick on a gamepad. The HUD is hidden behind a villager's dialog, so the dialog shows what you have (`npcHave()`, text `sv_have`) and a purchase writes what came in on its row (`svGot()`, "+3 Iron"); v1.8.2 fix after a player thought BUY did nothing.
    - 5 decorations in Shop → Village (`DECO_DEF`): campfire (heals), lanterns, garden with butterflies, mushroom farm (copper every morning) and a pet fox (lights caves and pulls in ore from further away).
    - Comfort = decorations + villagers. Each point gives +4% mining speed.
 5. **Quests and Journal.**
