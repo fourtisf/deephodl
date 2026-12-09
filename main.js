@@ -43,6 +43,11 @@ try {
   console.warn('[steam] not available, running without Steam:', err.message);
 }
 
+// Steam Deck: Steam says so (steamworks.js utils), and Steam also sets SteamDeck=1 for games it starts on the Deck.
+// On the Deck the window starts fullscreen (unless the player turned that off there) and the game shows controller buttons.
+let IS_DECK = process.env.SteamDeck === '1';
+try { if (steam && steam.utils && steam.utils.isSteamRunningOnSteamDeck()) IS_DECK = true; } catch {}
+
 // ---------- Saves (userData/saves/deephold.json, synced by Steam Auto-Cloud) ----------
 const saveFile = () => path.join(app.getPath('userData'), 'saves', 'deephold.json');
 let lastWritten = null;
@@ -89,6 +94,36 @@ ipcMain.on('steam:ok', (e) => { e.returnValue = !!steam; });
 ipcMain.handle('steam:achieve', (_e, id) => {
   if (!steam) return false;
   try { return steam.achievement.activate(id); } catch { return false; }
+});
+
+ipcMain.on('steam:deck', (e) => { e.returnValue = IS_DECK; });
+// Text fields with a controller (the world code): Steam's on-screen keyboard. Answers the entered text, or null when the
+// player cancelled or Steam could not show it (no Steam, not in Big Picture / on the Deck). When the full-screen keyboard
+// could not open at all (an instant null), the floating keyboard is tried over the field (rect in physical pixels: the
+// renderer multiplies by devicePixelRatio, which already holds the display scale and the page zoom); it types into the focused field itself and stays open after it is shown, so the answer is
+// { floating: true } (the game keeps its pad input off until the field loses focus). A keyboard that never answers frees the
+// call after TEXT_WAIT ms, so the keyboard can be opened again.
+let textBusy = false;
+const TEXT_WAIT = 5 * 60 * 1000;
+const textWait = (p) => { let t; return Promise.race([p, new Promise((res) => { t = setTimeout(() => res(undefined), TEXT_WAIT); })]).finally(() => clearTimeout(t)); };
+ipcMain.handle('steam:textInput', async (e, arg) => {
+  if (gameWin && e.sender !== gameWin.webContents) return null;
+  if (!steam || !steam.utils || textBusy || !arg || typeof arg !== 'object') return null;
+  const desc = String(arg.desc || '').slice(0, 100), max = Math.max(1, Math.min(200, Number(arg.max) | 0 || 32)), text = String(arg.text || '').slice(0, max);
+  textBusy = true;
+  try {
+    const t0 = Date.now();
+    let v = null;
+    try { v = await textWait(steam.utils.showGamepadTextInput(0, 0, desc, max, text)); } catch { v = null; }
+    if (typeof v === 'string') return v.slice(0, max);
+    const r = arg.rect;
+    if (v === null && Date.now() - t0 < 250 && r && [r.x, r.y, r.w, r.h].every(Number.isFinite)) {
+      let shown = false;
+      try { shown = (await textWait(steam.utils.showFloatingGamepadTextInput(0, Math.round(r.x), Math.round(r.y), Math.round(r.w), Math.round(r.h)))) === true; } catch {}
+      if (shown) return { floating: true };
+    }
+    return null;
+  } finally { textBusy = false; }
 });
 
 // Store links (the demo's Wishlist on Steam button): a store.steampowered.com/app/<id>/ link opens in the Steam overlay
@@ -177,7 +212,8 @@ function createWindow() {
   const st = readWinState();
   const win = new BrowserWindow({
     width: 1600, height: 900, minWidth: 960, minHeight: 600,
-    fullscreen: !!st.fullscreen,
+    // A saved choice wins; with none (first start on this machine) the Steam Deck starts fullscreen, other PCs windowed.
+    fullscreen: typeof st.fullscreen === 'boolean' ? st.fullscreen : IS_DECK,
     backgroundColor: '#0a0d20', title: 'Burrowlight', autoHideMenuBar: true,
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),

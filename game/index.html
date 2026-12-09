@@ -380,7 +380,7 @@ html.hc #hotbar>*{border-color:rgba(62,240,195,.6)}
 .card.sc>.cf{margin-top:0;padding-top:10px}
 .tstats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding-top:12px}
 .tstats span{display:flex;flex-direction:column;gap:2px;min-width:0;padding:5px 8px 6px;border-radius:9px;background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.08)}
-.tstats i{font-style:normal;font-size:8.5px;font-weight:800;letter-spacing:.08em;line-height:1.1;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tstats i{font-style:normal;font-size:9px;font-weight:800;letter-spacing:.05em;line-height:1.1;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tstats b{font-size:14px;font-weight:800;line-height:1.1;letter-spacing:0;color:#eef1ff;white-space:nowrap;font-variant-numeric:tabular-nums}
 .tstats span[data-st="dmg"]{background:rgba(255,93,115,.08);border-color:rgba(255,93,115,.22)}
 .tstats span[data-st="dmg"] b{color:#ff9aa7}
@@ -1151,7 +1151,7 @@ body.touch #savedTag.show{transform:none}
 <div id="pause" class="modal hidden">
   <div class="hero"><div class="tag" data-i18n="x_paused"></div><h1 style="font-size:64px">BURROWLIGHT</h1>
     <div class="btns"><button class="btn primary" id="resumeBtn" data-i18n="x_resume"></button><button class="btn" id="pMenuBtn" data-i18n="x_menu"></button><button class="btn hidden" id="pQuitBtn" data-i18n="x_quit"></button></div>
-    <div class="btns" style="margin-top:12px"><button class="btn sm" id="restartBtn" data-i18n="x_new"></button><button class="btn sm" id="pJBtn" data-i18n="act_journal"></button><button class="btn sm" id="pPhotoBtn" data-i18n="act_photo"></button><button class="btn sm" id="pSetBtn" data-i18n="m_set"></button><button class="btn sm" id="sndBtn"></button><button class="btn sm" id="shkBtn"></button><button class="btn sm" id="langBtn2"></button></div>
+    <div class="btns" style="margin-top:12px"><button class="btn sm" id="restartBtn" data-i18n="x_new"></button><button class="btn sm" id="pJBtn" data-i18n="act_journal"></button><button class="btn sm" id="pHowBtn" data-i18n="m_how"></button><button class="btn sm" id="pPhotoBtn" data-i18n="act_photo"></button><button class="btn sm" id="pSetBtn" data-i18n="m_set"></button><button class="btn sm" id="sndBtn"></button><button class="btn sm" id="shkBtn"></button><button class="btn sm" id="langBtn2"></button></div>
     <div class="seedline"><span id="seedTxt"></span><button class="btn sm" id="seedCopy"></button></div>
     <div class="curline hidden" id="pCur"></div>
     <div class="ctrl"></div>
@@ -2950,7 +2950,7 @@ function KL(a){if(INDEV==='pad'){if(a==='sell')return F('pad_hold',{k:PBN[PB.up]
 // texts that name the left mouse button: _t on touch ("tap here" instead of "press TAP here")
 function tchKey(k){return INDEV==='touch'?k+'_t':k}
 function stKey(k){return INDEV==='touch'?k+'_t':INDEV==='pad'&&!(PB.store>=0)?k+'_p':k}
-function setDev(v){if(INDEV===v)return;INDEV=v;document.body.dataset.dev=v;try{applyKeys()}catch(e){}
+function setDev(v){if(v!=='kb')deckKb=false;if(INDEV===v)return;INDEV=v;document.body.dataset.dev=v;try{applyKeys()}catch(e){}
  if(v==='pad'&&MODAL_OF[mode]&&!padCur()){const it=padItems();if(it.length)padFocus(padDef(it))}}
 const rn=k=>T('r_'+k);
 function NM(k,fb){const v=(L[LANG]||{})[k];return v!==undefined?v:fb}
@@ -4053,7 +4053,8 @@ let savedT=0;function autoSave(full,quiet){if(!canSave())return false;save();
  const el=$('savedTag');if(el&&!quiet){el.classList.add('show');clearTimeout(savedT);savedT=setTimeout(()=>el.classList.remove('show'),1500)}return true}
 let asT=0;function autoTick(dt){if(mode!=='play'){return}asT+=dt;if(asT>=20){asT=0;autoSave(false,true)}}
 window.addEventListener('pagehide',()=>{autoSave(true,true)});window.addEventListener('beforeunload',()=>{autoSave(true,true)});
-document.addEventListener('visibilitychange',()=>{if(document.hidden)autoSave(true,true)});
+// Hidden page (Steam Deck suspend, Alt+Tab, minimised): a game in play pauses like on blur (blur is not sent on every suspend); saving still follows canSave() (never at night)
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)return;if(mode==='play'){for(const k in keys)keys[k]=false;mouse.l=mouse.r=false;setMode('paused')}autoSave(true,true)});
 // One save per mode, so trying another mode never deletes a world: cz = Cozy (the original key), ch = Challenge, dy = Daily, wk = Weekly, pc = Peaceful.
 const SLOT_KEY={cz:'deephold_save',ch:'deephold_save_ch',dy:'deephold_save_dy',pc:'deephold_save_pc',wk:'deephold_save_wk'},SLOT_MODE={cz:'cozy',ch:'challenge',dy:'daily',pc:'peace',wk:'weekly'};
 function slotOf(){return S&&S.weekly?'wk':S&&S.daily?'dy':S&&S.peace?'pc':S&&S.cozy?'cz':'ch'}
@@ -4251,7 +4252,7 @@ $('nightBtn').onclick=()=>{if(mode==='play'&&S.phase==='day')nightKey()};
 function start(seed,sz){const ssl=selSlot(),sn=curN(ssl);clearSave(ssl,sn);RUN={sl:ssl,n:sn};newRun(typeof seed==='number'?seed:undefined,sz||(WSZ!=='o'?WSZ:sizeOf(META.sel.size)));sfx('buy');if(S.tut>=0)openIntro(false);else{setMode('play');banner(F('day_n',{n:1}),T(S.peace?'b_day1p':'b_day1b'),'teal');showTip(1);if((S.daily||S.weekly)&&!tutDone())qtoast(F('tut_new',{m:T('md_c')}))}}
 let introHelp=false;
 function openIntro(help){introHelp=help;keyChips();$('introGo').textContent=help==='menu'?T('i_menu'):help?T('i_back'):T('i_go');$('introSkip').textContent=T('i_skip');$('introSkip').classList.toggle('hidden',help);setMode('intro')}
-function introGo(){if(introHelp==='menu'){setMode('menu');return}setMode('play');if(!introHelp)banner(F('day_n',{n:1}),T('b_day1a'),'teal')}
+function introGo(){if(introHelp==='menu'){setMode('menu');return}if(introHelp==='pause'){setMode('paused');return}setMode('play');if(!introHelp)banner(F('day_n',{n:1}),T('b_day1a'),'teal')}
 function openHelp(){if(mode==='play')openIntro(true)}
 function cont(slot,n){let sl=slot;if(!SLOT_KEY[sl])[sl,n]=lastPick();else if(!n)n=curN(sl);if(load(sl,n)){META.last=sl;META.lastN=n;if(SLOT_MULTI[sl])META.slot[sl]=n;META.sel.mode=SLOT_MODE[sl];saveMeta();S.tut=-1;sfx('buy');if(S.perkDue)openPerks(S.perkDue);else{setMode('play');banner(F('day_n',{n:S.day}),T('b_cont'),'teal')}}}
 $('startBtn').onclick=openModes;$('contBtn').onclick=()=>cont();$('againBtn').onclick=()=>{refreshMenu();start()};$('restartBtn').onclick=()=>askNew(S.day,()=>{if(S.daily&&S.tut<0)dailyScore(S.day-1);if(S.weekly&&S.tut<0)weeklyScore(S.day-1);start()});$('winNewBtn').onclick=()=>askNew(S.day,start);$('overMenuBtn').onclick=$('winMenuBtn').onclick=toMenu;
@@ -4279,7 +4280,7 @@ function quitApp(){try{window.steamBridge.quit()}catch(e){}}
 function leaveRun(quit){const go=()=>{if(S.phase==='night'){NST={};NGEAR=[]}if(S.daily&&S.tut<0)dailyScore(S.day-1);if(S.weekly&&S.tut<0)weeklyScore(S.day-1);autoSave(true);if(quit)quitApp();else{setMode('menu');refreshMenu()}};if(S.phase==='night'&&S.tut<0)ask(T('ask_leave_t'),T('ask_leave_s'),T('ask_leave_y'),go);else go()}
 $('pMenuBtn').onclick=()=>leaveRun(false);$('pQuitBtn').onclick=()=>leaveRun(true);$('mQuitBtn').onclick=quitApp;
 $('pQuitBtn').classList.toggle('hidden',!canQuit());$('mQuitBtn').classList.toggle('hidden',!canQuit());
-$('howBtn').onclick=()=>openIntro('menu');
+$('howBtn').onclick=()=>openIntro('menu');$('pHowBtn').onclick=()=>openIntro('pause');// pause: How to play (the help key has no pad button)
 $('tutBtn').onclick=()=>{if(!tutMode(META.sel.mode)){META.sel.mode='cozy';saveMeta()}const go=()=>{try{localStorage.removeItem('deephold_tut')}catch(e){}start(undefined,sizeOf(META.sel.size))},d=readSave(selSlot());if(d)askNew(d.S.day,go);else go()};
 $('introGo').onclick=introGo;$('miA').src=ICON.pick;$('miB').src=ICON.bolt;$('miC').src=ICON.enemy;
 $('introSkip').onclick=()=>{S.tut=-1;setTutDone();placeFreeBolt();setMode('play');banner(F('day_n',{n:1}),T(S.peace?'b_day1p':'b_day1b'),'teal');showTip(1)};
@@ -4679,6 +4680,23 @@ function renderSettings(){for(const [id,k] of [['vMaster','vol'],['vMusic','mus'
 for(const [id,k] of [['vMaster','vol'],['vMusic','mus'],['vSfx','sfxv']])$(id).addEventListener('input',e=>{SET[k]=(+e.target.value)/100;if(k!=='mus'&&k!=='vol')sfx('coin');saveSet();$(id+'T').textContent=e.target.value+'%'});
 // Fullscreen: in Electron go through the bridge (win.setFullScreen), so the toggle, F11 and Alt+Enter share one state.
 const winBridge=()=>window.steamBridge&&window.steamBridge.setFullscreen?window.steamBridge:null;
+// Steam Deck (preload.js: steamBridge.isDeck(), steamBridge.textInput(desc,max,text,rect) -> text or null). In a browser
+// both are missing and nothing changes. On the Deck the prompts start on controller buttons (boot, before __DH), and a text
+// field opens Steam's on-screen keyboard when the pad's A or a tap activates it.
+const DECK=(()=>{try{const b=window.steamBridge;return !!(b&&typeof b.isDeck==='function'&&b.isDeck())}catch(e){return false}})();
+let deckTI=0,deckTok=0,deckKb=false;// deckTI: time the Steam keyboard was opened (0 = closed; the pad is ignored while it is open, at most DECK_TI_MAX ms); deckKb: the last input was a real key press (not typing in a field)
+const DECK_TI_MAX=120000;
+function deckEnd(tok){if(tok!==deckTok)return;deckTI=0;deckTok++;PAD.prev=Array(32).fill(true)}// held buttons (the keyboard's Submit on A) do not count as new presses
+function deckText(el){let b=null;try{b=window.steamBridge}catch(e){}if(!el||!b||typeof b.textInput!=='function'||deckTI)return false;
+ const lb=el.labels&&el.labels[0],desc=lb?lb.textContent.trim():'',max=el.maxLength>0?el.maxLength:32,r=el.getBoundingClientRect(),dpr=window.devicePixelRatio||1;let pr;
+ try{pr=b.textInput(desc,max,el.value,{x:r.left*dpr,y:r.top*dpr,w:r.width*dpr,h:r.height*dpr})}catch(e){return false}
+ if(!pr||typeof pr.then!=='function')return false;deckTI=performance.now()||1;const tok=++deckTok;
+ pr.then(v=>{if(tok!==deckTok)return;
+  if(typeof v==='string'){if(el.isConnected){el.value=v.slice(0,max);el.dispatchEvent(new Event('input',{bubbles:true}))}deckEnd(tok);return}
+  // the floating keyboard types into the focused field itself and stays open after this answer: the pad stays off until the field loses focus (Enter / Esc blur it)
+  if(v&&v.floating&&el.isConnected&&document.activeElement===el){el.addEventListener('blur',()=>deckEnd(tok),{once:true});return}
+  deckEnd(tok)},()=>deckEnd(tok));return true}
+$('seedIn').addEventListener('click',e=>{if(DECK&&!deckKb)deckText(e.currentTarget)});// the Deck's trackpad clicks as a mouse: only a real key press last keeps the field a plain text box
 function isFull(){const b=winBridge();if(b){try{return !!b.isFullscreen()}catch(e){}}return !!document.fullscreenElement}
 $('tFull').onclick=()=>{const b=winBridge();try{if(b){const r=b.setFullscreen(!isFull());if(r&&r.catch)r.catch(()=>toast(T('t_nofull')))}else{const r=document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();if(r&&r.catch)r.catch(()=>toast(T('t_nofull')))}}catch(e){toast(T('t_nofull'))}setTimeout(renderSettings,250)};
 if(winBridge()&&window.steamBridge.onFullscreen)window.steamBridge.onFullscreen(()=>{if(mode==='settings')renderSettings()});
@@ -4711,7 +4729,8 @@ function padNav(dir){const it=padItems(),cur=padCur(),sc=padScroller(),step=sc?M
  if(cur.type==='range'&&(dir==='l'||dir==='r')){cur.value=clamp(+cur.value+(dir==='r'?5:-5),0,100);cur.dispatchEvent(new Event('input'));return}
  const a=cur.getBoundingClientRect(),ax=a.left+a.width/2,ay=a.top+a.height/2;let best=null,bs=1e9;
  for(const o of it){if(o===cur)continue;const r=o.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2,dx=x-ax,dy=y-ay;
-  let pri,sec;if(dir==='d'){if(dy<=4)continue;pri=dy;sec=Math.abs(dx)}else if(dir==='u'){if(dy>=-4)continue;pri=-dy;sec=Math.abs(dx)}else if(dir==='r'){if(dx<=4)continue;pri=dx;sec=Math.abs(dy)}else{if(dx>=-4)continue;pri=-dx;sec=Math.abs(dy)}
+  const hx=o.type==='range'?Math.max(0,r.left-ax,ax-r.right):Math.abs(dx);// up/down: a wide slider counts by its span (Settings > Gamepad vibration)
+  let pri,sec;if(dir==='d'){if(dy<=4)continue;pri=dy;sec=hx}else if(dir==='u'){if(dy>=-4)continue;pri=-dy;sec=hx}else if(dir==='r'){if(dx<=4)continue;pri=dx;sec=Math.abs(dy)}else{if(dx>=-4)continue;pri=-dx;sec=Math.abs(dy)}
   // Left/right: a button on the same row (overlapping vertically) wins over one on the next row, even when the row
   // below is offset (main menu: Play, Rift Lab, Gem Shop over the smaller buttons).
   const s=pri+sec*2.2+((dir==='l'||dir==='r')&&!(r.top<a.bottom-2&&r.bottom>a.top+2)?1e5:0);if(s<bs){bs=s;best=o}}
@@ -4721,8 +4740,9 @@ function padNav(dir){const it=padItems(),cur=padCur(),sc=padScroller(),step=sc?M
 let padNext=null;// a screen can name the button to focus after a click that removed the focused one
 function padClick(){const cur=padCur();if(!cur){const it=padItems();if(it.length)padFocus(padDef(it));return}
  if(cur.disabled)return;if(!padVis(cur)){padFocus(cur);return}if(cur.type==='range')return;
+ if(cur.type==='text'){try{cur.focus({preventScroll:true})}catch(e){}deckText(cur);return}
  const m=mode,k=padKey(cur);padNext=null;cur.click();if(mode===m&&!cur.isConnected){PAD.key=padNext&&padFind(padNext)?padNext:k;padNext=null;PAD.kmode=m;PAD.cur=null;padCur()}}
-function pollPad(dt){if(typeof dt!=='number')dt=1/60;if(PAD.blocked)return;let gps=[];try{gps=navigator.getGamepads?(navigator.getGamepads()||[]):[]}catch(e){PAD.blocked=true;return}const pads=[];for(const g of gps)if(g&&g.connected)pads.push(g);let gp=pads[0]||null;
+function pollPad(dt){if(typeof dt!=='number')dt=1/60;if(PAD.blocked)return;if(deckTI){if(performance.now()-deckTI<DECK_TI_MAX)return;/* Steam keyboard open: its buttons are not game input */deckEnd(deckTok)}let gps=[];try{gps=navigator.getGamepads?(navigator.getGamepads()||[]):[]}catch(e){PAD.blocked=true;return}const pads=[];for(const g of gps)if(g&&g.connected)pads.push(g);let gp=pads[0]||null;
  // Co-op: the second pad plays player 2; with one pad, that pad plays player 2 and player 1 keeps keyboard and mouse.
  // Player 2 keeps its pad by gamepad index: if that pad disconnects, the other pad stays with player 1.
  const g2=P2&&wantTrack()!=='menu'?p2Pad(pads):null;if(g2&&pads.length>1){gp=pads.find(g=>g!==g2);PIN.p1=gp.index}
@@ -5756,7 +5776,7 @@ function drawTutMarker(){if(bnHold())return;const tg=tutTarget();if(!tg)return;l
 const typing=e=>{const t=e.target;return !!(t&&t.tagName==='INPUT'&&t.type==='text')};
 window.addEventListener('keydown',e=>{const k=(e.key||'').toLowerCase();if(!k)return;if(typing(e)){if(k==='escape'){e.target.blur();onPress(k)}else if(k==='enter')e.target.blur();return}if(k==='tab'||k===' '||k==='arrowup'||k==='arrowdown')e.preventDefault();if(!keys[k])onPress(k);keys[k]=true});
 window.addEventListener('keyup',e=>{const k=(e.key||'').toLowerCase();if(k)keys[k]=false});
-window.addEventListener('keydown',()=>setDev('kb'),true);window.addEventListener('pointerdown',e=>setDev(e.pointerType==='mouse'?'kb':'touch'),true);
+window.addEventListener('keydown',e=>{if(typing(e)&&(DECK||deckTI))return;/* Steam's keyboard typing into a field is not a switch to the keyboard */deckKb=true;setDev('kb')},true);window.addEventListener('pointerdown',e=>{deckKb=false;setDev(e.pointerType==='mouse'?'kb':'touch')},true);
 function pressL(){if(S.placing){tryPlace();return}mouse.l=true;if(!P.dead){const m=mw();if(P.tool===0)fire();else if(P.tool===2)placeBlock(m);else if(P.tool===3)placeTorch(m);else if(P.tool===4)throwBomb(m)}}
 cvs.addEventListener('mousedown',e=>{mouse.x=e.clientX/GZ;mouse.y=e.clientY/GZ;mouse.mt=performance.now();if(mode==='photo'){photoDrag={x:mouse.x,y:mouse.y,d:0};return}if(mode!=='play')return;
  const bt=(e.button===0&&e.ctrlKey)?2:e.button;if(bt===2&&e.button===0)mouse.ctrlR=true;
@@ -5979,7 +5999,7 @@ function coopTick(dt){const a=P1,b=P2;if(!b)return;b.maxHp=a.maxHp;if(b.hp>b.max
  const sx=cxOf(b)-cam.x,sy=cyOf(b)-cam.y,off=!a.dead&&!b.dead&&camFocus()===a&&(sx<-10||sx>VW+10||sy<-10&&!(b.y<SURF*TS)||sy>VH+10);b.offT=off?(b.offT||0)+dt:0;
  if(b.offT>4){b.offT=0;burst(cxOf(b),cyOf(b),'#8f7bff',14,140);b.x=a.x;b.y=a.y;b.vx=b.vy=0;b.inv=1;burst(cxOf(b),cyOf(b),'#8f7bff',14,140)}}
 // A small "P2" tag above player 2 so the players tell each other apart.
-function drawTag(){if(!P.p2||P.dead)return;const x=Math.round(cxOf(P)),y=Math.round(P.y-16);const tx=T('h_p2');ctx.font='bold 8px monospace';const w=Math.ceil(ctx.measureText(tx).width)+8;ctx.fillStyle='rgba(5,7,22,.7)';ctx.fillRect(x-w/2,y-6,w,10);ctx.fillStyle='#8f7bff';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(tx,x,y-1);ctx.textAlign='start';ctx.textBaseline='alphabetic'}
+function drawTag(){if(!P.p2||P.dead)return;const x=Math.round(cxOf(P)),y=Math.round(P.y-16);const tx=T('h_p2');ctx.font='bold 10px monospace';const w=Math.ceil(ctx.measureText(tx).width)+8;ctx.fillStyle='rgba(5,7,22,.7)';ctx.fillRect(x-w/2,y-7,w,12);ctx.fillStyle='#8f7bff';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(tx,x,y-1);ctx.textAlign='start';ctx.textBaseline='alphabetic'}
 function updatePlayer(dt){const I=P.inp,ML=I?I.l:mouse.l,MR=I?I.r:mouse.r,PLC=I?null:S.placing;P.drop=!!(I?I.down:(keys[KB.down]||keys.arrowdown||PAD.down));
  P.hurtFx=Math.max(0,P.hurtFx-dt*2);if(P.sporeT>0)P.sporeT=Math.max(0,P.sporeT-dt);
  if(P.dead){P.respawnT-=dt;if(P.respawnT<=0){P.dead=false;P.hp=P.maxHp;P.x=P.p2?core.x-22:core.x+core.w+8;P.y=core.y+core.h-P.h-2;P.vx=P.vy=0;P.inv=2;P.fuel=fuelMax();burst(P.x+7,P.y+17,'#3ef0c3',20,160)}return}
@@ -8154,7 +8174,8 @@ function frame(now){requestAnimationFrame(frame);HVC={};const raw=now-last,dt=Ma
 buildVillageArt();buildTraderArt();newRun();applyLang();setMode('menu');requestAnimationFrame(frame);
 // Test hook for the automated tests: exposed for local files / localhost (the Python tests) or with ?debug.
 // Hidden on a public website and in the Electron/Steam build (main.js adds ?debug for npm start and --dh-debug).
-if((!window.steamBridge&&(location.protocol==='file:'||/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)))||/[?&]debug\b/.test(location.search))window.__DH={get S(){return S},SKY_CEIL,setMode,skey,curN,slotN,lastPick,slotPick,slotDel,slotFix,clearSave,hasSave,modesUI,openModes,get RUN(){return RUN},SLOT_N,SLOT_MULTI,get P2PT(){return P2PT},photoPan,skyCeil,skyTop,skyHud,skyMeasure,get SKYB(){return SKYB},PN,get LTN(){return LTN},set LTN(v){LTN=v},ESPW,drawEnemy,drawBurrower,drawSky,get P(){return P},get P1(){return P1},get P2(){return P2},PIN,coopOn,coopFix,coopSet,coopUI,pollP2,pollPad,nearPl,get eshots(){return eshots},get drops(){return drops},cam,boom,render,setLang,saveMeta,get KB(){return KB},TRK,wantTrack,mstep,mprep,MUSIC,ensureAC,get AC(){return AC},get HRT(){return HRT},camFocus,pAim,mkP2,get core(){return core},get enemies(){return enemies},get stains(){return stains},get corpses(){return corpses},VOICE,VVOL,EVOICE,sfxPos,get HSTOP(){return HSTOP},hitStop,get parts(){return parts},hurtEnemy,get turrets(){return turrets},get mode(){return mode},get tiles(){return tiles},
+if(DECK)try{setDev('pad')}catch(e){}// Steam Deck: controller button labels from the start
+if((!window.steamBridge&&(location.protocol==='file:'||/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)))||/[?&]debug\b/.test(location.search))window.__DH={get S(){return S},DECK,deckText,get deckTI(){return deckTI},set deckTI(v){deckTI=v},DECK_TI_MAX,get deckKb(){return deckKb},openIntro,introGo,get introHelp(){return introHelp},padNav,padClick,get MODAL_OF(){return MODAL_OF},SKY_CEIL,setMode,skey,curN,slotN,lastPick,slotPick,slotDel,slotFix,clearSave,hasSave,modesUI,openModes,get RUN(){return RUN},SLOT_N,SLOT_MULTI,get P2PT(){return P2PT},photoPan,skyCeil,skyTop,skyHud,skyMeasure,get SKYB(){return SKYB},PN,get LTN(){return LTN},set LTN(v){LTN=v},ESPW,drawEnemy,drawBurrower,drawSky,get P(){return P},get P1(){return P1},get P2(){return P2},PIN,coopOn,coopFix,coopSet,coopUI,pollP2,pollPad,nearPl,get eshots(){return eshots},get drops(){return drops},cam,boom,render,setLang,saveMeta,get KB(){return KB},TRK,wantTrack,mstep,mprep,MUSIC,ensureAC,get AC(){return AC},get HRT(){return HRT},camFocus,pAim,mkP2,get core(){return core},get enemies(){return enemies},get stains(){return stains},get corpses(){return corpses},VOICE,VVOL,EVOICE,sfxPos,get HSTOP(){return HSTOP},hitStop,get parts(){return parts},hurtEnemy,get turrets(){return turrets},get mode(){return mode},get tiles(){return tiles},
  start,cont,startNight,tutTarget,pickPerk,buildFF,markDirty,get chests(){return chests},get lava(){return lava},get FF(){return FF},tick:n=>{for(let i=0;i<n;i++){if(mode!=='play')break;update(1/30)}},setModeRaw:m=>{mode=m},spawnAt,villageDawn,comfort,openNpc,openShop,buy,tryPlace,spawnEdge,upgradeTurret,sellTurret,keys,mouse,cam,endNight,save,readSave,get META(){return META},PERKS,QUESTS,VIL,DECO_DEF,perkPool,tStat,tCost,hurtPlayer,damageCore,gameOver,dayKey,openLab,openMap,openPhoto,closePhoto,openRecords,openCredits,seedCode,parseSeed,SKINS,get WS(){return WS},get LOWG(){return LOWG},set LOWG(v){LOWG=v},peaceDawn,questTick,get finds(){return finds},get bombs(){return bombs},FINDS,MAST,EDEF,throwBomb,takeFind,openMast,pickMast,waveFor,frostPulse,lobFire,openJournal,get ACH(){return ACH},NPCS,TQ,get eshots(){return eshots},get torches(){return torches},get explored(){return explored},reveal,perkRec,get perkOpts(){return perkOpts},bombSpot,T,KL,setDev,get INDEV(){return INDEV},get W(){return W},get H(){return H},get WSZ(){return WSZ},get surf(){return surf},WSIZES,worldCode,parseSize,newRun,load,get mini(){return mini},get HRT(){return HRT},get METS(){return METS},BSTYLES,cycleBlock,placeBlock,moveBody,get PAD(){return PAD},dayEventOf,stormNight,dayEvent,launchMeteor,traderOffers,TRADES,openNpc,nearNpc,STORM_BONUS,EVT,HEART,UPS,WDEF,fire,damageTile,breakTile,get drops(){return drops},hasRift,growWorld,
  get lights(){return lights},CROPS,RECIPES,openFarm,nearFarm,talkPick,plantCrop,harvestPlot,cook,canCook,mealFx,plotX,plotGY,fireX,farmFix,get fmAt(){return fmAt},renderShop,hud,CURSES,curseBonus,curseWave,weekKey,weekSeed,weekCurses,playerLightR,calcShards,expireWeekly,weeklyScore,openModes,
  get SHOP(){return SHOP},HINT,HINTS,hintTick,hintsOn,TIPS,showTip,openHelp,openIntro,padItems,demoEnd,openLink,placeFreeBolt,txtMul,get TXS(){return TXS},linkUI,openStore,get DEMO(){return DEMO},skinFx,skinFix,wornSkin,shopCall,shopInit,openTopup,closeTopup,renderTopup,openGemShop,openPreview,SHOP_PV,SHOP_BV,bunList,bunSave,bunState,LINKS,tuBuy,get tuPrev(){return tuPrev},gemLeft,SHOP_MS,F,set shopReMs(v){shopReMs=v},fmtPrice,renderLab,gemSkin,get CHAR(){return CHAR},SKINSETS,CHARSETS,get bullets(){return bullets},get shells(){return shells},WFIRE,wStat,TDEF,openMBook,closeMBook,mbKills,MB_ORDER,MB_TR,L,bossNight,ESPR,ICON,get mbSel(){return mbSel},get NST(){return NST},EDEF,HEART,onPress,heartDie,

@@ -51,6 +51,11 @@ contextBridge.exposeInMainWorld('steamBridge', {
   // Wishlist on Steam: a store page link opens in the Steam overlay; any other https link opens in the browser.
   openStore: (url) => ipcRenderer.invoke('link:store', String(url || '')),
   demo: process.argv.includes('--dh-demo'),
+  // Steam Deck (main.js IS_DECK): the game then starts with controller button labels.
+  isDeck: () => { try { return ipcRenderer.sendSync('steam:deck') === true; } catch (e) { return false; } },
+  // Steam's on-screen keyboard for a text field: resolves with the entered text, or null (cancelled, or no Steam keyboard).
+  // rect = the field in physical pixels {x,y,w,h}, for the floating keyboard when the full-screen one cannot open.
+  textInput: (desc, max, text, rect) => ipcRenderer.invoke('steam:textInput', { desc: String(desc || ''), max: Number(max) || 32, text: String(text || ''), rect: rect && typeof rect === 'object' ? { x: +rect.x, y: +rect.y, w: +rect.w, h: +rect.h } : null }).catch(() => null),
   logError: (text) => ipcRenderer.send('log:error', String(text).slice(0, 4000)),
   // Gems shop (v1.6, docs/SHOP.md). Steam and the shop server are reached from main.js; every call resolves
   // with a result ({enabled, owned, gems} for info, {ok:true, ...} or {ok:false, error} for the others).

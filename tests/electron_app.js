@@ -2,7 +2,7 @@
 // "fresh machine" restore from the Steam Cloud file, and a save deleted in the cloud file staying deleted), the Settings fullscreen toggle drives
 // win.setFullScreen, the window.__DH test hook is hidden unless debugging, the Quit button
 // closes the app, game errors are written to userData/logs/errors.log, and the gems shop bridge is there but off
-// (no Steam, shop.json url empty).
+// (no Steam, shop.json url empty), and the Steam Deck bridge (isDeck, textInput; a SteamDeck=1 start goes fullscreen).
 //
 //   npm run test:electron                          # dev run (electron .)
 //   node tests/electron_app.js --exe <path-to-exe> # packaged build, __DH must be hidden
@@ -31,13 +31,13 @@ function check(name, ok, detail) {
   if (!ok) failures.push(name);
 }
 
-async function launch(label) {
+async function launch(label, opt = {}) {
   const args = [...(exe ? [] : [root]), ...sandboxArgs, ...(debugFlag ? ['--dh-debug'] : [])];
   const app = await _electron.launch({
     executablePath: exe || require('electron'),
     args,
     cwd: exe ? path.dirname(exe) : root,
-    env: { ...process.env, DEEPHOLD_USER_DATA: userData },
+    env: { ...process.env, SteamDeck: '', DEEPHOLD_USER_DATA: opt.userData || userData, ...(opt.env || {}) },
     timeout: 60000
   });
   const win = await app.firstWindow();
@@ -74,6 +74,9 @@ async function closeSettings(win) { await win.click('#setClose'); await win.wait
   check('steamBridge.shop.open() -> off (the game window is accepted, the shop is off)', !!shopOpen && shopOpen.ok === false && shopOpen.error === 'off', shopOpen);
   const shopBad = await win.evaluate(async () => [await window.steamBridge.shop.buy('../g500'), await window.steamBridge.shop.unlock({ id: 'aurora' }), await window.steamBridge.shop.open('fr')]);
   check('steamBridge.shop rejects bad arguments', shopBad.every((x) => x && x.ok === false && x.error === 'bad'), shopBad);
+  // Steam Deck bridge: not a Deck here, and with no Steam the on-screen keyboard answers null (the field keeps its text).
+  check('steamBridge.isDeck() -> false off the Deck', (await win.evaluate(() => window.steamBridge.isDeck())) === false);
+  check('steamBridge.textInput() without Steam -> null', (await win.evaluate(() => window.steamBridge.textInput('World code', 14, 'abc', { x: 1, y: 2, w: 3, h: 4 }))) === null);
   check(`__DH ${expectHook ? 'available' : 'hidden'}`, (await win.evaluate(() => typeof window.__DH)) === (expectHook ? 'object' : 'undefined'));
   check('menu visible', await win.isVisible('#startBtn'));
   check('Quit button shown in the app', await win.isVisible('#mQuitBtn'));
@@ -185,6 +188,15 @@ async function closeSettings(win) { await win.click('#setClose'); await win.wait
   const mainUrl = await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].webContents.getURL());
   check('navigation away from the game is blocked', mainUrl === navUrl, mainUrl);
   await app.close().catch(() => {});
+
+  // ---------- Run 5: Steam Deck (SteamDeck=1, as Steam sets it there), first start on this machine ----------
+  const deckData = fs.mkdtempSync(path.join(os.tmpdir(), 'deephold-deck-'));
+  ({ app, win } = await launch('deck', { userData: deckData, env: { SteamDeck: '1' } }));
+  check('Deck: steamBridge.isDeck() -> true', (await win.evaluate(() => window.steamBridge.isDeck())) === true);
+  check('Deck: starts fullscreen', await isFull(app));
+  if (expectHook) check('Deck: prompts start on controller buttons', (await win.evaluate(() => window.__DH.INDEV)) === 'pad');
+  await app.close().catch(() => {});
+  fs.rmSync(deckData, { recursive: true, force: true });
 
   fs.rmSync(userData, { recursive: true, force: true });
   if (errors.length) console.log(errors.join('\n'));
