@@ -111,7 +111,8 @@ async def main():
         check('Store All asks first, naming the turrets and blocks in plain words, not as a danger',a['mode']=='ask' and a['t']==f"2 turrets go to Storage. You get {pre['nb']} Blocks back. Turrets keep their level and can be placed again for free." and not a['red'],a)
         await ev("()=>{document.getElementById('askNo').click()}");await pg.wait_for_timeout(100)
         check('Cancel changes nothing',await ev("()=>__DH.turrets.length")==2 and await ev("()=>__DH.mode")=='shop')
-        await pg.click('#bagW [data-bag="all"]');await pg.wait_for_timeout(150)
+        # a JS click here: a mouse click can land late, after Store All moved the Storage panel, and hit a PLACE button
+        await ev("()=>document.querySelector('#bagW [data-bag=\"all\"]').click()");await pg.wait_for_timeout(150)
         await ev("()=>{document.getElementById('askYes').click()}");await pg.wait_for_timeout(150)
         # the base was dug, so a second dialog offers Restore Ground (tests/fill.py); Cancel keeps the natural tiles as they are here
         fo=await ev("()=>({mode:__DH.mode,t:document.getElementById('askT').textContent,n:__DH.fillPlan().n})")
