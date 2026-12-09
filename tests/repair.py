@@ -236,6 +236,12 @@ async def main():
         r=await ev("()=>{const D=__DH;D.setLang('ru');const a=[1,2,5].map(n=>D.PN('rp_n',n));D.setLang('en');return a}")
         check('Russian plural forms',r==['1 трещина','2 трещины','5 трещин'],r)
 
+        # ---- a turret that fell into the hole when the block under it broke: the block comes back and the turret goes back on top
+        await ev(START,805)
+        r=await ev("""()=>{const D=__DH,W=D.W,x=__R.cc()+12,g=__R.gy(x),i1=g*W+x,i2=(g-1)*W+x;D.tiles[i1]=8;D.tiles[i2]=8;D.markDirty(x,g);D.markDirty(x,g-1);
+          const t=D.makeTurret('bolt',x,g-2);D.turrets.push(t);__R.hit(x,g-1);__R.hit(x,g);D.tick(3);const fell=t.ty;D.S.ore.b=10;D.S.ore.c=0;D.core.hp=D.core.maxHp;
+          const p=D.repairPlan();const res=D.repairDo();return{fell,g,rbN:p.rbN,b:res&&res.b,t1:D.tiles[i1],t2:D.tiles[i2],ty:t.ty,lost:D.S.lost.length,nt:D.turrets.length}}""")
+        check('a turret that fell into the hole: both blocks come back and the turret stands on top again',r['fell']==r['g'] and r['rbN']==2 and r['b']==2 and r['t1']==8 and r['t2']==8 and r['ty']==r['g']-2 and r['lost']==0 and r['nt']==1,r)
         await ev("()=>{__DH.setModeRaw('menu')}")
         print(errs or 'NO PAGE ERRORS')
         if errs: fails.append('page errors')
