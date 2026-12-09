@@ -379,6 +379,27 @@ async def main():
               const res={lang:D.LANG,over,ovs,oneLine,am,aover,sw:document.documentElement.scrollWidth<=vw};D.closeShop();D.setModeRaw('menu');return res}""",[lang,vw])
             check(f'Storage panel and Store All dialog fit at {vw}x{vh} in {lang}',r['over']==0 and r['sw'] and r['lang']==lang and r['oneLine'] and r['am']=='ask' and r['aover']==0,r)
 
+        # a villager moving in clears the house rectangle: built blocks come back as Blocks, a turret there goes to Storage,
+        # remembered (lost) blocks inside are forgotten so Repair never builds into the house
+        va=await ev("""()=>{const D=__DH;localStorage.removeItem('deephold_save');D.META.sel.mode='cozy';D.start(781,'m');D.S.tip=null;D.TQ.length=0;
+          const B=D.BSTYLES[0][1],cc=Math.floor((D.core.x+D.core.w/2)/D.TS),col=cc+D.VIL.brann.dx,gy=D.topSolid(col);
+          D.tiles[(gy-1)*D.W+col+1]=B;D.tiles[(gy-2)*D.W+col+1]=B;D.tiles[(gy-1)*D.W+col+3]=B;D.turrets.length=0;D.turrets.push(D.makeTurret('bolt',col-2,gy-1,1));
+          D.S.bag=[];D.S.lost=[[(gy-1)*D.W+col+2,B],[(gy+30)*D.W+col,B]];const b0=D.S.ore.b;D.arrive('brann');
+          return[D.S.ore.b-b0,D.turrets.length,D.S.bag.length,D.S.bag[0]&&D.S.bag[0].type,D.S.lost.length,!!D.S.vil.brann]}""")
+        check('a villager moving in gives built blocks back, puts a turret there in Storage, forgets lost blocks in the house',va==[3,0,1,'bolt',1,True],va)
+
+        # keyboard only: in an ask() dialog Tab and the arrows move between Cancel and the confirm button (Enter presses the focused one)
+        await pg.set_viewport_size({'width':1280,'height':800})
+        await ev("""()=>{const D=__DH;D.setLang('en');localStorage.removeItem('deephold_save');D.META.sel.mode='cozy';D.start(783,'m');D.S.tip=null;D.TQ.length=0;
+          if(!D.turrets.length)D.turrets.push(D.makeTurret('bolt',5,5,1));D.openShop();document.querySelector('#bagW [data-bag="all"]').click();document.getElementById('askNo').focus()}""")
+        kf=[await ev("()=>__DH.mode")]
+        for key in ['Tab','Tab','ArrowRight','ArrowLeft']:
+            await pg.keyboard.press(key);kf.append(await ev("()=>document.activeElement&&document.activeElement.id"))
+        await pg.keyboard.press('Escape');await pg.wait_for_timeout(100)
+        kf.append(await ev("()=>__DH.mode"))
+        check('ask(): Tab and the arrow keys move the focus between Cancel and confirm',kf==['ask','askYes','askNo','askYes','askNo','shop'],kf)
+        await ev("()=>{const D=__DH;D.closeShop();D.setModeRaw('menu')}")
+
         if errs: print('\n'.join(errs[:10]))
         await b.close()
         print('\nNO ERRORS' if not fails and not errs else f'\nFAILED: {len(fails)} checks, {len(errs)} errors')

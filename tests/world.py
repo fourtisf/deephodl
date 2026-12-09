@@ -288,6 +288,11 @@ async def main():
             n.x=hx;n.tx=hx;n.wait=99;D.P.x=(cc+7)*TS+10-D.P.w/2;D.P.y=g*TS-D.P.h-1;D.P.vx=0;D.P.vy=0;D.tick(5);out[k]=D.nearNpc()}
           return out}""")
         check("over a pit at the Trader's spot, the player on a brick or platform hatch can still talk to the Trader",th=={'brick':'trader','platform':'trader'},th)
+        # chunk canvases far from the camera are freed (memory in long games); near ones stay, freed ones are redrawn on demand
+        ck=await ev("""()=>{const D=__DH,C=D.chunks,n=C.length;for(const c of C)if(!c.cv){c.cv=document.createElement('canvas');c.g=c.cv.getContext('2d');c.dirty=false}
+          D.chunkEvict(D.cam.x,D.cam.y);const live=C.filter(c=>c.cv).length,fr=C.filter(c=>!c.cv).every(c=>c.dirty);return{n,live,fr,keep:D.CHUNK_KEEP}}""")
+        check('far chunk canvases are freed and marked for a redraw',ck['live']<ck['n']*.7 and ck['fr'],ck)
+        await pg.wait_for_timeout(300)
 
         await b.close()
         print('\nERRORS:',errs if errs else 'NO ERRORS' if not fails else '')

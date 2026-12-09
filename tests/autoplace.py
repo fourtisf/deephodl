@@ -116,6 +116,8 @@ async def main():
         # ---- the Core is still reachable through the flow field (bricks can be dug), a night works
         r=await ev("""()=>{const D=__DH,W=D.W;D.buildFF();const F=D.FF,ed=[2,W-3].map(x=>F[(D.topSolid(x)-1)*W+x]);let inf=0;for(let x=1;x<W-1;x++){const y=D.topSolid(x)-1;if(y>0&&!(F[y*W+x]<1e8))inf++}return{ed,inf}}""")
         check('the flow field reaches the Core from both world edges and every surface cell (nothing sealed off)',all(v<1e8 for v in r['ed']) and r['inf']==0,r)
+        # no villager moves in at this dawn (a new house clears its rectangle and would hand blocks/turrets back: tests/rebuild.py)
+        await ev("()=>{const D=__DH;window.__vc={};for(const id in D.VIL){window.__vc[id]=D.VIL[id].cond;D.VIL[id].cond=()=>false}}")
         r=await ev("""()=>{const D=__DH;D.setModeRaw('play');D.core.maxHp=D.core.hp=1e9;D.startNight(false);const seen=new Set();let near=0,hit=0;
           for(let i=0;i<30*120&&D.S.phase==='night';i++){D.P.inv=1e9;D.tick(1);for(const e of D.enemies){if(!seen.has(e)){seen.add(e);e.hp=e.maxHp=1e5}
             if(Math.abs(e.x+e.w/2-D.core.x-D.core.w/2)<16*20||D.turrets.some(t=>Math.abs(t.x-e.x)<3*20&&Math.abs(t.y-e.y)<3*20))near++;if(e.hp<1e5)hit=1}if(near>30&&hit)break}
@@ -125,6 +127,7 @@ async def main():
         await ev("()=>{const D=__DH;D.setModeRaw('play');if(D.mode==='perk'||D.S.perkDue){try{D.pickPerk(0)}catch(e){}}D.setModeRaw('play')}")
         ph=await ev("()=>__DH.S.phase")
         check('back to day after the night',ph=='day',ph)
+        await ev("()=>{const D=__DH;for(const id in window.__vc)D.VIL[id].cond=window.__vc[id]}")
 
         # ---- pressing it again adds nothing; Store All gives everything back
         r=await ev("()=>{const D=__DH;D.setModeRaw('play');const b=D.S.ore.b;const x=D.autoPlace();return{x,b:D.S.ore.b-b}}")

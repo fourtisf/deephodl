@@ -103,6 +103,10 @@ async def main():
         check('Credits opens with a button focused',await ev("()=>__DH.mode==='cred'&&document.activeElement&&document.activeElement.closest('#cred')!==null"),await ev("()=>__DH.mode"))
         await tap(B);await pg.wait_for_timeout(200)
         check('B closes the Credits',await ev("()=>__DH.mode")=='menu',await ev("()=>__DH.mode"))
+        # Photo mode names the controller (stick, A/B) while the controller is in use, the drag/tap text on touch
+        ph=await ev("""()=>{const D=__DH;localStorage.removeItem('deephold_save');D.META.sel.mode='cozy';D.start(4242,'m');D.setModeRaw('play');D.openPhoto();const a=document.getElementById('photoTip').textContent;D.closePhoto();
+          D.setDev('touch');D.openPhoto();const t=document.getElementById('photoTip').textContent;D.closePhoto();D.setDev('pad');D.setModeRaw('menu');return[a,t,D.F('pm_tip_p',{s:'LS',a:'A',b:'B'}),D.T('pm_tip_t')]}""")
+        check('Photo mode tip names the controller on a pad and the drag/tap text on touch',ph[0]==ph[2] and ph[1]==ph[3],ph)
         # keyboard brings keyboard prompts back
         await pg.keyboard.press('Shift');await pg.wait_for_timeout(100)
         check('keyboard switches the prompts back',await ev("()=>__DH.INDEV")=='kb' and '<kbd>B</kbd>' in await ev("()=>__DH.T('tu_1')"))

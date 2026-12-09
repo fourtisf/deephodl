@@ -258,6 +258,17 @@ async def main():
         check('2 Copper restore the bottom 8 cells of a 15-deep shaft: the filled cells are one block at the bottom, the top stays open',r['n']==15 and r['o']['n']==8 and r['fs']==7 and r['below'] and r['top']==0,r)
         check('the drop at the bottom of the shaft ends up on the new ground, in the open shaft',r['open'] and r['drY']<r['ground'],r)
 
+        # ---- audit R1: a body moved up out of a roofed pocket (fillOut) checks every column its box covers, not only the centre one
+        await ev(START,[782,'m'])
+        r=await ev("""()=>{const D=__DH,W=D.W,cc=__F.cc(),xs=cc+20,h=D.surf[xs],sh=[];for(let d=0;d<=14;d++)sh.push([xs,h+d]);__F.dig(sh);
+          for(const x of [xs,xs+1])for(let d=15;d<=17;d++){D.tiles[(h+d)*W+x]=3;D.markDirty(x,h+d)}
+          const tn=[];for(let x=xs-1;x<=xs+1;x++)for(let d=18;d<=19;d++)tn.push([x,h+d]);__F.dig(tn);for(const x of [xs,xs+1]){D.tiles[(h+20)*W+x]=3;D.markDirty(x,h+20)}
+          D.tiles[(h-1)*W+xs+1]=3;D.markDirty(xs+1,h-1);
+          const P=D.P1;P.x=xs*20+10;P.y=(h+20)*20-P.h-.01;P.vx=P.vy=0;D.S.ore.c=1000;const o=D.fillDo();
+          const x0=Math.floor(P.x/20),x1=Math.floor((P.x+P.w-1)/20),y0=Math.floor(P.y/20),y1=Math.floor((P.y+P.h-1)/20);let emb=[];
+          for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++)if(D.solid(x,y))emb.push([x,y]);return{n:o&&o.n,x0,x1,row:Math.floor((P.y+P.h)/20)-h,emb}}""")
+        check('Restore Ground: a player straddling two columns, lifted out of a roofed tunnel, never ends up inside the rock of the other column',r['x1']>r['x0'] and r['row']<0 and not r['emb'],r)
+
         # ---- languages: the dialog and the button in every language, no hard-coded English
         for lg in LANGS:
             t=await ev("""(lg)=>{const D=__DH;D.setLang(lg);return{b:D.T('fl_btn'),n:D.PN('fl_n',5),t:D.F('fl_ask_t',{n:D.PN('fl_n',5),c:'2 '+D.T('r_c')})}}""",lg)

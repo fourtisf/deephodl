@@ -71,9 +71,11 @@ async def main():
         await ev(SETUP,[4242,'cozy','m'])
         await ev(BUILD)
         await ev("()=>{const D=__DH;D.S.day=10;D.tick(75);const b=D.ptBox();D.P1.x=b.x+b.w/2-7;D.P1.y=b.y+b.h-D.P1.h-2;D.P1.vx=0;D.tick(3)}")
-        r=await ev("()=>{const D=__DH;const near=D.nearPortal(),tp=D.talkPick();D.onPress(D.KB.talk);const m=D.mode,c=[...document.querySelectorAll('#ptList .owc')],img=c.map(x=>x.querySelector('img').src.slice(0,22));"
-                   "const btn=[...document.querySelectorAll('#ptList [data-ow]')].map(x=>x.dataset.ow);D.onPress('escape');return{near,tp,m,n:c.length,img,btn,after:D.mode}}")
+        r=await ev("async()=>{const D=__DH;const near=D.nearPortal(),tp=D.talkPick(),t0=performance.now();D.onPress(D.KB.talk);const ms=performance.now()-t0,m=D.mode,ph0=document.querySelectorAll('#ptList img.ph').length;"
+                   "for(let i=0;i<200&&document.querySelector('#ptList img.ph');i++)await new Promise(r=>setTimeout(r,25));const c=[...document.querySelectorAll('#ptList .owc')],img=c.map(x=>x.querySelector('img').src.slice(0,22)),ph=document.querySelectorAll('#ptList img.ph').length;"
+                   "const btn=[...document.querySelectorAll('#ptList [data-ow]')].map(x=>x.dataset.ow);D.onPress('escape');return{near,tp,m,ms:Math.round(ms),ph0,ph,n:c.length,img,btn,after:D.mode}}")
         check('{K_talk} at the portal opens "Choose a world" with 3 worlds (thumbnails from the world art, Travel buttons); Esc closes',r['near'] and r['tp']=={'po':1} and r['m']=='portal' and r['n']==3 and all(i.startswith('data:image/png') for i in r['img']) and r['btn']==['0','1','2'] and r['after']=='play',r)
+        check('first open shows placeholders at once and generates the worlds afterwards, one per step (no 3-world stall in the click)',r['ph0']==3 and r['ph']==0,r)
         await ev("()=>{__DH.openPortal()}")
         await pg.wait_for_timeout(450)
         await pg.screenshot(path=str(OUT/'worlds_portal_screen.png'))

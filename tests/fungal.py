@@ -141,8 +141,9 @@ async def main():
         pick=await ev("""()=>{const D=__DH,o=D.S.gcap[0],s0=D.S.seeds.glow|0;D.P.x=o.x*20+3;D.P.y=(o.y+1)*20-D.P.h-.5;D.P.vx=D.P.vy=0;D.tick(2);const a=[o.g,(D.S.seeds.glow|0)-s0];D.tick(5);a.push((D.S.seeds.glow|0)-s0);return a}""")
         check('walking over a Glowcap picks it once and gives 1 Glowcap seed',pick==[1,1,1],pick)
         sv=await ev("""()=>{const D=__DH;D.P.x=D.core.x+60;D.P.y=D.core.y+D.core.h-D.P.h-2;D.save();const raw=JSON.parse(localStorage.getItem('deephold_save'));D.setModeRaw('menu');D.load('cz');D.setModeRaw('play');
-          return{saved:Array.isArray(raw.S.gcap)&&raw.S.gcap.length,picked:D.S.gcap.filter(o=>o.g).length,n:D.S.gcap.length,FUNGW:D.FUNGW,fx:Array.from(D.FX).reduce((a,b)=>a+b,0)}}""")
+          return{saved:Array.isArray(raw.S.gcap)&&raw.S.gcap.length,picked:D.S.gcap.filter(o=>o.g).length,n:D.S.gcap.length,FUNGW:D.FUNGW,fx:Array.from(D.FX).reduce((a,b)=>a+b,0),gc:D.GCAP.length}}""")
         check('picked Glowcaps are saved with the game and stay picked after loading',sv['saved']>0 and sv['picked']==1 and sv['n']==sv['saved'] and sv['FUNGW'] and sv['fx']==80,sv)
+        check('after loading, no Glowcap points are left over from the throwaway world (GCAP empty; S.gcap holds them)',sv['gc']==0,sv)
         # an older save: no gcap field and no fungal tiles
         old=await ev("""()=>{const D=__DH,raw=JSON.parse(localStorage.getItem('deephold_save'));delete raw.S.gcap;const t=D.b64ToU8(raw.tiles);let n=0;for(let i=0;i<t.length;i++)if(t[i]===D.MYCO||t[i]===D.SPORE){t[i]=3;n++}raw.tiles=D.u8ToB64(t);
           localStorage.setItem('deephold_save',JSON.stringify(raw));D.setModeRaw('menu');const ok=D.load('cz');D.setModeRaw('play');let m=0;for(let i=0;i<D.tiles.length;i++)if(D.tiles[i]===D.MYCO||D.tiles[i]===D.SPORE)m++;

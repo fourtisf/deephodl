@@ -114,6 +114,9 @@ async def main():
         check('Ember Pie: 1 Sunroot + 1 Glowcap + 3 Copper, +25 max health',pie['max']==125 and pie['hp']==125 and pie['c']==3 and pie['cr']==[6,6],pie)
         check('Ember Pie ends at dawn without killing the player or leaving health above the max',pie['after']==[100,100] and pie['low']==[3,100] and pie['mid']==[100,100] and pie['well']==[100,100],pie)
         check('a meal that replaces Ember Pie (after Yes) takes the bonus back',pie['ask']=='ask' and pie['swap']==[100,'stew'],[pie['ask'],pie['swap']])
+        # player 2 joining during an Ember Pie does not keep the bonus
+        p2=await ev("""()=>{const D=__DH;D.S.meal=null;D.P.hp=D.P.maxHp=100;D.cook('pie');const q=D.mkP2();const m=q.maxHp;D.villageDawn();return {p2:m,p1:D.P.maxHp}}""")
+        check('player 2 made during an Ember Pie gets the max health without the meal bonus; the bonus ends on player 1',p2['p2']==100 and p2['p1']==100,p2)
         # Rift Jam: turrets +15% damage until dawn
         jm=await ev("""()=>{const D=__DH,T=D.tiles,W=240,c=Math.floor((D.core.x+D.core.w/2)/20)+12;let y=0;while(!T[y*W+c])y++;D.openShop();D.buy('t:bolt');D.mouse.x=c*20+10-D.cam.x;D.mouse.y=(y-1)*20+10-D.cam.y;D.tryPlace();D.setModeRaw('play');
           const t=D.turrets[D.turrets.length-1],d0=D.tStat(t).dmg;D.cook('jam');const d1=D.tStat(t).dmg;D.startNight(false);const d2=D.tStat(t).dmg,meal=D.S.meal&&D.S.meal.id;D.enemies.length=0;D.S.spawnQ=[];D.tick(40);

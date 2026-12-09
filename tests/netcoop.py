@@ -76,6 +76,12 @@ async def main():
         check('2. sync: tiles, size, ore, day, phase, turrets and Core are equal',sa==sb,[sa,sb])
         hp2=await ea("()=>{const D=__DH;return[!!D.P2,D.P2&&D.P2.net,D.P2&&D.P2.inp===D.NIN,D.coopOn()]}")
         check('host: the guest is player 2 with network input',hp2==[True,1,True,True],hp2)
+        cx=await ea("()=>{const D=__DH,d=JSON.parse(D.netWorld().s);return[d.core.x,d.core.y,D.core.x,D.core.y]}");cg=await eb("()=>[__DH.core.x,__DH.core.y]")
+        check('   the world packet carries the Core position and the guest uses it',cx[0]==cx[2] and cx[1]==cx[3] and cg==cx[2:],[cx,cg])
+        # a stale Daily save of the guest's own is paid once, after the session (never again on every menu refresh)
+        ex=await eb("""()=>{const D=__DH,d=JSON.parse(localStorage.getItem('deephold_save'));d.S.cozy=false;d.S.daily='2000-01-01';d.S.day=6;localStorage.setItem('deephold_save_dy',JSON.stringify(d));
+          const s0=D.META.shards;D.refreshMenu();D.refreshMenu();const s1=D.META.shards;localStorage.removeItem('deephold_save_dy');return[s0,s1]}""")
+        check('   guest: a stale Daily save pays nothing while in a session',ex[0]==ex[1],ex)
         gp=await eb("()=>{const D=__DH;return[D.P1===D.P,!!D.P2,D.P2&&D.P2.net,D.RUN.sl]}")
         check('guest: local avatar is P1, the host avatar is P2; RUN untouched',gp[0] and gp[1] and gp[2]==2,gp)
         # ---- 3. guest moves ----
@@ -290,6 +296,15 @@ async def main():
         oa=await ea("()=>JSON.stringify(__DH.S.ore)")
         await ea("()=>{__DH.netOnCmd({c:'buy',id:'w:nosuch'});__DH.netOnCmd({c:'buy',id:'u:nosuch'});__DH.netOnCmd({c:'buy',id:'v:nosuch'})}")
         check('   unknown Shop ids from the guest change nothing and throw nothing',await ea("()=>JSON.stringify(__DH.S.ore)")==oa and await ea("()=>!__DH.netBuyOk('w:nosuch')&&__DH.netBuyOk('w:scatter')&&__DH.netBuyOk('u:vit')"))
+        # prototype keys ('constructor', '__proto__') from a modified guest pass no table lookup
+        pk=await ea("""()=>{const D=__DH,c=Math.floor(D.core.x/D.TS);let v=null;for(let d=4;d<40&&!v;d++)for(const x of [c+d,c-d]){for(let y=2;y<D.H-2;y++)if(D.validTurretCell(x,y)){v=[x,y];break}if(v)break}
+          const n0=D.turrets.length,o0=JSON.stringify(D.S.ore),w0=JSON.stringify(D.S.owned);
+          for(const k of ['constructor','__proto__','hasOwnProperty'])D.netOnCmd({c:'tbuy',k,tx:v[0],ty:v[1]});
+          const m=D.makeTurret('bolt',v[0],v[1],3,null,null,'constructor').m;
+          return{t:D.turrets.length===n0,o:JSON.stringify(D.S.ore)===o0,w:JSON.stringify(D.S.owned)===w0,m:m===undefined,
+           b:!D.netBuyOk('w:constructor')&&!D.netBuyOk('v:__proto__')&&!D.netBuyOk('w:hasOwnProperty'),
+           bf:D.bagFix([{type:'constructor'},{type:'bolt'}]).length===1}}""")
+        check('   prototype keys from the guest (tbuy, buy, mastery, bag) are refused',all(pk.values()),pk)
         # lifetime achievements stay the host's
         await ea("()=>{const D=__DH;D.META.st.kills=5000;for(const id of ['k1000','bur50','mender','bomb','elite10'])D.achv(id);D.achv('k100')}")
         ok=await until(B,"()=>!!__DH.META.ach.k100",3000)
@@ -386,6 +401,15 @@ async def main():
         ok=await until(B,"()=>__DH.NET.st==='on'&&__DH.mode==='play'",15000)
         await A.wait_for_timeout(800)
         check('   rejoin works and the worlds match again',ok and await ea(hs)==await eb(hs) and await ea("()=>!!__DH.P2&&__DH.P2.net===1"))
+        # joining again while already a guest (a second invite): the guest's own save is never overwritten by a blank world
+        await eb("()=>__DH.netJoin('relay')")
+        await until(B,"()=>__DH.NET.st==='on'&&__DH.mode==='play'",15000)
+        bkr=await eb(KEYS)
+        check('   a second join while a guest leaves the guest keys untouched',norm(bkr)==norm(bk0),[k for k in set(bk0)|set(bkr) if norm(bk0).get(k)!=norm(bkr).get(k)])
+        ok=await until(B,"()=>__DH.NET.st==='on'&&__DH.mode==='play'",15000)
+        if not ok:
+            await eb("()=>{__DH.netLeave();__DH.netJoin('relay')}");ok=await until(B,"()=>__DH.NET.st==='on'&&__DH.mode==='play'",15000)
+        check('   ... and the guest is in a session again',ok)
         # ---- 14 (phase 1 part): a night banner arrives in the guest's language ----
         await eb("()=>__DH.setLang('de')")
         await eb("()=>{if(!__DH.NET.rdy)__DH.nightKey()}");await A.wait_for_timeout(400)
@@ -402,6 +426,10 @@ async def main():
         ok=await until(B,"()=>__DH.mode==='over'&&!__DH.NETG",5000)
         ov=await eb("()=>[__DH.mode,document.getElementById('overSub').textContent.length>3,__DH.NET.role]")
         check('   host game over: the guest sees the game over screen and the session ends',ok and ov[0]=='over' and ov[1] and ov[2] is None,ov)
+        await eb("()=>window.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter'}))")
+        ag=await eb("()=>__DH.mode")
+        check('   the guest presses Enter on that screen: the mode picker opens, no save is deleted',ag=='modes' and 'deephold_save' in await eb(KEYS),ag)
+        await eb("()=>{__DH.setModeRaw('over');__DH.NET.gov=1}")
         await eb("()=>document.getElementById('againBtn').click()")
         ag=await eb("()=>__DH.mode")
         check('   the guest presses New game on that screen: the mode picker opens, no save is deleted',ag=='modes' and 'deephold_save' in await eb(KEYS),ag)
@@ -409,7 +437,9 @@ async def main():
         bk2=await eb(KEYS)
         check('7. the guest keys are byte-identical after a game over (profile: only forwarded achievements)',norm(bk2)==norm(bk0) and 'night1' in achs(bk2) and 'hero10' not in achs(bk2),[k for k in set(bk0)|set(bk2) if norm(bk0).get(k)!=norm(bk2).get(k)])
         # ---- 10. host leaves ----
-        await ea(SETUP,[9]);await ea("()=>__DH.netHost('relay')");await eb("()=>{__DH.setMode('menu');__DH.netJoin('relay')}")
+        await ea(SETUP,[9]);await ea("()=>__DH.netHost('relay')")
+        pj=await eb("()=>{const D=__DH;D.setMode('menu');D.netJoin('relay');const st=D.NET.st;D.cont();const m1=D.mode;D.openModes();const m2=D.mode;window.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter'}));return[st,m1,m2,D.mode,document.getElementById('toast').textContent===D.T('nc_conn')]}")
+        check('10. while a join is pending the menu does not start or load a game',pj==['conn','menu','menu','menu',True],pj)
         ok=await until(B,"()=>__DH.NET.st==='on'&&__DH.mode==='play'",15000)
         await ea("()=>__DH.setMode('menu')")
         ok2=await until(B,"()=>__DH.mode==='menu'&&!__DH.NETG",5000)
@@ -425,7 +455,11 @@ async def main():
             await ea(SETUP,[9]);await ea("()=>__DH.netHost('relay')");await eb("()=>{__DH.setMode('menu');__DH.netJoin('relay')}")
             ok=await until(B,"()=>__DH.NET.st==='on'&&__DH.mode==='play'",15000)
             if why=='win': await ea("()=>__DH.setMode('win')")
-            else: await ea("()=>{const D=__DH;D.S.day=12;D.tick(75);D.villageDawn();D.setModeRaw('play');D.owTravel(0)}")
+            else:
+                # the portal refuses while a guest is in (also when the screen was open before the guest joined)
+                rf=await ea("()=>{const D=__DH;D.S.day=12;D.tick(75);D.villageDawn();D.setModeRaw('portal');const r=D.owTravel(0);return[r,!!D.AWAY,D.mode,document.getElementById('toast').textContent===D.T('nc_away')]}")
+                check('   host with a guest: Go in the portal screen is refused (nc_away), the screen closes',rf==[False,False,'play',True],rf)
+                await ea("()=>{const D=__DH;D.NET.peer=false;D.owTravel(0);D.NET.peer=true}")
             ok2=await until(B,"()=>__DH.mode==='menu'&&!__DH.NETG",5000)
             r12.append([ok,ok2,await eb(f"()=>document.getElementById('toast').textContent===__DH.T('{k}')")])
             if why=='away': await ea("()=>__DH.owHome('quiet')")

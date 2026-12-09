@@ -85,6 +85,10 @@ async def main():
           const b=[...q.getImageData(Math.floor(m[0])-1,Math.floor(m[1])-1,1,1).data].slice(0,3);return{a,b,lg:document.getElementById('mapLg').textContent.includes(D.T('mp_new'))}}""")
         lime=lambda c:abs(c[0]-180)<8 and abs(c[1]-255)<8 and abs(c[2]-106)<8
         check('the big map and the minimap mark a new vein (lime), and the legend lists "New ore"',lime(px['a']) and lime(px['b']) and px['lg'],px)
+        r=await ev("""()=>{const D=__DH;D.buildMiniBase();const same=D.buildMiniBase(),cx=Math.floor((D.core.x+D.core.w/2)/20)+40,x=[cx,D.surf[cx]+30],i=x[1]*D.W+x[0],t=D.tiles[i];D.setModeRaw('play');
+          const rd=()=>{D.drawMini();return [...D.mini.getContext('2d').getImageData(Math.floor(x[0]),Math.floor(x[1]),1,1).data].slice(0,3).join()};const a=rd();
+          D.tiles[i]=t?0:3;const ch=D.buildMiniBase(),b=rd();D.tiles[i]=t;D.buildMiniBase();return{same,ch,a,b}}""")
+        check('audit: the minimap base is uploaded only when a pixel changed, and a changed tile still shows at once',r['same'] is False and r['ch'] is True and r['a']!=r['b'],r)
         r=await ev("""()=>{const D=__DH,n=D.S.nv.length,f=JSON.stringify(D.S.nv);D.save();const d=JSON.parse(localStorage.getItem('deephold_save'));D.setModeRaw('menu');D.load('cz');D.setModeRaw('play');
           return{n,saved:Array.isArray(d.S.nv)&&d.S.nv.length===n,back:JSON.stringify(D.S.nv)===f,od:D.S.olDay}}""")
         check('the markers survive save and load',r['saved'] and r['back'],r)

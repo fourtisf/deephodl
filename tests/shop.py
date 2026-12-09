@@ -37,7 +37,7 @@ FAKE=r"""(()=>{let cfg={};try{const m=location.search.match(/[?&]shopcfg=([^&]*)
  window.__held=fn=>(G[fn]||[]).length;window.__shopSubs=[];window.__shopUpd=i=>window.__shopSubs.forEach(cb=>cb(i));
  const shop={
   info(){__shopCalls.push(['info']);return hold('info',()=>reply(C().info,{enabled:C().enabled,owned:C().owned.slice(),gems:C().gems}))},
-  open(lang){__shopCalls.push(['open',lang]);return hold('open',()=>{const c=C();if(!OKM.includes(c.open))return reply('ok',{ok:false,error:c.open});
+  open(lang){__shopCalls.push(['open',lang]);return hold('open',()=>{const c=C();if(!['en','id','es','zh'].includes(lang))return reply('ok',{ok:false,error:'bad'});if(!OKM.includes(c.open))return reply('ok',{ok:false,error:c.open});
    return reply(c.open,{ok:true,store:{packs:PK[c.currency].map(p=>({id:p[0],gems:p[1],amount:p[2],currency:c.currency})),skins:SK.map(id=>({id,gems:500})),bundles:bun(c)},wallet:W(),currency:c.currency,canBuy:c.canBuy})})},
   buy(id){__shopCalls.push(['buy',id]);return hold('buy',()=>{const c=C();if(!OKM.includes(c.buy))return reply('ok',{ok:false,error:c.buy});const bb=BU.find(x=>x[0]===id);
    // A bundle: once -> 'once' when used, all suits owned -> 'owned'; else its gems and suits, an owned Gem Suit comes back as 500 gems, Prism as nothing.
@@ -257,6 +257,11 @@ async def main():
             if cur=='IDR': idr_ok=idr_ok and len(got)==2 and all(re.fullmatch(r'(Rp|IDR) \d{2,3}[.,]999',norm(x)) for x in got)
             check(f'{lang}: the paid suits are called "{gt}"',await T('gs_title')==gt,await T('gs_title'))
         check('IDR prices are whole rupiah (no decimal part)',idr_ok)
+        # the shop (main.js, shop_client.js, server) knows only en/id/es/zh: the other game languages open it in English
+        for lang in ['de','pt','ru','ja']:
+            await fresh({'shards':0},{},lang=lang);await lab();await pg.click('#tuBtn');await topup_ready()
+            r=await ev("()=>({o:__shopCalls.filter(c=>c[0]==='open').map(c=>c[1]),n:document.querySelectorAll('.tucard').length})")
+            check(f'{lang}: Top up opens the shop in a language it knows (en) and shows the packs',r['o'] and all(x=='en' for x in r['o']) and r['n']==2,r)
 
         # ---- 7. unlock flow through ask()
         await fresh({'shards':0},{'gems':1000});await lab()

@@ -130,6 +130,8 @@ async def main():
         await pg.keyboard.press('Escape');await pg.wait_for_timeout(300)
         await ev("()=>__DH.openRecords()");await pg.wait_for_timeout(300)
         check('records screen shows the lifetime numbers',await ev("()=>__DH.mode")=='rec' and await pg.locator('#recGrid .rc').count()>=16)
+        tu=await ev("()=>{const D=__DH,l=D.LANG,st=D.META.st,t0=st.time,d0=st.depth;st.time=3*3600+7*60;st.depth=42;D.setLang('ja');D.openRecords();const ja=document.getElementById('recGrid').textContent;D.setLang('de');D.openRecords();const de=document.getElementById('recGrid').textContent;st.time=t0;st.depth=d0;D.setLang(l);D.openRecords();return[ja.includes('3時間07分'),de.includes('3 Std. 07 Min.'),ja.includes('42 m'),!/\\dh 07m/.test(ja+de)]}")
+        check('records time played uses the language\'s own units (no hard-coded h/m)',all(tu),tu)
         await pg.keyboard.press('Escape');await pg.wait_for_timeout(200)
         g=await ev("()=>{document.getElementById('tGfx').click();const a=__DH.LOWG,s=JSON.parse(localStorage.getItem('deephold_set')).gfx;document.getElementById('tGfx').click();return [a,s,__DH.LOWG]}")
         check('low graphics can be switched on and off and is remembered',g==[True,'low',False],g)
