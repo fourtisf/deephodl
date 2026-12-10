@@ -55,6 +55,13 @@ async def main():
         await pg.keyboard.press('k');await pg.wait_for_timeout(150);await pg.keyboard.press('k');await pg.wait_for_timeout(150)
         check('K again closes it',await ev("()=>__DH.mode")=='play')
 
+        # ---- the Shop's SKINS tab opens the screen and Esc comes back to the Shop
+        await ev("()=>__DH.openShop()");await pg.wait_for_timeout(250)
+        vis=await ev("()=>!document.getElementById('shSkin').classList.contains('hidden')")
+        await pg.click('#shSkin');await pg.wait_for_timeout(250);m1=await ev("()=>__DH.mode")
+        await pg.keyboard.press('Escape');await pg.wait_for_timeout(250);m2=await ev("()=>__DH.mode")
+        await pg.keyboard.press('Escape');await pg.wait_for_timeout(250);m3=await ev("()=>__DH.mode")
+        check("the Shop has a SKINS tab: it opens the screen, Esc returns to the Shop, Esc again to the game",vis and m1=='skins' and m2=='shop' and m3=='play',[vis,m1,m2,m3])
         # ---- the chip: a click opens
         await pg.click('#skinChip');await pg.wait_for_timeout(150)
         check('clicking the chip opens the screen',await ev("()=>__DH.mode")=='skins')

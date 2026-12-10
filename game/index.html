@@ -969,7 +969,7 @@ body.touch #savedTag.show{transform:none}
     <header><div><h2 data-i18n="s_title"></h2><p data-i18n="s_sub"></p></div><button class="x" id="shopClose" data-i18n="x_close"></button></header>
     <div class="resline" id="shopRes"></div>
     <div class="gdbar hidden" id="gdBar"><span class="gdtag" id="gdTag"></span><b class="gdtx" id="gdTxt"></b><button class="gdx" id="gdStop"></button><small class="gdhow" id="gdHow"></small></div>
-    <div class="stabs" id="shopTabs"><kbd class="stk" id="tabKL">Q</kbd><button class="stab" data-stab="def"><span data-i18n="tb_def"></span><b class="sbad" id="sbDef"></b></button><button class="stab" data-stab="arm"><span data-i18n="tb_arm"></span><b class="sbad" id="sbArm"></b></button><button class="stab" data-stab="up"><span data-i18n="s_up"></span><b class="sbad" id="sbUp"></b></button><button class="stab" data-stab="vil"><span data-i18n="s_vil"></span><b class="sbad" id="sbVil"></b></button><kbd class="stk" id="tabKR">E</kbd></div>
+    <div class="stabs" id="shopTabs"><kbd class="stk" id="tabKL">Q</kbd><button class="stab" data-stab="def"><span data-i18n="tb_def"></span><b class="sbad" id="sbDef"></b></button><button class="stab" data-stab="arm"><span data-i18n="tb_arm"></span><b class="sbad" id="sbArm"></b></button><button class="stab" data-stab="up"><span data-i18n="s_up"></span><b class="sbad" id="sbUp"></b></button><button class="stab" data-stab="vil"><span data-i18n="s_vil"></span><b class="sbad" id="sbVil"></b></button><button class="stab stsk" data-stab="skin" id="shSkin"><span data-i18n="h_skin"></span></button><kbd class="stk" id="tabKR">E</kbd></div>
     <div class="spane" data-pane="def"><div class="shint" data-i18n="s_def"></div><div class="bagw" id="bagW"></div><div class="grid" id="gridDef"></div></div>
     <div class="spane" data-pane="arm"><div class="shint" data-i18n="s_arm"></div><div class="grid" id="gridArm"></div></div>
     <div class="spane" data-pane="up"><div class="grid" id="gridUp"></div></div>
@@ -4998,7 +4998,7 @@ $('labClose').onclick=()=>setMode('menu');$('labBtn').onclick=openLab;$('overLab
 const SK_TABS=['char','skin','gem'];let skTab='char',skBack='play';
 function skOk(){return !!S&&!NETG&&S.tut<0&&S.phase!=='night'}
 function openSkins(tab){if(!skOk()||(mode!=='play'&&mode!=='paused'))return false;unPlace();skBack=mode;if(SK_TABS.includes(tab))skTab=tab;if(!SHOP.busy)shopMsg('skMsg','');renderSkins();setMode('skins');fresh('skins');sfx('ui');return true}
-function closeSkins(){setMode(skBack==='paused'?'paused':'play')}
+function closeSkins(){if(skBack==='shop'){skBack='play';setMode('play');openShop();return}setMode(skBack==='paused'?'paused':'play')}
 function renderSkins(){$('skShN').textContent=META.shards;$('skShIc').src=ICON.shard;$('skGemChip').classList.toggle('hidden',!SHOP.on);$('skGemIc').src=ICON.gemp;$('skGemN').textContent=fmtInt(SHOP.gems);
  const c=CHARS.find(x=>x.id===(S&&S.char))||CHARS[0];$('skNext').textContent=F('sk_next',{n:cName(c)});
  $('skChar').innerHTML=labCharHTML();$('skSkin').innerHTML=labSkinHTML();$('skGemNote').textContent=gemNoteT();$('skGem').innerHTML=gemCardsHTML();showSkTab()}
@@ -5270,10 +5270,12 @@ function renderShop(){const rec=slRecs(),rb=id=>rec.has(id)?`<span class="srec">
 // Icon tile colour per turret in the Shop (art only).
 const TIC={bolt:'62,240,195',frost:'110,175,255',mortar:'143,123,255',flame:'255,140,60',tesla:'255,214,110',spike:'200,210,240',mine:'255,93,115'};
 const SHOP_TABS=['def','arm','up','vil'];let shopTab='def';
-function showShopTab(){for(const b of document.querySelectorAll('#shopTabs [data-stab]'))b.classList.toggle('on',b.dataset.stab===shopTab);for(const p of document.querySelectorAll('#shop [data-pane]'))p.classList.toggle('on',p.dataset.pane===shopTab)}
+function showShopTab(){{const k=$('shSkin');if(k)k.classList.toggle('hidden',!(typeof skOk==='function'&&skOk()))}for(const b of document.querySelectorAll('#shopTabs [data-stab]'))b.classList.toggle('on',b.dataset.stab===shopTab);for(const p of document.querySelectorAll('#shop [data-pane]'))p.classList.toggle('on',p.dataset.pane===shopTab)}
 function setShopTab(t){if(t===shopTab)return;shopTab=t;showShopTab();const sh=document.querySelector('#shop .sheet');if(sh)sh.scrollTop=0;fresh('shop');sfx('ui')}
 function shopTabStep(dir){setShopTab(SHOP_TABS[(SHOP_TABS.indexOf(shopTab)+dir+SHOP_TABS.length)%SHOP_TABS.length])}
-$('shopTabs').addEventListener('click',e=>{const b=e.target.closest('[data-stab]');if(b)setShopTab(b.dataset.stab)});
+// The SKINS tab is a shortcut: it opens the Characters & Costumes screen, which comes back to the Shop when closed.
+function shopToSkins(){if(!skOk())return;closeShop(true);if(openSkins())skBack='shop';else openShop()}
+$('shopTabs').addEventListener('click',e=>{const b=e.target.closest('[data-stab]');if(!b)return;if(b.dataset.stab==='skin'){shopToSkins();return}setShopTab(b.dataset.stab)});
 function openShop(){if(NETG&&(NET.st!=='on'||NET.frz))return;if(S){S.shopSeen=1;unPlace()}shopPrev=null;shopFlash=null;if(S.tut===1)shopTab='def';renderShop();setMode('shop');fresh('shop')}
 // keep: the guide closes the Shop itself (a turret to place, a turret-upgrade line); a player closing it ends the guide.
 function closeShop(keep){if(!keep&&GD)gdEnd(T('gd_end'));setMode('play')}
