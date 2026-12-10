@@ -105,7 +105,7 @@ async def main():
         r=await ev("()=>({on:__DH.SHOP.on,bridge:!!window.steamBridge,ids:__DH.SKINS.filter(s=>s.gem).map(s=>s.id),gem:__DH.SKINS.filter(s=>s.gem).map(s=>[s.gem,s.cost===undefined?null:s.cost,'fx' in s,s.tr||''])})")
         check('paid skins: the six Gem Suits at 500 gems and the three v1.8.2 costumes at 400, no shard cost, no bonus (looks only since v1.8.2)',r['ids']==PAID and all(g[1] is None and not g[2] for g in r['gem']) and [g[0] for g in r['gem']]==[500]*6+[400]*3 and [g[3] for g in r['gem']]==['']*6+['star','fire','void'],r)
         check('the five shard costumes are unchanged',await ev("()=>JSON.stringify(__DH.SKINS.slice(0,6).map(s=>[s.id,s.cost]))")=='[["classic",0],["ember",15],["glacier",15],["moss",15],["rose",20],["shadow",30]]')
-        check('paid skins have art and an icon',await ev("()=>['aurora','quartz','bastion','comet','circuit','aegis'].every(id=>__DH.SKINSETS[id]&&__DH.SKINSETS[id].idle.length&&document.querySelector('#gridGem [data-lab=\"g:'+id+'\"]').closest('.card').querySelector('img').src.startsWith('data:image/png'))"))
+        check('paid skins have art and an icon',await ev("()=>['aurora','quartz','bastion','comet','circuit','aegis'].every(id=>__DH.SKINSETS[id]&&__DH.SKINSETS[id].idle.length&&document.querySelector('#gridGem [data-lab=\"g:'+id+'\"]').closest('.card').querySelector('.hspr').style.backgroundImage.includes('data:image/png'))"))
         check('no bridge: shop off',r['on']==False and r['bridge']==False,r)
         check('no bridge: no Top up button and no gem balance',not await vis('#tuBtn') and not await vis('#gemChip'))
         gb=await gbtns();sv=await T('gs_steam')

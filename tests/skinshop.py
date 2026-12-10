@@ -152,7 +152,7 @@ async def main():
         check('every costume has its own palette, art and icon',len(set(r['pals']))==len(r['pals']) and r['art'] and r['skart'])
         r=await ev("""()=>{const D=__DH,cnt=c=>{const d=c.getContext('2d').getImageData(0,0,c.width,c.height).data;let n=0;for(let i=3;i<d.length;i+=4)if(d[i]>128)n++;return n};
           return{m:cnt(D.CHARSETS.miner.idle[0]),b:cnt(D.CHARSETS.bulwark.idle[0]),r:cnt(D.CHARSETS.ranger.idle[0]),s:cnt(D.CHARSETS.scout.idle[0])}}""")
-        check('Bulwark and Ranger have their own silhouettes (more pixels than the recoloured Scout)',r['b']>r['m'] and r['r']>r['m'] and r['s']==r['m'] and r['b']!=r['r'],r)
+        check('Bulwark and Ranger have their own silhouettes (more pixels than the Miner; v1.8.2 showcase: the Scout has its own too)',r['b']>r['m'] and r['r']>r['m'] and r['s']!=r['m'] and r['b']!=r['r'],r)
 
         # ---- buying them on this screen
         await ev(START,[905])
@@ -160,7 +160,7 @@ async def main():
           document.querySelector('#skins [data-lab="c:ranger"]').click();const o={can,sh:D.META.shards,own:['bulwark','ranger'].every(c=>D.META.chars.includes(c)),sel:D.META.sel.char,cards:[...document.querySelectorAll('#skChar .ct')].map(e=>e.childNodes[0].textContent),
           d:[...document.querySelectorAll('#skChar .cd')].slice(4,6).map(e=>e.textContent)};
           D.skTabStep(1);for(const id of ['sunset','mint','copper','abyss','royal','neon'])document.querySelector('#skins [data-lab="s:'+id+'"]').click();
-          o.sh2=D.META.shards;o.skins=['sunset','mint','copper','abyss','royal','neon'].every(k=>D.META.skins.includes(k));o.worn=(D.wornSkin()||{}).id;o.look=D.CHAR.idle[0]===D.SKINSETS.neon.idle[0];D.closeSkins();return o}""")
+          o.sh2=D.META.shards;o.skins=['sunset','mint','copper','abyss','royal','neon'].every(k=>D.META.skins.includes(k));o.worn=(D.wornSkin()||{}).id;o.look=D.CHAR.idle[0]===(D.S.char==='miner'?D.SKINSETS.neon:D.SKINSETS['neon:'+D.S.char]).idle[0];D.closeSkins();return o}""")
         check('Bulwark and Ranger bought here for 100 + 120 shards, named and described on their cards',r['can'] and r['sh']==280 and r['own'] and r['sel']=='ranger' and r['cards'][4:6]==['Bulwark','Ranger'] and r['d']==[await ev("()=>__DH.T('d_c_bulwark')"),await ev("()=>__DH.T('d_c_ranger')")],r)
         check('the 6 new costumes bought for 180 shards in all, the last one worn at once',r['sh2']==100 and r['skins'] and r['worn']=='neon' and r['look'],r)
         r=await ev("""()=>{const D=__DH,cnt=c=>{const d=c.getContext('2d').getImageData(0,0,c.width,c.height).data;let n=0;for(let i=3;i<d.length;i+=4)if(d[i]>128)n++;return n},o={};
@@ -369,6 +369,142 @@ async def main():
           for(const k in D.L[lg])if(/^gs_fx_/.test(k))bad.push(lg+':left '+k);const t=(D.L[lg].gs_sub||'')+(D.L[lg].gs_note||'');if(/5%|bonus|Bonus|ventaja|bônus|бонус|加成|ボーナス/.test(t))bad.push(lg+': bonus text')}return bad}""")
         check('new texts in all 8 languages, names translated (Indonesian keeps English), no bonus promised any more',r==[],r)
 
+        # ==== v1.8.2 hero showcase (ALFA: "they all look the same, so players have no reason to buy"): own sprites, portraits, roles, bars ====
+        ALLC=['miner','engineer','gunner','scout','bulwark','ranger','medic','demolisher','cryo','pyro','marksman','tinkerer']
+        r=await ev("""()=>{const D=__DH,mask=c=>{const d=c.getContext('2d').getImageData(0,0,c.width,c.height).data;let s='';for(let i=3;i<d.length;i+=4)s+=d[i]>128?1:0;return s},o={};
+          for(const id of D.CHARS.map(c=>c.id)){const S2=D.CHARSETS[id];o[id]={m:mask(S2.idle[0]),w:[S2.idle[0].width,S2.idle[0].height],fr:S2.idle.length+'/'+S2.walk.length+'/'+(S2.jump?1:0),bl:!!S2.bl,
+            walk:new Set(S2.walk.map(mask)).size}}
+          o.tpl=Object.entries(D.HERO).every(([k,h])=>h.r.length===17&&h.r.every(x=>x.length===13)&&h.lg.length===4);o.sil=D.CH_SIL.slice();return o}""")
+        masks=[r[k]['m'] for k in ALLC]
+        check('every hero has its own outline in the same 13x22 frame and the same frames (idle 2, walk 4, jump), 17x13 templates',len(set(masks))==12 and all(r[k]['w']==[13,22] and r[k]['fr']=='2/4/1' and r[k]['walk']>=2 for k in ALLC) and r['tpl'] and r['sil']==ALLC[1:],{k:r[k]['fr'] for k in ALLC})
+        r=await ev("""()=>{const D=__DH,mask=c=>{const d=c.getContext('2d').getImageData(0,0,c.width,c.height).data;let s='';for(let i=3;i<d.length;i+=4)s+=d[i]>128?1:0;return s},o={};
+          D.META.skins.push('neon','celestial');for(const id of D.CHARS.map(c=>c.id)){D.META.sel.skin='neon';D.setLook(id);const a=mask(D.CHAR.idle[0]);const pal=D.CHAR.idle[0];D.META.sel.skin='celestial';D.setLook(id);
+            o[id]={same:a===mask(D.CHARSETS[id].idle[0])&&mask(D.CHAR.idle[0])===a,diff:pal!==D.CHARSETS[id].idle[0]}}D.META.sel.skin='classic';D.setLook('miner');return o}""")
+        check('a costume keeps each hero\'s outline (only the colours change)',all(v['same'] and v['diff'] for v in r.values()),r)
+        # the display numbers (CHUI) mirror the real effects: measured in a game for every character
+        CHM="""()=>{const D=__DH;return{hp:D.P.maxHp,core:D.core.maxHp,w:D.wStat('blaster').dmg,rate:D.wStat('blaster').rate,crit:D.S.mods.crit,spd:D.S.mods.spd||1,mine:D.S.mods.mine,fuel:D.S.fuelMax,bombs:D.S.bombs,
+          tc:D.tCost('frost'),td:D.tStat({type:'bolt',lvl:1}).dmg,tr:D.tStat({type:'bolt',lvl:1}).range,bombd:D.S.mods.bombd||1,dawnB:D.S.mods.dawnB||0,cryo:!!D.S.mods.cryo,burn:!!D.S.mods.pburn,medic:D.S.mods.medic||0,free:!!D.S.freeBolt||D.turrets.some(t=>t.free),ui:D.CHUI[D.S.char].e}}"""
+        M2={}
+        for ch in ALLC:
+            await ev(RUN2,[ch,'cozy',0]);M2[ch]=await ev(CHM)
+        m0=M2['miner'];bad=[]
+        for ch in ALLC:
+            m=M2[ch];e=m['ui'];g=lambda k,d: e.get(k,d)
+            if m['hp']-m0['hp']!=g('hp',0): bad.append(ch+':hp')
+            if abs(m['core']/m0['core']-g('core',1))>.01: bad.append(ch+':core')
+            if abs(m['w']/m0['w']-g('dmg',1))>1e-6: bad.append(ch+':dmg')
+            if abs(m['rate']/m0['rate']-g('fire',1))>1e-6: bad.append(ch+':fire')
+            if abs(m['crit']-m0['crit']-g('crit',0))>1e-6: bad.append(ch+':crit')
+            if abs(m['spd']/m0['spd']-g('spd',1))>1e-6: bad.append(ch+':spd')
+            if abs(m['mine']/m0['mine']-g('mine',1))>1e-6: bad.append(ch+':mine')
+            if abs(m['fuel']/m0['fuel']-g('fuel',1))>1e-6: bad.append(ch+':fuel')
+            if m['bombs']-m0['bombs']!=g('bombs',0): bad.append(ch+':bombs')
+            if abs(m['td']/m0['td']-g('tdmg',1))>1e-6 or abs(m['tr']/m0['tr']-g('trng',1))>1e-6: bad.append(ch+':turret')
+            if (sum(m['tc'].values())<sum(m0['tc'].values()))!=('tcost' in e): bad.append(ch+':tcost')
+            if m['bombd']!=g('bombd',1) or m['dawnB']!=g('dawnB',0) or m['cryo']!=('slow' in e) or m['burn']!=('burn' in e) or (m['medic']>0)!=('regen' in e) or m['free']!=bool(e.get('free')): bad.append(ch+':special')
+        check('the card numbers (CHUI) match every character\'s real effects, measured in a game',bad==[],bad)
+        await ev("()=>{const D=__DH;D.setModeRaw('menu');D.META.sel.char='miner';localStorage.removeItem('deephold_save')}")
+        # the Characters tab: portraits, roles, signature, bars, locked / selected, the preview panel
+        await ev(START,[912])
+        r=await ev("""()=>{const D=__DH;D.META.shards=0;D.META.chars=['miner','gunner','cryo'];D.META.sel.char='cryo';D.META.skins=['classic'];D.META.sel.skin='classic';D.openSkins('char');
+          const cards=[...document.querySelectorAll('#skChar .card')],o={n:cards.length,ids:cards.map(c=>c.dataset.hcid)};
+          o.sheets=cards.map(c=>c.querySelector('.hspr').style.backgroundImage);o.roles=cards.map(c=>c.querySelector('.role').textContent);o.wantR=o.ids.map(id=>D.T('ro_'+D.CHUI[id].ro));
+          o.sig=cards.map(c=>c.querySelector('.hsig').textContent);o.wantS=o.ids.map(id=>D.T('sg_'+id));o.bars=cards.map(c=>c.querySelectorAll('.hbars .hb').length);
+          o.vals=cards.map(c=>[...c.querySelectorAll('.hb')].map(b=>+b.dataset.v));o.want=o.ids.map(id=>{const s=D.chStats(id);return D.HSTATS.map(k=>+s[k].toFixed(3))});
+          o.cls=cards.map(c=>[c.classList.contains('locked'),c.classList.contains('eq'),!!c.querySelector('.hpr'),!!c.querySelector('.hsel')]);
+          o.minerBars=[...cards[0].querySelectorAll('.hb')].every(b=>b.classList.contains('eq'));o.up=cards.map(c=>c.querySelectorAll('.hb.up').length);
+          const sp=getComputedStyle(cards[0].querySelector('.hspr'));o.anim=sp.animationName;o.ir=sp.imageRendering;o.big=cards[0].querySelector('.hspr').getBoundingClientRect().height;
+          o.lockF=getComputedStyle(cards[1].querySelector('.hspr')).filter;o.ownF=getComputedStyle(cards[2].querySelector('.hspr')).filter;
+          o.fx=cards.map(c=>[...c.querySelector('.hfx').classList].find(x=>x.startsWith('fx-')));
+          const im=new Image();im.src=D.heroSheet('cryo');o.pv=document.querySelector('#skPv h4').textContent;return o}""")
+        check('Characters tab: 12 cards, each with its own animated portrait sheet (the real sprite, pixelated, scaled up)',r['n']==12 and len(set(r['sheets']))==12 and all('data:image/png' in s for s in r['sheets']) and r['anim']=='pfIdle' and r['ir']=='pixelated' and r['big']>=80,[r['n'],r['anim'],r['ir'],r['big']])
+        check('a role tag (12 different roles), the signature line and 6 stat bars on every card',r['roles']==r['wantR'] and len(set(r['roles']))==12 and r['sig']==r['wantS'] and r['bars']==[6]*12,[r['roles'],r['bars']])
+        check('the bars are computed from the real effects (chStats); the Miner sits on the line, every other hero is better at something',r['vals']==r['want'] and r['minerBars'] and all(n>=1 for n in r['up'][1:]),r['up'])
+        check('every hero has its own signature effect behind the portrait',len(set(r['fx']))==12,r['fx'])
+        want=[[c not in ['miner','gunner','cryo'],c=='cryo',c not in ['miner','gunner','cryo'],c=='cryo'] for c in r['ids']]
+        check('locked heroes: real colours dimmed and a price badge; the chosen one: teal ring and a check mark',r['cls']==want and 'brightness' in r['lockF'] and 'brightness' not in r['ownF'],[r['cls'],r['lockF'][:40]])
+        check('the preview panel shows the chosen character first',r['pv']==await ev("()=>__DH.T('n_c_cryo')!=='n_c_cryo'?__DH.NM('n_c_cryo','Cryo'):'Cryo'"),r['pv'])
+        r=await ev("""()=>{const D=__DH,o={};const card=document.querySelector('#skChar [data-hcid="pyro"]');card.dispatchEvent(new MouseEvent('mouseover',{bubbles:true}));o.hov=document.querySelector('#skPv h4').textContent;
+          o.hovBars=document.querySelectorAll('#skPv .hbars.big .hb').length;o.hovRole=document.querySelector('#skPv .role').textContent;o.hovLock=document.querySelector('#skPv .pvwrap').classList.contains('locked');
+          const items=D.padItems(),hc=items.filter(b=>b.dataset.hc).map(b=>b.dataset.hc);o.reach=hc;o.buyOff=[...document.querySelectorAll('#skChar [data-lab]')].filter(b=>b.disabled).length;
+          const b=document.querySelector('#skChar [data-hc="tinkerer"]');D.padFocus(b);o.pad=document.querySelector('#skPv h4').textContent;b.click();o.hop=b.classList.contains('hop');o.mode=D.mode;o.sh=D.META.shards;o.own=D.META.chars.includes('tinkerer');
+          D.padFocus(document.querySelector('#skChar [data-hc="miner"]'));D.padNav('r');o.nav=(document.activeElement.dataset||{}).hc||document.activeElement.dataset.lab;return o}""")
+        check('hovering a card shows it large in the preview panel (name, role, 6 bars), even a locked one',r['hov']==await ev("()=>__DH.cName(__DH.CHARS.find(c=>c.id==='pyro'))") and r['hovBars']==6 and r['hovLock'],r)
+        check('pad: every portrait is reachable (also locked heroes whose Unlock is greyed out), focus fills the panel, A on a portrait only previews',sorted(r['reach'])==sorted(ALLC) and r['buyOff']>=9 and r['pad']==await ev("()=>__DH.cName(__DH.CHARS.find(c=>c.id==='tinkerer'))") and r['hop'] and r['mode']=='skins' and r['sh']==0 and not r['own'] and r['nav'] in ('engineer','c:miner'),r)
+        # the Costumes and Gem Suits tabs: the chosen character wearing each costume, tier looks animated in the card
+        r=await ev("""()=>{const D=__DH;D.META.shards=500;D.SHOP.on=true;D.SHOP.owned=['aurora'];D.S.char='cryo';D.setLook('cryo');D.META.sel.char='gunner';D.renderSkins();D.skTabStep(1);const o={tab:D.skTab};const cards=[...document.querySelectorAll('#skSkin .card')];
+          const sk=id=>D.SKINS.find(s=>s.id===id);o.n=cards.length;o.use=cards.every(c=>{const s=sk(c.dataset.hsid);return c.querySelector('.hspr').style.backgroundImage.includes(D.heroSheet('cryo',s.pal?s:null))});
+          o.notMiner=cards.every(c=>{const s=sk(c.dataset.hsid);return !c.querySelector('.hspr').style.backgroundImage.includes(D.heroSheet('miner',s.pal?s:null))});
+          o.fx=cards.map(c=>[c.dataset.hsid,[...c.querySelector('.hfx').classList].find(x=>x.startsWith('fx-'))]);
+          o.glow=getComputedStyle(document.querySelector('#skSkin [data-hsid="tide"] .hspr')).filter;o.orb=getComputedStyle(document.querySelector('#skSkin [data-hsid="storm"] .hfx'),'::after').animationName;
+          document.querySelector('#skSkin [data-hsid="riftlord"]').dispatchEvent(new MouseEvent('mouseover',{bubbles:true}));o.pv=document.querySelector('#skPv h4').textContent;o.pvTag=!!document.querySelector('#skPv .rtag');o.pvOn=document.querySelector('#skPv .pvl').textContent;
+          o.pvImg=document.querySelector('#skPv .hspr').style.backgroundImage.includes(D.heroSheet('cryo',sk('riftlord')));
+          D.skTabStep(1);const g=[...document.querySelectorAll('#skGem .card')];o.g=g.length&&g.every(c=>{const s=sk(c.dataset.hsid);return c.querySelector('.hspr').style.backgroundImage.includes(D.heroSheet('cryo',s,!!s.tr))});o.walk=g.filter(c=>c.querySelector('.hpor').classList.contains('wk')).map(c=>c.dataset.hsid);
+          o.rib=g.every(c=>!!c.querySelector('.grib'));o.frame=getComputedStyle(g[0]).backgroundImage.includes('linear-gradient');o.trail=parseFloat(getComputedStyle(document.querySelector('#skGem [data-hsid="phoenix"] .hfx'),'::before').width);
+          o.gfx=g.map(c=>[...c.querySelector('.hfx').classList].find(x=>x.startsWith('fx-')));o.gpv=document.querySelector('#skPv h4').textContent;D.SHOP.on=false;D.SHOP.owned=[];D.closeSkins();return o}""")
+        check('Costumes tab: every costume card shows the character being played (Cryo, while the Gunner is picked for the next game) wearing it, not the Miner',r['tab']=='skin' and r['n']>=20 and r['use'] and r['notMiner'],r['n'])
+        fx=dict(r['fx'])
+        check('bonus costumes show their look in the card: Rare glow, Epic orbit, Legendary aura (SKFX colours)',all(fx[k]=='fx-sk-glow' for k in ['tide','dusk','grove']) and all(fx[k]=='fx-sk-orbit' for k in ['storm','nebula','frostfire']) and all(fx[k]=='fx-sk-aura' for k in ['riftlord','dawnbreak','celestial']) and 'drop-shadow' in r['glow'] and r['orb']=='fxOrbit',[fx,r['orb']])
+        check('the preview panel shows a costume on the chosen character with its tier tag',r['pv']==await ev("()=>__DH.NM('n_s_riftlord','Riftlord Suit')") and r['pvTag'] and r['pvImg'] and r['pvOn']==await ev("()=>__DH.F('sk_pv',{n:__DH.cName(__DH.CHARS.find(c=>c.id==='cryo'))})"),r)
+        check('Gem Suits tab: premium frame and Gem Suit ribbon on every card; light-trail suits walk with a trail streak behind them',r['rib'] and r['frame'] and sorted(r['walk'])==['phoenix','starfall','void'] and r['trail']>40,[r['walk'],r['rib'],r['frame'],r['trail']])
+        check('Gem Suits tab: the played character in each suit, shine or light-trail look',r['g'] and set(r['gfx'])<={'fx-sk-shine','fx-sk-tr-star','fx-sk-tr-fire','fx-sk-tr-void'} and 'fx-sk-tr-fire' in r['gfx'] and bool(r['gpv']),r['gfx'])
+        r=await ev("""()=>{const D=__DH;D.META.chars=['miner'];D.META.sel.char='medic';D.S.char='pyro';D.setLook('pyro');D.openSkins('skin');const s=D.SKINS.find(x=>x.id==='ember');const ok=document.querySelector('#skSkin [data-hsid="ember"] .hspr').style.backgroundImage.includes(D.heroSheet('pyro',s));
+          const look=D.CHAR.idle[0].toDataURL()===D.skinSet(s,'pyro').idle[0].toDataURL();D.closeSkins();D.setModeRaw('menu');D.renderLab();const lab=document.querySelector('#gridSkin [data-hsid="ember"] .hspr').style.backgroundImage.includes(D.heroSheet('miner',s));D.META.sel.char='miner';return {ok,lab}}""")
+        check('in a game the costume previews show the character being played (Pyro), not the one picked for the next game; the Rift Lab shows the picked character, the Miner when it is not owned',r['ok'] and r['lab'],r)
+        # Rift Lab: the same cards
+        r=await ev("""()=>{const D=__DH;D.setModeRaw('menu');D.openLab();const o={c:document.querySelectorAll('#gridChar .hcard .hspr').length,s:document.querySelectorAll('#gridSkin .hcard .hspr').length,g:document.querySelectorAll('#gridGem .hcard .hspr').length,
+          bars:document.querySelectorAll('#gridChar .hbars').length};const b=document.querySelector('#gridChar [data-hc="pyro"]');b.click();o.hop=b.classList.contains('hop');o.mode=D.mode;D.setModeRaw('menu');return o}""")
+        check('the Rift Lab shows the same hero cards (portraits, bars) and costume previews; a portrait tap only hops',r['c']==12 and r['bars']==12 and r['s']>=20 and r['g']>=6 and r['hop'] and r['mode']=='lab',r)
+        # polish (v1.8.2 review): Lab portraits are not pad stops, one state marker per card, gear tint, dark-suit rim, particles reset, bars transform-only
+        r=await ev("""()=>{const D=__DH,o={};D.setModeRaw('menu');D.openLab();o.labStops=D.padItems().filter(b=>b.dataset.hc||b.dataset.hs).length;o.labSpan=document.querySelector('#gridChar .hpor').tagName;D.setModeRaw('menu');
+          D.META.chars=['miner','cryo'];D.META.sel.char='cryo';D.META.skins=['classic'];D.setModeRaw('play');D.openSkins('char');const sel=document.querySelector('#skChar [data-hcid="cryo"]'),lk=document.querySelector('#skChar [data-hcid="pyro"]');
+          o.selTag=sel.querySelector('.ct em').textContent;o.lockCost=lk.querySelector('.cf .cost').textContent.trim();o.lockBadge=!!lk.querySelector('.hpr');o.stops=D.padItems().filter(b=>b.dataset.hc).length;
+          D.setSkTab('skin');o.dk=['shadow','abyss','royal'].filter(id=>document.querySelector('#skSkin [data-hsid="'+id+'"]').classList.contains('dk'));o.dkF=getComputedStyle(document.querySelector('#skSkin [data-hsid="shadow"] .hspr')).filter;
+          o.sw=document.querySelectorAll('#skSkin [data-hsid="ember"] .sw i').length;o.same=[...document.querySelectorAll('#skSkin .cd')].filter(e=>e.textContent===D.T('d_skin')).length;D.closeSkins();
+          const px=(c,x,y)=>{const d=c.getContext('2d').getImageData(x,y,1,1).data;return '#'+[d[0],d[1],d[2]].map(v=>v.toString(16).padStart(2,'0')).join('')};const sk=id=>D.SKINS.find(s=>s.id===id);
+          o.crown=['ember','glacier','moss'].map(id=>px(D.skinSet(sk(id),'cryo').idle[0],4,0));o.want=['ember','glacier','moss'].map(id=>sk(id).pal['#b8aaff']);o.crown0=px(D.CHARSETS.cryo.idle[0],4,0);
+          D.HFX.push({x:1,y:1,t:1});D.setModeRaw('menu');D.META.sel.mode='cozy';D.start(918,'m');o.hfx=D.HFX.length;D.setModeRaw('menu');
+          let kf='';for(const ss of document.styleSheets){try{for(const r of ss.cssRules)if(r.name==='hbIn')kf=r.cssText}catch(e){}}o.kf=kf;return o}""")
+        check('Rift Lab: the portraits are not pad stops (the D-pad goes card to card); Characters & Costumes keeps them for the preview',r['labStops']==0 and r['labSpan']=='SPAN' and r['stops']==12,r)
+        check('one state marker per card: the selected card has the ring and check only (no tag), a locked card shows its price only on the badge',r['selTag']=='' and r['lockCost']=='' and r['lockBadge'],r)
+        check('a costume tints the hero\'s signature gear too (the Cryo\'s crown takes the costume\'s light colour)',r['crown']==r['want'] and len(set(r['crown']+[r['crown0']]))==4,[r['crown'],r['crown0']])
+        check('very dark suits get a light rim; costume cards show colour swatches instead of the repeated line',r['dk']==['shadow'] and 'drop-shadow' in r['dkF'] and r['sw']==3 and r['same']==0,r)
+        check('hero particles are cleared when a new game starts; stat bars grow with transform only',r['hfx']==0 and 'scaleX' in r['kf'] and 'width' not in r['kf'],[r['hfx'],r['kf']])
+        # reduced motion and Reduce flashes stop the portrait and effect animations
+        await pg.emulate_media(reduced_motion='reduce')
+        await ev(START,[913])
+        r=await ev("""()=>{const D=__DH;D.openSkins('char');const sp=getComputedStyle(document.querySelector('#skChar .hspr')),fx=getComputedStyle(document.querySelector('#skChar [data-hcid="cryo"] .hfx'),'::before');const o={a:sp.animationName,fd:parseFloat(fx.animationDuration)};D.closeSkins();return o}""")
+        await pg.emulate_media(reduced_motion='no-preference')
+        check('reduced motion: the portrait stands still, effect layers do not run',r['a']=='none' and r['fd']<.01,r)
+        r=await ev("""()=>{const D=__DH;D.SET.rflash=true;D.applyA11y&&D.applyA11y();document.documentElement.classList.add('rflash');D.openSkins('char');const sp=getComputedStyle(document.querySelector('#skChar .hspr')),fx=getComputedStyle(document.querySelector('#skChar [data-hcid="pyro"] .hfx'),'::before');
+          const o={a:sp.animationName,f:fx.animationName};D.closeSkins();D.SET.rflash=false;D.applyA11y&&D.applyA11y();return o}""")
+        check('Reduce flashes: no portrait or effect animation',r['a']=='none' and r['f']=='none',r)
+        # in the game: a faint signature effect per hero, capped, fewer with Reduce flashes, none for the Miner or the online partner, cheap
+        HF="""(a)=>{const D=__DH;D.SET.rflash=!!a[1];D.S.char=a[0];D.setLook(a[0]);D.P.hp=D.P.maxHp*.5;D.P.dead=false;D.P.inv=0;D.P.vx=a[2]||0;D.P.onGround=true;D.HFX.length=0;let mx=0;
+          for(let i=0;i<180;i++){D.HFXt=performance.now()-40;D.P.vx=a[2]||0;D.render();mx=Math.max(mx,D.HFX.length)}D.SET.rflash=false;return{mx,max:D.HFX_MAX,of:D.heroOf(D.P)}}"""
+        await ev(RUN2,['miner','cozy',0])
+        R={}
+        for ch in ['cryo','pyro','medic','demolisher','engineer','ranger','miner']:
+            R[ch]=[await ev(HF,[ch,0]),await ev(HF,[ch,1])]
+        R['scout']=[await ev(HF,['scout',0,200]),await ev(HF,['scout',1,200])];R['scout0']=await ev(HF,['scout',0,0])
+        check('in the game: Cryo, Pyro, Medic, Demolisher, Engineer, Ranger and a running Scout emit their particles, never more than the cap',all(0<R[k][0]['mx']<=R[k][0]['max'] for k in ['cryo','pyro','medic','demolisher','scout']) and R['scout0']['mx']==0,{k:R[k][0]['mx'] for k in R if k!='scout0'})
+        check('Reduce flashes: far fewer particles',all(R[k][1]['mx']<R[k][0]['mx'] for k in ['cryo','pyro','medic','scout']),{k:[R[k][0]['mx'],R[k][1]['mx']] for k in ['cryo','pyro','medic','scout']})
+        check('the Miner has no extra effect',R['miner'][0]['mx']==0 and R['miner'][0]['of']=='',R['miner'])
+        r=await ev("""()=>{const D=__DH;const q=D.mkP2();q.net=2;return D.heroOf(q)}""")
+        check('the online partner (not synced) gets no hero effect',r=='',r)
+        r=await ev("""()=>{const D=__DH;D.S.char='pyro';D.setLook('pyro');D.P.vx=0;D.render();const T=()=>{const t=performance.now();for(let i=0;i<300;i++){D.HFXt=performance.now()-16;D.drawHeroFx(0);D.drawHeroFx(1)}return(performance.now()-t)/300};
+          T();const b=Math.min(T(),T(),T());const rt=()=>{const t=performance.now();for(let i=0;i<40;i++)D.render();return(performance.now()-t)/40};const f=Math.min(rt(),rt());D.S.char='miner';D.setLook('miner');return{fx:b,frame:f}}""")
+        check('a hero effect costs a tiny part of a frame (< 0.15 ms and < 4% of a render)',r['fx']<.15 and r['fx']<r['frame']*.04,r)
+        for rf in [False,True]:
+            await ev("(rf)=>{const D=__DH;D.SET.rflash=rf;D.S.char='cryo';D.setLook('cryo');D.keys.arrowright=true}",rf);await pg.wait_for_timeout(350)
+            await ev("()=>{const D=__DH;D.keys.arrowright=false;D.S.char='medic';D.setLook('medic');D.P.hp=20}");await pg.wait_for_timeout(350)
+        await ev("()=>{const D=__DH;D.SET.rflash=false;D.S.char='miner';D.setLook('miner');D.setModeRaw('menu')}")
+        # the new texts: every language, translated
+        r=await ev("""()=>{const D=__DH,bad=[],K=[...Object.values(D.CHUI).map(u=>'ro_'+u.ro),...D.CHARS.map(c=>'sg_'+c.id),...D.HSTATS.map(k=>'hs_'+k),'hs_sig','sk_pv'];
+          for(const lg of Object.keys(D.L)){for(const k of K){const v=D.L[lg][k];if(typeof v!=='string'||!v.trim())bad.push(lg+':'+k)}if(!/\\{n\\}/.test(D.L[lg].sk_pv||''))bad.push(lg+':sk_pv {n}');
+            if(lg!=='en')for(const k of [...D.CHARS.map(c=>'sg_'+c.id),'hs_hp','hs_dmg','hs_sig','sk_pv'])if(D.L[lg][k]===D.L.en[k])bad.push(lg+':english '+k)}return bad}""")
+        check('showcase texts (roles, signatures, stat names, preview) in all 8 languages and translated',r==[],r)
+
         # ---- fit: the HUD chips and the screen in the longest languages on a phone, the Steam Deck and a laptop
         for vw,vh in [(844,390),(1280,800),(1920,1080)]:
           await pg.set_viewport_size({'width':vw,'height':vh})
@@ -382,9 +518,12 @@ async def main():
             for tab in ['char','skin','gem']:
               r=await ev("""(tab)=>{const D=__DH;D.setModeRaw('play');D.openSkins(tab);const sh=document.querySelector('#skins .sheet'),R=sh.getBoundingClientRect(),o=[];
                 if(R.left<0||R.right>innerWidth+1||R.top<0||R.bottom>innerHeight+1)o.push('sheet out');if(document.documentElement.scrollWidth>innerWidth)o.push('page scroll');
-                for(const e of sh.querySelectorAll('button,h2,p,.ct,.cd,.shint,.stab span,.chip')){if(e.offsetParent===null)continue;const r=e.getBoundingClientRect();if(r.right>R.right+1||r.left<R.left-1)o.push('out:'+(e.id||e.className||e.tagName)+':'+(e.innerText||'').slice(0,20));
+                for(const e of sh.querySelectorAll('button,h2,p,.ct,.cd,.shint,.stab span,.chip,.role,.hsig,.hb span,.pvb h4,.pvl,.pvs,.rtag,.hpr')){if(e.offsetParent===null)continue;const r=e.getBoundingClientRect();if(r.right>R.right+1||r.left<R.left-1)o.push('out:'+(e.id||e.className||e.tagName)+':'+(e.innerText||'').slice(0,20));
                   if(e.scrollWidth>e.clientWidth+2&&getComputedStyle(e).overflow!=='hidden'&&e.matches('button'))o.push('clip:'+(e.innerText||'').slice(0,20));
-                  const fs=parseFloat(getComputedStyle(e).fontSize);if(e.innerText.trim()&&fs<9)o.push('small:'+fs+':'+(e.innerText||'').slice(0,12))}
+                  const fs=parseFloat(getComputedStyle(e).fontSize);if(e.innerText.trim()&&fs<9)o.push('small:'+fs+':'+(e.innerText||'').slice(0,12));
+                  const cd=e.closest('.card,.pvwrap');if(cd&&e.matches('.role,.hsig,.hb span,.ct,.rtag,.pvb h4')){const c=cd.getBoundingClientRect();if(r.right>c.right+1||r.left<c.left-1)o.push('card:'+(e.className||e.tagName)+':'+(e.innerText||'').slice(0,20))}}
+                if(D.LANG!=='en'&&innerWidth<1900)for(const e of sh.querySelectorAll('.spane.on .hb span,.spane.on .role,#skPv .hb span,#skPv .role,#skPv .pvl,.grib')){if(e.offsetParent!==null&&e.scrollWidth>e.clientWidth+1)o.push('cut:'+(e.className||e.tagName)+':'+e.innerText.slice(0,16))}
+                const pv=sh.querySelector('#skPv .pvwrap');if(!pv||pv.offsetParent===null)o.push('no preview panel');
                 D.closeSkins();D.setModeRaw('menu');return o}""",tab)
               check(f'screen fits at {vw}x{vh} in {lang}, tab {tab}',r==[],r[:6])
         # the Gem Suits tab with the shop on (prices, "Looks only · light trail" tags) in the longest languages
