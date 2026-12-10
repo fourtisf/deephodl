@@ -19,6 +19,7 @@ WORDS=['BUILD','OWNED','EQUIP','IN HAND','FORGE','CLOSE','COPPER','IRON','CRYSTA
 RAWKEY=__import__('re').compile(r'\b(?:[a-z]{1,2}_[a-z0-9_]+)\b')   # an untranslated key such as "d_t_bolt" showing up as text
 WORD_RE={w:__import__('re').compile(r'(?<![A-Za-zÀ-ÿ])'+__import__('re').escape(w)+r'(?![A-Za-zÀ-ÿ])',__import__('re').I) for w in WORDS}
 def leftovers(txt):   # whole words only: Spanish "Antorcha" must not count as "torch"
+    txt=__import__('re').sub(r'(?i)copper suit','',txt)   # Indonesian keeps English item names: the Copper Suit costume is a name, not the resource
     return [w for w in WORDS if WORD_RE[w].search(txt)]+RAWKEY.findall(txt)
 async def main():
     async with async_playwright() as p:
