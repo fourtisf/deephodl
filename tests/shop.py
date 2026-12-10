@@ -11,9 +11,9 @@ URL=(pathlib.Path(__file__).resolve().parent.parent/"game"/"index.html").as_uri(
 # and BEST VALUE against the suits left and the balance, loading and waiting lines, Buy disabled while busy, when canBuy is
 # false or when nothing is left to buy); buy success, Cancel (not paid / paid after all) and every error code; timeouts, the
 # quiet re-check after a timed-out purchase and late results (open, buy, unlock); the unlock flow through ask() with its
-# double-click guard (a click elsewhere confirms at once); TOP UP disabled while unlocking; the Lab message cleared on open; the bonus numbers (skinFx, at
-# the point of use, off in Daily and Weekly); max health saved without the bonus and never stacking across save/load, older
-# builds, skin switches, refunds (info() and onUpdate()), old saves and a replayed night; gamepad focus on Top up, Buy and
+# double-click guard (a click elsewhere confirms at once); TOP UP disabled while unlocking; the Lab message cleared on open; no bonus numbers since v1.8.2
+# (skinFx 1 for every suit, at the point of use); old saves with the Bastion/Aegis bonus load at the exact base health and
+# refunds change nothing; the three 400-gem costumes (v1.8.2) in the Lab, Top up counts and the preview; gamepad focus on Top up, Buy and
 # Cancel, and back to the right button after the dialog and Top up; touch layout at 844x390 in Chinese and Spanish; no
 # console errors. Bundles (v1.6.1): the Prism Suit (bundle-only, no bonus, Lab "Complete Bundle only" opening Top up), the
 # bundle cards in the preview and the real Top up (suit sprites, bonus tags, Save N% against the 500-gem pack in USD and IDR,
@@ -27,7 +27,7 @@ FAKE=r"""(()=>{let cfg={};try{const m=location.search.match(/[?&]shopcfg=([^&]*)
   // Bundles (v1.6.1): [id, gems, suits, once, USD/EUR, IDR]. Complete lists Prism unless cfg.noprism (the game then shows 6 suits).
   BU=[['starter',500,[],true,299,2799900],['fighter',0,['aurora','circuit','bastion'],false,1249,11299900],['explorer',0,['quartz','comet','aegis'],false,1249,11299900],['complete',0,['aurora','quartz','bastion','comet','circuit','aegis','prism'],false,2299,20699900]],
   bun=c=>c.nobundles?undefined:BU.map(b=>({id:b[0],gems:b[1],skins:c.noprism?b[2].filter(x=>x!=='prism'):b[2].slice(),amount:c.currency==='IDR'?b[5]:b[4],currency:c.currency,once:b[3],bought:b[3]&&(c.bought||[]).includes(b[0])})),
-  SK=['aurora','quartz','bastion','comet','circuit','aegis'],C=()=>window.__shopCfg,W=()=>({gems:C().gems,owned:C().owned.slice(),ent:{p:'eyJ0IjowfQ==',s:'AAAA'}}),
+  SK=['aurora','quartz','bastion','comet','circuit','aegis','starfall','phoenix','void'],PR={starfall:400,phoenix:400,void:400},pr=id=>PR[id]||500,C=()=>window.__shopCfg,W=()=>({gems:C().gems,owned:C().owned.slice(),ent:{p:'eyJ0IjowfQ==',s:'AAAA'}}),
   OKM=['ok','hang','throw'],G={},
   reply=(m,v)=>m==='hang'?new Promise(()=>{}):m==='throw'?new Promise((r,j)=>setTimeout(()=>j(new Error("Error invoking remote method 'shop': Error: offline")),C().delay)):new Promise(r=>setTimeout(()=>r(v),C().delay)),
   // Gated replies: a call named in cfg.hold waits until __release(fn) (buy: or until cancel()), so a test can look at the
@@ -38,7 +38,7 @@ FAKE=r"""(()=>{let cfg={};try{const m=location.search.match(/[?&]shopcfg=([^&]*)
  const shop={
   info(){__shopCalls.push(['info']);return hold('info',()=>reply(C().info,{enabled:C().enabled,owned:C().owned.slice(),gems:C().gems}))},
   open(lang){__shopCalls.push(['open',lang]);return hold('open',()=>{const c=C();if(!['en','id','es','zh'].includes(lang))return reply('ok',{ok:false,error:'bad'});if(!OKM.includes(c.open))return reply('ok',{ok:false,error:c.open});
-   return reply(c.open,{ok:true,store:{packs:PK[c.currency].map(p=>({id:p[0],gems:p[1],amount:p[2],currency:c.currency})),skins:SK.map(id=>({id,gems:500})),bundles:bun(c)},wallet:W(),currency:c.currency,canBuy:c.canBuy})})},
+   return reply(c.open,{ok:true,store:{packs:PK[c.currency].map(p=>({id:p[0],gems:p[1],amount:p[2],currency:c.currency})),skins:SK.map(id=>({id,gems:pr(id)})),bundles:bun(c)},wallet:W(),currency:c.currency,canBuy:c.canBuy})})},
   buy(id){__shopCalls.push(['buy',id]);return hold('buy',()=>{const c=C();if(!OKM.includes(c.buy))return reply('ok',{ok:false,error:c.buy});const bb=BU.find(x=>x[0]===id);
    // A bundle: once -> 'once' when used, all suits owned -> 'owned'; else its gems and suits, an owned Gem Suit comes back as 500 gems, Prism as nothing.
    if(bb){c.bought=c.bought||[];if(bb[3]&&c.bought.includes(id))return reply('ok',{ok:false,error:'once'});if(bb[2].length&&bb[2].every(x=>c.owned.includes(x)))return reply('ok',{ok:false,error:'owned'});
@@ -46,7 +46,7 @@ FAKE=r"""(()=>{let cfg={};try{const m=location.search.match(/[?&]shopcfg=([^&]*)
    const p=PK[c.currency].find(x=>x[0]===id);if(!p)return reply('ok',{ok:false,error:'bad'});
    if(c.buy==='ok')c.gems+=p[1];return reply(c.buy,{ok:true,wallet:W()})})},
   unlock(id){__shopCalls.push(['unlock',id]);return hold('unlock',()=>{const c=C();if(!OKM.includes(c.unlock))return reply('ok',{ok:false,error:c.unlock});
-   if(!c.owned.includes(id)){if(c.gems<500)return reply('ok',{ok:false,error:'gems'});c.gems-=500;c.owned.push(id)}return reply(c.unlock,{ok:true,wallet:W()})})},
+   if(!c.owned.includes(id)){if(c.gems<pr(id))return reply('ok',{ok:false,error:'gems'});c.gems-=pr(id);c.owned.push(id)}return reply(c.unlock,{ok:true,wallet:W()})})},
   // cancel(): the running buy() asks the server once: paid after all (cancelPaid) -> ok with the wallet, else 'canceled'.
   cancel(){__shopCalls.push(['cancel']);const c=C();__release('buy',c.cancelPaid?()=>{c.gems+=500;return Promise.resolve({ok:true,wallet:W()})}:()=>Promise.resolve({ok:false,error:'canceled'}));return reply('ok',{ok:true})},
   onUpdate(cb){window.__shopSubs.push(cb)}};
@@ -56,6 +56,8 @@ FAKE=r"""(()=>{let cfg={};try{const m=location.search.match(/[?&]shopcfg=([^&]*)
 MOCKPAD="""()=>{window.__gp={id:'Mock Xbox Controller',connected:true,axes:[0,0,0,0],buttons:Array.from({length:17},()=>({pressed:false,value:0}))};navigator.getGamepads=()=>[window.__gp]}"""
 ALL=['aurora','quartz','bastion','comet','circuit','aegis']
 FX={'aurora':'dmg','quartz':'mine','bastion':'hp','comet':'spd','circuit':'tdmg','aegis':'core'}
+NEW=['starfall','phoenix','void']   # v1.8.2 exclusive gem costumes, 400 gems, light trail
+PAID=ALL+NEW
 def norm(t): return t.replace('\u00a0',' ').replace('\u202f',' ').strip()
 async def main():
     fails=[];errs=[]
@@ -100,14 +102,14 @@ async def main():
         # ---- 1. no bridge (web build): shop off, no Top up, "Steam version", paid skins cannot be worn even with an edited META
         await fresh({'shards':50,'skins':['classic','ember','aurora','bastion'],'sel':{'skin':'aurora'}},{'bridge':False})
         await lab()
-        r=await ev("()=>({on:__DH.SHOP.on,bridge:!!window.steamBridge,ids:__DH.SKINS.filter(s=>s.gem).map(s=>s.id),gem:__DH.SKINS.filter(s=>s.gem).map(s=>[s.gem,s.cost,Object.keys(s.fx)[0],s.fx[Object.keys(s.fx)[0]]])})")
-        check('six paid skins appended with gem:500, no shard cost and the contract bonuses',r['ids']==ALL and all(g[0]==500 and g[1] is None and g[3]==.05 for g in r['gem']) and [g[2] for g in r['gem']]==[FX[i] for i in ALL],r)
+        r=await ev("()=>({on:__DH.SHOP.on,bridge:!!window.steamBridge,ids:__DH.SKINS.filter(s=>s.gem).map(s=>s.id),gem:__DH.SKINS.filter(s=>s.gem).map(s=>[s.gem,s.cost===undefined?null:s.cost,'fx' in s,s.tr||''])})")
+        check('paid skins: the six Gem Suits at 500 gems and the three v1.8.2 costumes at 400, no shard cost, no bonus (looks only since v1.8.2)',r['ids']==PAID and all(g[1] is None and not g[2] for g in r['gem']) and [g[0] for g in r['gem']]==[500]*6+[400]*3 and [g[3] for g in r['gem']]==['']*6+['star','fire','void'],r)
         check('the five shard costumes are unchanged',await ev("()=>JSON.stringify(__DH.SKINS.slice(0,6).map(s=>[s.id,s.cost]))")=='[["classic",0],["ember",15],["glacier",15],["moss",15],["rose",20],["shadow",30]]')
         check('paid skins have art and an icon',await ev("()=>['aurora','quartz','bastion','comet','circuit','aegis'].every(id=>__DH.SKINSETS[id]&&__DH.SKINSETS[id].idle.length&&document.querySelector('#gridGem [data-lab=\"g:'+id+'\"]').closest('.card').querySelector('img').src.startsWith('data:image/png'))"))
         check('no bridge: shop off',r['on']==False and r['bridge']==False,r)
         check('no bridge: no Top up button and no gem balance',not await vis('#tuBtn') and not await vis('#gemChip'))
         gb=await gbtns();sv=await T('gs_steam')
-        check('no bridge: every paid skin shows "Steam version" and cannot be clicked',len(gb)==6 and all(x['d'] and x['t']==sv for x in gb),gb)
+        check('no bridge: every paid skin shows "Steam version" and cannot be clicked',len(gb)==9 and all(x['d'] and x['t']==sv for x in gb),gb)
         check('no bridge: the note says Steam version only',await ev("()=>document.getElementById('gemNote').textContent")==await T('gs_off'))
         check('the paid suits are called "Gem Suits" (no Valve trademark in the name)',await T('gs_title')=='Gem Suits' and 'Gem Suits' in await T('tu_sub') and 'Steam Suit' not in (await T('gs_off'))+(await T('tu_sub')))
         st=await ev("()=>{const D=__DH;D.META.sel.mode='cozy';D.start();D.setModeRaw('play');return {worn:D.wornSkin(),sel:D.META.sel.skin,look:D.CHAR.idle===D.SKINSETS.aurora.idle,miner:D.CHAR.idle===D.CHARSETS.miner.idle,fx:D.skinFx('dmg'),hp:D.P.maxHp}}")
@@ -144,8 +146,8 @@ async def main():
         check('gem balance next to the shards, Top up button shown',await vis('#gemChip') and await vis('#tuBtn') and await ev("()=>document.getElementById('gemN').textContent")=='1,000')
         check('onUpdate() subscribed once',await ev("()=>__shopSubs.length")==1)
         gb=await gbtns();ul=await T('l_unlock')
-        check('paid skins can be unlocked, with a gem price badge',all((not x['d']) and x['t']==ul for x in gb) and await ev("()=>[...document.querySelectorAll('#gridGem .cost span')].every(s=>s.textContent.trim()==='500'&&s.querySelector('img'))"),gb)
-        check('bonus tags on the cards',await ev("()=>[...document.querySelectorAll('#gridGem .gfx:not(.glook)')].map(s=>s.textContent)")==['+5% weapon damage','+5% digging speed','+5% max health','+5% move speed','+5% turret damage','+5% Core max health'])
+        check('paid skins can be unlocked, with a gem price badge',all((not x['d']) and x['t']==ul for x in gb) and await ev("()=>[...document.querySelectorAll('#gridGem .cost span')].map(s=>s.querySelector('img')?s.textContent.trim():'-').join()")==','.join(['500']*6+['400']*3),gb)
+        check('looks-only tags on the cards (light trail on the three exclusive costumes)',await ev("()=>[...document.querySelectorAll('#gridGem .gfx:not(.glook)')].map(s=>s.textContent)")==['Looks only']*6+['Looks only · light trail']*3)
 
         # ---- 5. Top up screen (USD, English)
         await ev("()=>{__shopCfg.hold=['open']}")
@@ -159,7 +161,7 @@ async def main():
         check('open() called with the game language',tp['open']==[['open','en']],tp['open'])
         check('two packs with gem amounts',[c['g'] for c in tp['cards']]==['500','1,000'],tp['cards'])
         check('USD prices formatted',[norm(c['p']) for c in tp['cards']]==['$4.99','$8.99'],[c['p'] for c in tp['cards']])
-        check('pack labels count the current balance (1,000 gems): 3 of 6, 4 of 6',[c['f'] for c in tp['cards']]==[await Fm('tu_for',{'n':3,'t':6}),await Fm('tu_for',{'n':4,'t':6})],[c['f'] for c in tp['cards']])
+        check('pack labels count the current balance (1,000 gems): 3 of 9, 4 of 9 (three suits cost 400)',[c['f'] for c in tp['cards']]==[await Fm('tu_for',{'n':3,'t':9}),await Fm('tu_for',{'n':4,'t':9})],[c['f'] for c in tp['cards']])
         check('BEST VALUE on g1000 (lowest price per gem, 2,000 gems still needed)',[c['best'] for c in tp['cards']]==[False,True],tp['cards'])
         bv=await ev("()=>{const D=__DH;D.SHOP.gems=0;D.renderTopup();const r=[...document.querySelectorAll('.tucard')].map(c=>[c.classList.contains('tubv'),(c.querySelector('.tubest')||{}).textContent||'']);D.SHOP.gems=1000;D.renderTopup();return r}")
         check('best value tag on g1000 with 0 gems (from the data)',[x[0] for x in bv]==[False,True] and bv[1][1]==await T('tu_best'),bv)
@@ -306,7 +308,7 @@ async def main():
         check('not enough gems: Unlock opens the Top up screen (no ask)',await ev("()=>__DH.mode")=='topup' and await ncalls('unlock')==2)
         await topup_ready()
         fl=await ev(cards)
-        check('labels count only the 4 suits left: 1 of the 4 suits left, 2 of the 4',[c['f'] for c in fl]==[await Fm('tu_forl',{'n':1,'t':4}),await Fm('tu_forl',{'n':2,'t':4})],fl)
+        check('labels count only the 7 suits left: 1 of the 7 suits left, 2 of the 7',[c['f'] for c in fl]==[await Fm('tu_forl',{'n':1,'t':7}),await Fm('tu_forl',{'n':2,'t':7})],fl)
         await ev("()=>__DH.closeTopup()");await until("()=>__DH.mode==='lab'")
         wl=await ev("()=>document.querySelector('[data-lab=\"g:aurora\"]').textContent.trim()")
         await pg.click('[data-lab="g:aurora"]');await until("()=>__DH.META.sel.skin==='aurora'")
@@ -327,94 +329,55 @@ async def main():
         check('a late unlock answer wears the suit and replaces the error',ok,await ev("()=>[__DH.SHOP.owned,__DH.META.sel.skin,document.getElementById('labMsg').textContent]"))
         await ev("()=>{__DH.SHOP_MS.unlock=30000}")
 
-        # ---- 8. bonus numbers
-        await fresh({'shards':0,'sel':{'skin':'aurora','mode':'cozy'}},{'owned':ALL})
+        # ---- 8. no bonus numbers (v1.8.2, ALFA: every suit is looks only)
+        await fresh({'shards':0,'sel':{'skin':'aurora','mode':'cozy'}},{'owned':PAID})
         res=await ev("""()=>{const D=__DH,o={},K=['dmg','mine','hp','spd','tdmg','core'];
-          for(const id of ['aurora','quartz','bastion','comet','circuit','aegis','classic','ember']){D.META.sel.skin=id;D.setModeRaw('menu');D.META.sel.mode='cozy';D.start();D.setModeRaw('play');o[id]=K.map(k=>D.skinFx(k))}
-          for(const m of ['daily','weekly']){D.META.sel.skin='aurora';D.setModeRaw('menu');D.META.sel.mode=m;D.start();D.setModeRaw('play');o[m]=K.map(k=>D.skinFx(k))}
+          for(const id of ['aurora','quartz','bastion','comet','circuit','aegis','starfall','phoenix','void','classic','ember']){D.META.sel.skin=id;D.setModeRaw('menu');D.META.sel.mode='cozy';D.start();D.setModeRaw('play');o[id]=[K.map(k=>D.skinFx(k)),(D.wornSkin()||{}).id||'']}
+          for(const m of ['daily','weekly']){D.META.sel.skin='aurora';D.setModeRaw('menu');D.META.sel.mode=m;D.start();D.setModeRaw('play');o[m]=[K.map(k=>D.skinFx(k)),'']}
           D.META.sel.mode='cozy';D.setModeRaw('menu');return o}""")
-        K=['dmg','mine','hp','spd','tdmg','core']
-        okfx=all(res[i]==[1.05 if FX[i]==k else 1 for k in K] for i in ALL)
-        check('skinFx(k) is 1.05 for the worn skin\'s bonus and 1 for the rest',okfx,res)
-        check('no bonus with Classic or a shard costume',res['classic']==[1]*6 and res['ember']==[1]*6,res)
-        check('no bonus in the Daily and Weekly Challenges',res['daily']==[1]*6 and res['weekly']==[1]*6,res)
+        check('skinFx(k) is 1 for every suit worn (looks only), and each owned suit is really worn',all(res[i][0]==[1]*6 and res[i][1]==i for i in PAID) and res['classic'][0]==[1]*6 and res['ember'][0]==[1]*6,res)
+        check('no bonus in the Daily and Weekly Challenges',res['daily'][0]==[1]*6 and res['weekly'][0]==[1]*6,res)
         pu=await ev("""()=>{const D=__DH,o={},run=id=>{D.META.sel.skin=id;D.setModeRaw('menu');D.META.sel.mode='cozy';D.start();D.setModeRaw('play');D.S.tip=null};
           for(const id of ['classic','circuit']){run(id);o['t_'+id]=D.tStat({type:'bolt',lvl:1}).dmg}
           for(const id of ['classic','aurora']){run(id);D.P.fireCd=0;D.S.wi=0;const n=D.bullets.length;D.fire();o['w_'+id]=D.bullets.slice(n).map(b=>b.dmg)[0]}
           for(const id of ['classic','comet']){run(id);D.P.vx=0;D.keys.arrowright=true;D.tick(1);D.keys.arrowright=false;o['s_'+id]=D.P.vx}
           D.setModeRaw('menu');return o}""")
-        check('Circuit Suit: turret damage x1.05 at the point of use',abs(pu['t_circuit']/pu['t_classic']-1.05)<1e-9,pu)
-        check('Aurora Suit: weapon damage x1.05 at the point of use',pu['w_classic'] and abs(pu['w_aurora']/pu['w_classic']-1.05)<1e-9,pu)
-        check('Comet Suit: move speed x1.05 at the point of use',pu['s_classic']>0 and abs(pu['s_comet']/pu['s_classic']-1.05)<1e-6,pu)
+        check('Circuit, Aurora and Comet Suits: turret damage, weapon damage and move speed equal to Classic at the point of use',pu['t_classic']>0 and pu['t_circuit']==pu['t_classic'] and pu['w_classic'] and pu['w_aurora']==pu['w_classic'] and pu['s_classic']>0 and abs(pu['s_comet']-pu['s_classic'])<1e-9,pu)
         check('S.mods is never changed by a skin',await ev("()=>{const D=__DH;D.META.sel.skin='aurora';D.META.sel.mode='cozy';D.start();const m=JSON.stringify(D.S.mods);D.setModeRaw('menu');return m}")==await ev("()=>{const D=__DH;D.META.sel.skin='classic';D.start();const m=JSON.stringify(D.S.mods);D.setModeRaw('menu');return m}"))
 
-        # ---- 9. max health and Core max health never stack
+        # ---- 9. max health: Bastion and Aegis give nothing now, and saves made with their old bonus come back to the base
         HP="()=>{const D=__DH;return [D.P.maxHp,Math.round(D.P.hp),D.core.maxHp,Math.round(D.core.hp),D.S.skb.hp,D.S.skb.core]}"
         SAVED="()=>{const d=JSON.parse(localStorage.getItem('deephold_save'));return [d.P.maxHp,d.P.hp,d.core.maxHp,d.core.hp,d.S.skb,d.P.hn===undefined?null:d.P.hn]}"
+        BASE=[100,100,500,500,0,0]
         await ev("()=>{const D=__DH;D.META.sel.skin='bastion';D.META.sel.mode='cozy';D.setModeRaw('menu');D.start();D.setModeRaw('play');D.S.tip=null}")
-        check('Bastion Suit: max health 105 at the start, full',await ev(HP)==[105,105,500,500,5,0],await ev(HP))
-        # the save holds the base values (no suit bonus) and skb {0,0}; loading adds the bonus back once
+        check('Bastion Suit: max health 100 at the start (no bonus)',await ev(HP)==BASE,await ev(HP))
         await ev("()=>{const D=__DH;D.setModeRaw('menu');D.save()}")
-        check('the save holds base max health without the suit bonus (100, skb 0)',await ev(SAVED)==[100,100,500,500,{'hp':0,'core':0},None],await ev(SAVED))
+        check('the save holds base max health and skb 0',await ev(SAVED)==[100,100,500,500,{'hp':0,'core':0},None],await ev(SAVED))
         await ev("()=>{const D=__DH;D.load('cz');D.setModeRaw('play')}")
-        check('loading a save without the bonus in it gives the same numbers (105)',await ev(HP)==[105,105,500,500,5,0],await ev(HP))
-        # an older build that ignores skb loads 100 and writes it back without skb: back here it is 105, never 110
-        ob=await ev("""()=>{const D=__DH;D.setModeRaw('menu');D.save();const d=JSON.parse(localStorage.getItem('deephold_save'));delete d.S.skb;localStorage.setItem('deephold_save',JSON.stringify(d));
-          D.load('cz');D.setModeRaw('play');return [d.P.maxHp,D.P.maxHp,D.S.skb.hp]}""")
-        check('a save rewritten by an older build (no skb): the older build saw 100, here 105, no stacking',ob==[100,105,5],ob)
-        # a v1.6 save written before this fix (bonus inside maxHp, skb {hp:5}) still loads the same numbers
+        check('loading gives the same numbers (100)',await ev(HP)==BASE,await ev(HP))
+        # a v1.6 save written with the bonus inside maxHp (skb {hp:5}) loads at the exact base, twice in a row
         o6=await ev("""()=>{const D=__DH;D.setModeRaw('menu');D.save();const d=JSON.parse(localStorage.getItem('deephold_save'));d.P.maxHp=105;d.P.hp=105;d.S.skb={hp:5,core:0};localStorage.setItem('deephold_save',JSON.stringify(d));
-          D.load('cz');D.setModeRaw('play');return [D.P.maxHp,Math.round(D.P.hp),D.S.skb.hp]}""")
-        check('an earlier v1.6 save (bonus inside max health, skb 5) loads as 105',o6==[105,105,5],o6)
-        lo=await ev("""()=>{const D=__DH;D.setModeRaw('menu');D.P.hp=3;D.save();const d=JSON.parse(localStorage.getItem('deephold_save'));D.load('cz');const a=[d.P.hp,d.P.hn,D.P.maxHp,D.P.hp];D.P.hp=D.P.maxHp;D.setModeRaw('play');return a}""")
-        check('3 health with Bastion: saved as base 1 (+ real 3), loads as 3, not healed',lo==[1,3,105,3],lo)
+          D.load('cz');D.setModeRaw('play');const a=[D.P.maxHp,Math.round(D.P.hp),D.S.skb.hp];D.setModeRaw('menu');D.save();D.load('cz');return a.concat([D.P.maxHp,Math.round(D.P.hp),D.S.skb.hp])}""")
+        check('an old save with the Bastion bonus inside max health (105, skb 5) loads as exactly 100, and stays 100',o6==[100,100,0,100,100,0],o6)
+        oa=await ev("""()=>{const D=__DH;D.META.sel.skin='aegis';D.save();const d=JSON.parse(localStorage.getItem('deephold_save'));d.core.maxHp=525;d.core.hp=525;d.S.skb={hp:0,core:25};localStorage.setItem('deephold_save',JSON.stringify(d));
+          D.load('cz');const a=[D.core.maxHp,Math.round(D.core.hp),D.S.skb.core];D.save();D.load('cz');return a.concat([D.core.maxHp,D.S.skb.core])}""")
+        check('an old save with the Aegis bonus inside the Core (525, skb 25) loads as exactly 500, and stays 500',oa==[500,500,0,500,0],oa)
+        lo=await ev("""()=>{const D=__DH;D.META.sel.skin='bastion';D.save();const d=JSON.parse(localStorage.getItem('deephold_save'));d.P.maxHp=105;d.P.hp=3;d.S.skb={hp:5,core:0};localStorage.setItem('deephold_save',JSON.stringify(d));
+          D.load('cz');const a=[D.P.maxHp,D.P.hp,D.P.dead];D.P.hp=D.P.maxHp;return a}""")
+        check('an old Bastion save at 3 health: back to base max health, alive, not healed',lo[0]==100 and 1<=lo[1]<=3 and lo[2]==False,lo)
         cyc=[]
         for i in range(3):
-            await ev("()=>{const D=__DH;D.setModeRaw('menu');D.save();D.load('cz');D.setModeRaw('play')}");cyc.append(await ev(HP))
-        check('3 save/load cycles with the same skin: no stacking',cyc==[[105,105,500,500,5,0]]*3,cyc)
-        sw=[]
-        for i in range(3):
-            await ev("()=>{const D=__DH;D.setModeRaw('menu');D.save();D.META.sel.skin='aegis';D.load('cz');D.setModeRaw('play')}");sw.append(await ev(HP))
-            await ev("()=>{const D=__DH;D.setModeRaw('menu');D.save();D.META.sel.skin='bastion';D.load('cz');D.setModeRaw('play')}");sw.append(await ev(HP))
-        check('3 cycles switching Bastion <-> Aegis between sessions: no stacking',sw==[[100,100,525,525,0,25],[105,105,500,500,5,0]]*3,sw)
-        for i in range(2):
-            await ev("()=>{const D=__DH;D.setModeRaw('menu');D.save();D.META.sel.skin='classic';D.load('cz');D.save();D.META.sel.skin='bastion';D.load('cz');D.setModeRaw('play')}")
-        check('switching to Classic and back: still 105',await ev(HP)==[105,105,500,500,5,0],await ev(HP))
-        # a Shop upgrade changes the base: the bonus follows (125 -> +6)
-        up=await ev("""()=>{const D=__DH;D.S.ore.c=99;D.S.ore.i=99;D.openShop();D.buy('u:vit');D.setModeRaw('menu');D.skinFix();const a=[D.P.maxHp,D.S.skb.hp];D.save();D.load('cz');return a.concat([D.P.maxHp,D.S.skb.hp])}""")
-        check('More Health upgrade with Bastion: 125 base +6, kept after reload',up==[131,6,131,6],up)
-        # the frame loop keeps it in step too (Core service-style change)
-        await ev("()=>{const D=__DH;D.META.sel.skin='aegis';D.save();D.load('cz');D.core.maxHp+=80;D.core.hp+=80}")
-        ok=await until("()=>__DH.core.maxHp===609&&__DH.S.skb.core===29")
-        check('Core Armor-style change with Aegis: bonus follows in the frame loop (580 base -> +29)',ok,await ev(HP))
-        # losing the skin (refund): removed cleanly, never kills, never heals. The game stays out of 'play' (no health regen).
-        await ev("()=>{const D=__DH;D.META.sel.skin='bastion';D.save();D.load('cz');D.setModeRaw('menu');D.P.hp=50}")
+            await ev("()=>{const D=__DH;D.setModeRaw('menu');D.save();D.META.sel.skin=['aegis','bastion','classic'][Math.floor(Math.random()*3)];D.load('cz');D.setModeRaw('play')}");cyc.append(await ev(HP))
+        check('3 save/load cycles switching suits: always the base numbers',cyc==[BASE]*3,cyc)
+        up=await ev("""()=>{const D=__DH;D.META.sel.skin='bastion';D.S.ore.c=99;D.S.ore.i=99;D.openShop();D.buy('u:vit');D.setModeRaw('menu');D.skinFix();const a=[D.P.maxHp,D.S.skb.hp];D.save();D.load('cz');return a.concat([D.P.maxHp,D.S.skb.hp])}""")
+        check('More Health upgrade with Bastion: 125, nothing added, kept after reload',up==[125,0,125,0],up)
+        # losing or getting the suit back changes nothing
+        await ev("()=>{const D=__DH;D.save();D.load('cz');D.setModeRaw('menu');D.P.hp=50}")
         await ev("async()=>{__shopCfg.owned=['aurora','quartz','comet','circuit','aegis'];await __DH.shopInit()}")
         rf=await ev(HP)
-        check('refund of the worn Bastion Suit: max health back to 125, current health -6, not healed',rf[0]==125 and rf[1]==44 and rf[4]==0 and await ev("()=>__DH.wornSkin()")==None,rf)
-        await ev("async()=>{__shopCfg.owned=['aurora','quartz','bastion','comet','circuit','aegis'];await __DH.shopInit()}")
-        o2=await ev(HP);check('owning it again adds the bonus back once',o2[0]==131 and o2[4]==6 and o2[1]==50,o2)
-        await ev("async()=>{__DH.P.hp=3;__shopCfg.owned=['aurora'];await __DH.shopInit()}")
-        k=await ev("()=>[__DH.P.hp,__DH.P.maxHp,__DH.P.dead]")
-        check('removing the bonus at 3 HP does not kill',k==[1,125,False],k)
-        await ev("async()=>{__shopCfg.owned=['aurora','quartz','bastion','comet','circuit','aegis'];await __DH.shopInit()}")
-        # a save from before v1.6 (no skb, base max health): the bonus is added once
-        old=await ev("""()=>{const D=__DH;D.META.sel.skin='classic';D.skinFix();D.save();const d=JSON.parse(localStorage.getItem('deephold_save'));delete d.S.skb;localStorage.setItem('deephold_save',JSON.stringify(d));
-          D.META.sel.skin='bastion';D.load('cz');const a=[D.P.maxHp,D.S.skb.hp];D.save();D.load('cz');return a.concat([D.P.maxHp,D.S.skb.hp,d.P.maxHp])}""")
-        check('old save without the record: bonus added once, then stable',old==[131,6,131,6,125],old)
-        # shop unavailable while continuing: no bonus, then it comes back once the shop answers
-        r=await ev("async()=>{const D=__DH;D.save();__shopCfg.enabled=false;await D.shopInit();D.load('cz');const a=[D.P.maxHp,D.S.skb.hp,D.META.sel.skin];__shopCfg.enabled=true;await D.shopInit();return a.concat([D.P.maxHp,D.S.skb.hp])}")
-        check('offline: Classic look and no bonus, META choice kept; back online: bonus once',r==[125,0,'bastion',131,6],r)
-        # a replayed night: the night starts from the night-start save, so reloading never adds up
-        await ev("()=>{const D=__DH;D.setModeRaw('play');D.P.hp=D.P.maxHp;D.core.hp=D.core.maxHp;D.save()}")
-        await ev("()=>{const D=__DH;D.startNight(false);D.tick(30);D.hurtPlayer(20);D.damageCore(40)}")
-        await ev("()=>{__DH.setModeRaw('menu')}");await pg.reload();await until("()=>window.__DH&&__DH.SHOP.ready")
-        await ev("()=>{const D=__DH;D.cont('cz');D.setModeRaw('play')}")
-        n1=await ev(HP)
-        await ev("()=>{const D=__DH;D.startNight(false);D.tick(30);D.setModeRaw('menu')}");await pg.reload();await until("()=>window.__DH&&__DH.SHOP.ready")
-        await ev("()=>{const D=__DH;D.cont('cz');D.setModeRaw('play')}")
-        n2=await ev(HP)
-        check('replaying a night twice (page reloads): max health unchanged',n1==n2 and n1[0]==131 and n1[4]==6 and n1[2]==await ev("()=>__DH.core.maxHp"),[n1,n2])
+        await ev("async()=>{__shopCfg.owned=PAID_IDS;await __DH.shopInit()}".replace('PAID_IDS',json.dumps(PAID)))
+        r2=await ev(HP)
+        check('refund and re-owning the worn Bastion Suit: max health and health unchanged',rf[0]==125 and rf[1]==50 and rf[4]==0 and r2[:2]==[125,50] and r2[4]==0,[rf,r2])
         r=await ev("()=>{const D=__DH;D.setModeRaw('menu');D.META.sel.mode='daily';D.META.sel.skin='bastion';D.start();const a=[D.P.maxHp,D.S.skb.hp];D.setModeRaw('menu');D.META.sel.mode='weekly';D.META.sel.skin='aegis';D.start();a.push(D.core.maxHp,D.S.skb.core);D.setModeRaw('menu');D.META.sel.mode='cozy';return a}")
         check('Daily / Weekly: no max health bonus',r==[100,0,500,0],r)
 
@@ -425,22 +388,22 @@ async def main():
         await lab()
         await ev("()=>__shopUpd({enabled:true,owned:['aurora','quartz','comet','circuit','aegis'],gems:0})")
         u1=await ev("()=>({hp:[__DH.P.maxHp,__DH.S.skb.hp],worn:__DH.wornSkin(),g:__DH.SHOP.gems,own:__DH.SHOP.owned.length,n:document.getElementById('gemN').textContent,b:document.querySelector('[data-lab=\"g:bastion\"]').textContent.trim(),look:__DH.CHAR.idle===__DH.SKINSETS.bastion.idle})")
-        check('onUpdate refund: the suit and its bonus are gone, the Lab shows it',u0[0]==105 and u1['hp']==[100,0] and u1['worn'] is None and u1['g']==0 and u1['own']==5 and u1['n']=='0' and u1['b']==await T('l_unlock') and not u1['look'],[u0,u1])
+        check('onUpdate refund: the suit is gone (max health unchanged, there is no bonus), the Lab shows it',u0[0]==100 and u1['hp']==[100,0] and u1['worn'] is None and u1['g']==0 and u1['own']==5 and u1['n']=='0' and u1['b']==await T('l_unlock') and not u1['look'],[u0,u1])
         await ev("()=>__shopUpd({enabled:true,owned:['aurora','quartz','bastion','comet','circuit','aegis'],gems:250})")
-        check('onUpdate: owning it again adds the bonus once and updates the gems',await ev("()=>[__DH.P.maxHp,__DH.S.skb.hp,__DH.SHOP.gems,document.getElementById('gemN').textContent]")==[105,5,250,'250'])
+        check('onUpdate: owning it again updates the gems and adds nothing to max health',await ev("()=>[__DH.P.maxHp,__DH.S.skb.hp,__DH.SHOP.gems,document.getElementById('gemN').textContent]")==[100,0,250,'250'])
         await ev("()=>{__shopCfg.hold=['info'];__shopCfg.gems=1;window.__ip=__DH.shopInit()}");await until("()=>__held('info')===1")
         await ev("()=>__shopUpd({enabled:true,owned:['aurora'],gems:777})")
         await ev("async()=>{__shopCfg.hold=[];__release('info');await window.__ip}")
         check('an info() reply older than an onUpdate() wallet is not applied',await ev("()=>[__DH.SHOP.gems,__DH.SHOP.owned.join(),__shopSubs.length]")==[777,'aurora',1])
 
         # ---- 10. nothing left to buy: Top up only sells what can still be used
-        await fresh({'shards':0},{'gems':0,'owned':ALL[:5]});await lab()
+        await fresh({'shards':0},{'gems':0,'owned':PAID[:8]});await lab()
         check('one suit left, 0 gems: TOP UP shown',await vis('#tuBtn'))
         await pg.click('#tuBtn');await topup_ready()
         fl=await ev(cards);last=await T('tu_last')
         check('one suit left: every pack says "The last suit", no BEST VALUE, Buy enabled',all(c['f']==last and not c['best'] and not c['d'] for c in fl) and last=='The last suit',fl)
         await ev("()=>__DH.closeTopup()")
-        for cfg,key,name in [({'gems':500,'owned':ALL[:5]+['prism']},'tu_enough','enough gems for the last suit'),({'gems':0,'owned':ALL+['prism']},'tu_none','every suit owned')]:
+        for cfg,key,name in [({'gems':500,'owned':PAID[:8]+['prism']},'tu_enough','enough gems for the last suit'),({'gems':0,'owned':PAID+['prism']},'tu_none','every suit owned')]:
             await fresh({'shards':0},cfg);await lab()
             hid=not await vis('#tuBtn')
             await ev("()=>__DH.openTopup()");await topup_ready()
@@ -523,7 +486,7 @@ async def main():
         check('web: Gem Shop opens the preview',r['mode']=='topup' and r['pv'] and r['cls'],r)
         check('web preview: the 2 packs with USD prices from the built-in catalog',[x['g'] for x in r['packs']]==['500','1,000'] and [norm(x['p']) for x in r['packs']]==['$4.99','$8.99'],r['packs'])
         check('web preview: the built-in catalog matches server/catalog.json',await ev("()=>JSON.stringify(__DH.SHOP_PV.map(p=>[p.id,p.gems,p.amount,p.currency]))")==json.dumps([[p['id'],p['gems'],p['prices']['USD'],'USD'] for p in json.load(open(pathlib.Path(__file__).resolve().parent.parent/'server'/'catalog.json'))['packs']],separators=(',',':')))
-        check('web preview: the 6 Gem Suits with colours, icon and bonus tag',len(r['suits'])==6 and all(x['sw']==3 and x['img'] for x in r['suits']) and [x['fx'] for x in r['suits']]==['+5% weapon damage','+5% digging speed','+5% max health','+5% move speed','+5% turret damage','+5% Core max health'],r['suits'])
+        check('web preview: the 9 gem suits with colours, icon and looks-only tag',len(r['suits'])==9 and all(x['sw']==3 and x['img'] for x in r['suits']) and [x['fx'] for x in r['suits']]==['Looks only']*6+['Looks only · light trail']*3,r['suits'])
         check('web preview: no Buy button, no gem balance, no privacy line',r['buys']==0 and not any(x['buy'] for x in r['packs']) and not r['chip'] and not r['priv'],r)
         check('web preview: the note says gems are sold in the Steam version',r['note']==await T('tu_pv_web')=='Gems are sold in the Steam version of Burrowlight.',r['note'])
         check('web preview: LINKS.steam empty -> "Coming soon to Steam", disabled',r['steam']['v'] and r['steam']['d'] and r['steam']['t']==await T('tu_soon'),r['steam'])
@@ -541,7 +504,7 @@ async def main():
         # demo, even with a working bridge: preview, bridge never called
         await fresh({'shards':0},{},url=URL+'&demo')
         await ev("()=>__DH.openGemShop()");await frames(2);r=await ev(PVINFO)
-        check('demo: Gem Shop opens the preview and never calls the bridge',r['mode']=='topup' and r['pv'] and len(r['packs'])==2 and len(r['suits'])==6 and r['buys']==0 and await ev("()=>__shopCalls.length")==0 and r['note']==await T('tu_pv_web'),r)
+        check('demo: Gem Shop opens the preview and never calls the bridge',r['mode']=='topup' and r['pv'] and len(r['packs'])==2 and len(r['suits'])==9 and r['buys']==0 and await ev("()=>__shopCalls.length")==0 and r['note']==await T('tu_pv_web'),r)
         await ev("()=>__DH.closeTopup()")
         # desktop app with the shop off: preview with the app's own line, no shop calls besides info()
         await fresh({'shards':0},{'enabled':False})
@@ -613,8 +576,8 @@ async def main():
         async def bun_ready(): return await until("()=>__DH.mode==='topup'&&document.querySelectorAll('#tuBun .bucard').length===4&&!__DH.SHOP.busy&&!document.getElementById('tuStat').classList.contains('wait')")
         check('docs/SHOP.md lists the 4 bundles',sorted(ROWS)==['complete','explorer','fighter','starter'],ROWS)
         # the Prism Suit
-        r=await ev("()=>{const D=__DH,p=D.SKINS.find(s=>s.id==='prism'),last=D.SKINS[D.SKINS.length-1];return {last:last.id,b:p.bundle,n:p.n,fx:'fx' in p,gem:'gem' in p,cost:'cost' in p,pal:JSON.stringify(p.pal),others:D.SKINS.filter(s=>s.pal&&s.id!=='prism').map(s=>JSON.stringify(s.pal)),art:!!D.SKINSETS.prism&&D.SKINSETS.prism.idle.length>0}}")
-        check('Prism Suit appended to SKINS: bundle complete, no fx, no gem, no shard cost',r['last']=='prism' and r['b']=='complete' and r['n']=='Prism Suit' and not r['fx'] and not r['gem'] and not r['cost'] and r['art'],r)
+        r=await ev("()=>{const D=__DH,p=D.SKINS.find(s=>s.id==='prism'),last=D.SKINS[D.SKINS.findIndex(s=>s.id==='aegis')+1];return {last:last.id,b:p.bundle,n:p.n,fx:'fx' in p,gem:'gem' in p,cost:'cost' in p,pal:JSON.stringify(p.pal),others:D.SKINS.filter(s=>s.pal&&s.id!=='prism').map(s=>JSON.stringify(s.pal)),art:!!D.SKINSETS.prism&&D.SKINSETS.prism.idle.length>0}}")
+        check('Prism Suit appended to SKINS after the Gem Suits: bundle complete, no fx, no gem, no shard cost',r['last']=='prism' and r['b']=='complete' and r['n']=='Prism Suit' and not r['fx'] and not r['gem'] and not r['cost'] and r['art'],r)
         check('Prism has its own palette (different from every other suit) with teal, violet and pink',r['pal'] not in r['others'] and all(k in r['pal'] for k in ['#5ff2e6','#9a5cff','#ffb6ef']),r['pal'])
         # Lab, shop off: Prism shows as unavailable, not in the shard costumes, never worn from an edited META
         await fresh({'shards':99,'skins':['classic','prism'],'sel':{'skin':'prism'}},{'bridge':False});await lab()
@@ -641,7 +604,7 @@ async def main():
         check('preview: the suits as characters wearing them (Fighter: Aurora, Circuit, Bastion)',[f['t'] for f in bm['fighter']['figs']]==[names[i] for i in ['aurora','circuit','bastion']] and all(f['img'] for c in bl for f in c['figs']),bm['fighter']['figs'])
         check('preview: Explorer shows Quartz, Comet, Aegis; Starter shows gems',[f['t'] for f in bm['explorer']['figs']]==[names[i] for i in ['quartz','comet','aegis']] and len(bm['starter']['figs'])==1 and bm['starter']['figs'][0]['t']=='',[bm['explorer']['figs'],bm['starter']['figs']])
         check('preview: Complete shows all 7 characters with the bigger Prism in the middle',len(bm['complete']['figs'])==7 and bm['complete']['figs'][3]['t']==names['prism'] and bm['complete']['figs'][3]['x'] and sorted(f['t'] for f in bm['complete']['figs'])==sorted(names.values()),bm['complete']['figs'])
-        check('preview: bonus tags (Fighter: damage, turret damage, max health; Complete: 6 bonuses + Prism looks only; Starter: +500 gems)',bm['fighter']['tags']==['+5% weapon damage','+5% turret damage','+5% max health'] and len(bm['complete']['tags'])==7 and bm['complete']['tags'][-1]==await Fm('bu_look',{'n':'Prism Suit'}) and bm['starter']['tags']==[await Fm('bu_gems',{'n':'500'})],[c['tags'] for c in bl])
+        check('preview: the suits by name and one "Looks only" tag (Fighter: Aurora, Circuit, Bastion; Complete: 7 suits ending with Prism; Starter: +500 gems)',bm['fighter']['tags']==['Aurora Suit','Circuit Suit','Bastion Suit',await T('gs_look')] and len(bm['complete']['tags'])==8 and bm['complete']['tags'][-2:]==['Prism Suit',await T('gs_look')] and bm['starter']['tags']==[await Fm('bu_gems',{'n':'500'})],[c['tags'] for c in bl])
         check('preview: no Buy button on any bundle',all(c['btn'] is None for c in bl) and await ev("()=>document.querySelectorAll('#tuBun button').length")==0)
         check('the built-in bundle catalog matches docs/SHOP.md (and server/catalog.json when it has bundles)',await ev("()=>JSON.stringify(__DH.SHOP_BV.map(b=>[b.id,b.amount]))")==json.dumps([[k,round(ROWS[k][1]*100)] for k in ['starter','fighter','explorer','complete']],separators=(',',':')) and await ev("()=>__DH.SHOP_BV.map(b=>b.gems+':'+b.skins.join('+')+':'+b.once).join()")=='500::true,0:aurora+circuit+bastion:false,0:quartz+comet+aegis:false,0:aurora+quartz+bastion+comet+circuit+aegis+prism:false')
         cat=json.load(open(pathlib.Path(__file__).resolve().parent.parent/'server'/'catalog.json'))
@@ -716,16 +679,16 @@ async def main():
         # a store without bundles hides the section
         await fresh({'shards':0},{'gems':0,'noprism':True});await ev("()=>__DH.openTopup()");await bun_ready()
         bm=bmap(await ev(BUN))
-        check('a Complete without Prism from the server shows its 6 suits only, no Prism tag',len(bm['complete']['figs'])==6 and not any(f['x'] for f in bm['complete']['figs']) and len(bm['complete']['tags'])==6,bm['complete'])
-        await ev("()=>{__DH.closeTopup();__shopCfg.owned=['aurora','quartz','bastion','comet','circuit','aegis'];__DH.SHOP.owned=__shopCfg.owned.slice();__DH.renderLab()}")
+        check('a Complete without Prism from the server shows its 6 suits only, no Prism tag',len(bm['complete']['figs'])==6 and not any(f['x'] for f in bm['complete']['figs']) and len(bm['complete']['tags'])==7 and 'Prism Suit' not in bm['complete']['tags'],bm['complete'])
+        await ev("()=>{__DH.closeTopup();__shopCfg.owned=['aurora','quartz','bastion','comet','circuit','aegis','starfall','phoenix','void'];__DH.SHOP.owned=__shopCfg.owned.slice();__DH.renderLab()}")
         check('no bundle sells Prism: the Lab hides TOP UP when every Gem Suit is owned',not await vis('#tuBtn'))
         await ev("()=>__DH.closeTopup()")
         await fresh({'shards':0},{'gems':0,'nobundles':True});await ev("()=>__DH.openTopup()");await topup_ready()
         check('a store without bundles: no bundle section, packs still work',not await vis('#tuBunS') and await ev("()=>document.querySelectorAll('#tuBun .bucard').length")==0 and await ev("()=>document.querySelectorAll('#tuGrid .tubuy:not([disabled])').length")==2)
         await ev("()=>__DH.closeTopup()")
         # every Gem Suit owned, Prism not: TOP UP stays, packs off, only Complete can be bought
-        await fresh({'shards':0},{'gems':0,'owned':ALL});await lab()
-        check('6 suits owned, Prism not: TOP UP still shown',await vis('#tuBtn'))
+        await fresh({'shards':0},{'gems':0,'owned':PAID});await lab()
+        check('every gem suit owned, Prism not: TOP UP still shown',await vis('#tuBtn'))
         await pg.click('#tuBtn');await bun_ready()
         bm=bmap(await ev(BUN));r=await ev("()=>({t:document.getElementById('tuStat').textContent,p:[...document.querySelectorAll('.tubuy')].map(b=>b.disabled)})")
         check('6 suits owned: the line says only Prism is left, packs and Starter off, Fighter/Explorer Owned, Complete can be bought',r['t']==await T('tu_nonep') and r['p']==[True]*2 and bm['starter']['btn']['d'] and bm['fighter']['own'] and bm['explorer']['own'] and not bm['complete']['btn']['d'] and bm['complete']['back']==await Fm('bu_back',{'n':'3,000'}),[r,bm['complete']])
@@ -734,7 +697,7 @@ async def main():
         check('Complete bought: Prism owned, the 6 owned suits came back as 3,000 gems, nothing more to buy',r['o'] and r['g']==3000 and r['tb'] and r['st']==await T('tu_none'),r)
         await ev("()=>__DH.closeTopup()")
         # every suit and Prism owned: every bundle Owned or off
-        await fresh({'shards':0},{'gems':0,'owned':ALL+['prism']});await ev("()=>__DH.openTopup()");await bun_ready()
+        await fresh({'shards':0},{'gems':0,'owned':PAID+['prism']});await ev("()=>__DH.openTopup()");await bun_ready()
         bl=await ev(BUN)
         OWN=await T('bu_owned')
         check('everything owned: every bundle Buy disabled (suit bundles say Owned)',all(c['btn']['d'] for c in bl) and all(c['own'] and c['btn']['t']==OWN for c in bl if c['id']!='starter'),bl)

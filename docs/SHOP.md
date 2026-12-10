@@ -1,6 +1,6 @@
 # Gems and paid skins (v1.6)
 
-ALFA's decision (Dec 2026): players top up **gems** with real money through Steam and spend them on **paid skins** that each give a **small bonus** (+5%). Prices were set from market research (see "Prices" below). This file is the contract between the three parts: the shop server, the desktop app, and the game.
+ALFA's decision (Dec 2026): players top up **gems** with real money through Steam and spend them on **paid skins**. They first gave a small bonus (+5%); since v1.8.2 (ALFA: "Jadi tampilan saja") every paid skin is **looks only**. Prices were set from market research (see "Prices" below). This file is the contract between the three parts: the shop server, the desktop app, and the game.
 
 ```
 game/index.html  --window.steamBridge.shop-->  preload.js / main.js / shop_client.js  --HTTPS-->  server/shop.js  --Web API-->  Steam
@@ -10,12 +10,12 @@ game/index.html  --window.steamBridge.shop-->  preload.js / main.js / shop_clien
 
 - Real-money purchases exist only in the Steam desktop app. The web build, the demo and a game without Steam show the paid skins as "Steam version only" and have no top-up.
 - Rift Shards are never sold. Gems buy only paid skins.
-- Every existing gameplay number stays the same. Paid skins are new `SKINS` entries; their bonus applies only to the skin being worn, never stacks, and is off in the Daily and Weekly Challenges.
+- Every existing gameplay number stays the same. Paid skins are new `SKINS` entries and change only how the player looks (no `fx` since v1.8.2).
 - The publisher Web API key lives only on the server, never in the app.
 
 ## Prices
 
-Base value: 100 gems ≈ USD 1. Every amount is a multiple of 500, and every skin costs 500 gems, so gems never get stranded.
+Base value: 100 gems ≈ USD 1. Every pack and bundle amount is a multiple of 500. The six Gem Suits cost 500 gems; the three v1.8.2 exclusive costumes cost 400 gems (ALFA's price), so a player who buys only those can keep 100-gem remainders (they count toward the next suit).
 
 | Pack id | Steam item id | Gems | USD | IDR | EUR |
 |---|---|---|---|---|---|
@@ -30,17 +30,21 @@ Item 3 (a 3000-gem pack) was removed before launch and is never reused: the Comp
 
 ## Paid skins
 
-| Skin id | Name | Bonus | Field | Price |
-|---|---|---|---|---|
-| `aurora` | Aurora Suit | +5% weapon damage | `fx:{dmg:.05}` | 500 gems |
-| `quartz` | Quartz Suit | +5% digging speed | `fx:{mine:.05}` | 500 gems |
-| `bastion` | Bastion Suit | +5% max health | `fx:{hp:.05}` | 500 gems |
-| `comet` | Comet Suit | +5% move speed | `fx:{spd:.05}` | 500 gems |
-| `circuit` | Circuit Suit | +5% turret damage | `fx:{tdmg:.05}` | 500 gems |
-| `aegis` | Aegis Suit | +5% Core max health | `fx:{core:.05}` | 500 gems |
+| Skin id | Name | Effect | Price |
+|---|---|---|---|
+| `aurora` | Aurora Suit | looks only (was +5% weapon damage until v1.8.2) | 500 gems |
+| `quartz` | Quartz Suit | looks only (was +5% digging speed) | 500 gems |
+| `bastion` | Bastion Suit | looks only (was +5% max health) | 500 gems |
+| `comet` | Comet Suit | looks only (was +5% move speed) | 500 gems |
+| `circuit` | Circuit Suit | looks only (was +5% turret damage) | 500 gems |
+| `aegis` | Aegis Suit | looks only (was +5% Core max health) | 500 gems |
+| `starfall` | Starfall Suit (v1.8.2) | looks only, light trail while moving (`tr:'star'`) | 400 gems |
+| `phoenix` | Phoenix Suit (v1.8.2) | looks only, light trail while moving (`tr:'fire'`) | 400 gems |
+| `void` | Void Suit (v1.8.2) | looks only, light trail while moving (`tr:'void'`) | 400 gems |
 
-- Appended to `SKINS` as `{id, n, gem:500, fx, pal}`. The existing 5 costumes (Rift Shards, cosmetic only) do not change.
-- The catalog (pack ids, gem amounts, prices, skin ids and gem prices) is defined once on the server in `server/catalog.json` and sent to the app; the game shows what the server sends and uses its own `SKINS` entries for names, colours and bonuses.
+- Appended to `SKINS` as `{id, n, gem, pal}` (plus `tr` for the trail). The shard costumes (Rift Shards, cosmetic only) do not change; v1.8.2 appended six more (Sunset 20, Mint 20, Copper 30, Abyss 30, Royal 40, Neon 40).
+- v1.8.2 (ALFA): the six Gem Suits lost their `fx` bonus; owners keep them and the price stays. A game saved while the Bastion or Aegis bonus was applied loads at the exact base health: `skinFix()` takes the amount recorded in `S.skb` back out. The three exclusive costumes are not in any bundle (bundles unchanged).
+- The catalog (pack ids, gem amounts, prices, skin ids and gem prices) is defined once on the server in `server/catalog.json` and sent to the app; the game shows what the server sends and uses its own `SKINS` entries for names and colours.
 
 ## 1. Server (`server/`)
 
@@ -71,7 +75,7 @@ Node 22, no npm dependencies (built-in `http`/`https`, `crypto`, `fetch`, `fs`).
 | `POST /v1/unlock` | `{skin}` | If owned: nothing. If gems >= price: take the gems, record the skin. Else error `gems` | `{wallet}` |
 
 - `store` = `{packs:[{id, gems, amount, currency}], skins:[{id, gems}]}` with amounts in the player's currency (or USD).
-- `server/catalog.json`: `{packs:[{id, itemid, gems, description, prices:{USD, IDR, EUR}}], skins:[{id, gems}]}`, prices in hundredths. Pack and skin ids are `a-z` and `0-9` only (the app accepts nothing else); the server checks the catalog at start (whole rupiah, gem amounts in steps of 500).
+- `server/catalog.json`: `{packs:[{id, itemid, gems, description, prices:{USD, IDR, EUR}}], skins:[{id, gems}]}`, prices in hundredths. Pack and skin ids are `a-z` and `0-9` only (the app accepts nothing else); the server checks the catalog at start (whole rupiah, pack and bundle gems in steps of 500, skin prices in steps of 100).
 - Order statuses: `pending`, `done`, `canceled`, `expired` (still `Init` at Steam after 24 hours) and `refunded`; `/v1/status` reports the last two as `canceled`. At most 10 pending orders per player (the 11th `/v1/buy` gets `rate`).
 - HTTP codes: `auth` 401 (403 for a publisher-banned account), `badreq` 400/405/413/415, `pack`/`skin` 400, `gems` 409, `locked` 403, `rate` 429, `notfound` 404, `steam` 502 (500 for an internal error); every endpoint answers 503 while `STEAM_KEY` or `STEAM_APPID` is not set.
 - The server refuses to start when `db.json` is damaged, when `db.json` is missing but the ledger has entries, or when the signing key is missing while data exists: gems and the key are never reset silently.
@@ -130,14 +134,14 @@ steamBridge.shop = {
 
 ## 3. Game (`game/index.html`)
 
-- Paid skins in the Lab under their own heading "Gem Suits" (Indonesian "Kostum Gem", Spanish "Trajes de gema", Chinese "宝石套装"; not "Steam Suits", which uses Valve's trademark) after Costumes (the Costumes heading says "looks only"): name, colour preview, the bonus tag (e.g. "+5% damage"), and either "Owned"/"Wear" or the gem price. Unowned paid skin: if the player has enough gems, ask (`ask()`, Cancel default) "Unlock Aurora Suit for 500 gems?" then `shop.unlock`; otherwise open the Top up screen.
+- Paid skins in the Lab under their own heading "Gem Suits" (Indonesian "Kostum Gem", Spanish "Trajes de gema", Chinese "宝石套装"; not "Steam Suits", which uses Valve's trademark) after Costumes (the Costumes heading says "looks only"): name, colour preview, the tag "Looks only" ("Looks only · light trail" for the exclusive costumes; `fxTag()`), and either "Owned"/"Wear" or the gem price. Unowned paid skin: if the player has enough gems, ask (`ask()`, Cancel default) "Unlock Aurora Suit for 500 gems?" then `shop.unlock`; otherwise open the Top up screen.
 - **Top up screen**: gem balance, the 2 packs (gems and the real price formatted with `Intl.NumberFormat` from `amount/100` and `currency`), a Buy button each, a line saying purchases go through Steam and that the shop server keeps the SteamID, gems and skins, and a status line while the Steam overlay is open ("Finish the purchase in the Steam overlay"). Results (success with the new balance, canceled, or an error message) show in a message line inside the screen, because the HUD toast is hidden there. Unlocking a paid suit does not count for the costume achievement, so no achievement can be bought.
 - Without `steamBridge.shop`, with `info().enabled===false`, in the demo (`DEMO`) or on the web: no Top up button; paid skins show "Steam version" and cannot be worn.
-- **Gem Shop on the main menu** (every build, next to Rift Lab, focus key `data-tu="menu"`): with the shop on it opens the real Top up screen; with the shop off (web, demo, app with the shop off) it opens a **preview** of the same screen (`openGemShop()`, `openPreview()`, `renderPreview()`): the 2 packs from the built-in `SHOP_PV` (same as `server/catalog.json`, in USD), the 6 Gem Suits with colours and bonus, one line saying where gems are sold (web/demo: "Gems are sold in the Steam version of Burrowlight."; app: "not available right now" or "Steam is not running") and one "Get it on Steam" button (`LINKS.steam` through `openLink()`, disabled as "Coming soon to Steam" while the link is empty). The preview has no Buy button and no balance and never calls the bridge. Close/Escape/B return to the menu (or the Lab) with the focus on the button that opened it.
+- **Gem Shop on the main menu** (every build, next to Rift Lab, focus key `data-tu="menu"`): with the shop on it opens the real Top up screen; with the shop off (web, demo, app with the shop off) it opens a **preview** of the same screen (`openGemShop()`, `openPreview()`, `renderPreview()`): the 2 packs from the built-in `SHOP_PV` (same as `server/catalog.json`, in USD), the 9 gem suits with colours and the Looks only tag (Looks only · light trail for the three 400-gem costumes), one line saying where gems are sold (web/demo: "Gems are sold in the Steam version of Burrowlight."; app: "not available right now" or "Steam is not running") and one "Get it on Steam" button (`LINKS.steam` through `openLink()`, disabled as "Coming soon to Steam" while the link is empty). The preview has no Buy button and no balance and never calls the bridge. Close/Escape/B return to the menu (or the Lab) with the focus on the button that opened it.
 - The owned list comes only from `steamBridge.shop.info()`/wallet results, never from `META` (so editing local saves cannot unlock paid skins). `META.sel.skin` may hold a paid skin id; if it is not owned, the game shows Classic.
-- Bonus: one function `skinFx(k)` returns `1 + fx[k]` for the worn, owned paid skin and `1` otherwise, and always `1` in the Daily and Weekly Challenges. Weapon damage (every weapon shot, not bombs), digging speed, move speed and turret damage multiply at the point of use. Max health and Core max health are applied so that loading a save, switching skins between sessions or replaying a night never adds up (a test must prove it).
+- Bonus (until v1.8.2): `skinFx(k)` returned `1 + fx[k]` for the worn, owned paid skin. No skin has `fx` now, so `skinV()` is 0 and `skinFx()` is only the hero bonus; the save logic below is kept so old saves come back to the base.
 - Top up counts only suits not owned yet and the current balance; when nothing is left to buy it disables Buy and the Lab hides the Top up button. A Cancel button shows while a purchase waits. Inside the app with the shop off, the Lab says the shop is not available (or that Steam is not running), not "Steam version only".
-- Saves store max health and Core max health WITHOUT the suit bonus (`skb` saved as 0), and `skinFix()` adds it back after loading, so an older build loading the save never stacks it.
+- Saves store max health and Core max health WITHOUT the suit bonus (`skb` saved as 0), and `skinFix()` adds it back after loading, so an older build loading the save never stacks it. Since v1.8.2 the wanted bonus is always 0, so `skinFix()` removes any amount an older save recorded in `skb`.
 - Every string in `L.en`, `L.id`, `L.es`, `L.zh`; gamepad focus keys (`PADK`) for the new buttons, `.sheet` for the new screen; check 844×390 touch layout.
 - Tests: `tests/shop.py` drives the UI with a fake `steamBridge.shop` (open the page with `?debug` so `__DH` stays available).
 
@@ -147,7 +151,7 @@ steamBridge.shop = {
 2. Steamworks > Users & Permissions > Manage Groups: create a group with a Web API key that has the Microtransactions permission; restrict it to the VPS IP.
 3. On the VPS: `bash deploy/shop.sh` (installs Node if needed, the service, a self-signed certificate and the signing key), then put `STEAM_KEY` and `STEAM_APPID` in `/etc/burrowlight-shop.env` and restart. The script prints the `fingerprint` and `pub` values for `shop.json`.
 4. Test with `SHOP_SANDBOX=1` (sandbox data folder) (no money moves), then for live use a NEW `SHOP_DATA` folder with `SHOP_SANDBOX=0`, re-run `deploy/shop.sh`, and put the newly printed shop.json (new `pub`) into the release build before Valve's review; Valve's reviewers make a real purchase.
-5. Store page: tick "In-App Purchases" and mention the gems and skin bonuses in the description. Decide the refund policy for unused gems (recommended: 14 days).
+5. Store page: tick "In-App Purchases" and mention the gems and that paid skins are cosmetic only in the description. Decide the refund policy for unused gems (recommended: 14 days).
 6. Write a privacy policy (what the shop server keeps: SteamID, gems, suits, purchase history; how to ask for deletion) and link it on the store page. Check Indonesian registration duties (PSE, game rating) with an advisor.
 7. Test a purchase on a real Steam Deck (Game Mode and Desktop Mode) and do one sandbox refund to confirm the claw-back.
 
@@ -160,7 +164,7 @@ Bundles are bought with real money like gem packs (same `/v1/buy {pack}` with th
 | `starter` | 4 | 500 gems, once per account | 2.99 | 27.999 | 2.99 |
 | `fighter` | 5 | Aurora + Circuit + Bastion | 12.49 | 112.999 | 12.49 |
 | `explorer` | 6 | Quartz + Comet + Aegis | 12.49 | 112.999 | 12.49 |
-| `complete` | 7 | all 6 Gem Suits + the exclusive **Prism Suit** (looks only, no bonus) | 22.99 | 206.999 | 22.99 |
+| `complete` | 7 | the 6 original Gem Suits + the exclusive **Prism Suit** (not the v1.8.2 costumes) | 22.99 | 206.999 | 22.99 |
 
 - On credit the server adds the bundle's gems and its suits. A suit the player already owns is paid back as its gem price (500), so nothing in a bundle is wasted. The Prism Suit has no gem price: it comes only with the Complete Bundle (`/v1/unlock prism` gives `skin`); owning it already is paid back as nothing.
 - `/v1/buy` refuses `starter` when the player already has a done order for it (error `once`), and refuses a bundle whose suits are all owned (error `owned`). Before FinalizeTxn the server checks the once rule again: a second Starter whose payment was approved while another one is done or being finalized is canceled and never finalized, so no money moves for it.

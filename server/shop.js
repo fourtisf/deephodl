@@ -75,7 +75,7 @@ function loadCatalog(src) {
     sk.add(s.id);
     // A skin without a gem price (the Prism Suit) cannot be unlocked with gems: it comes only in a bundle.
     if (s.gems === undefined) continue;
-    if (!Number.isSafeInteger(s.gems) || s.gems <= 0 || s.gems % 500) bad('skin ' + s.id + ': gems must be a positive multiple of 500');
+    if (!Number.isSafeInteger(s.gems) || s.gems <= 0 || s.gems % 100) bad('skin ' + s.id + ': gems must be a positive multiple of 100');
   }
   // Bundles (v1.6.1): bought with real money like packs, Steam items of their own.
   if (c.bundles === undefined) c.bundles = [];

@@ -263,8 +263,8 @@ function fakeSteam(mock, steamid, o = {}) {
     let r = await A.open('id');
     check('open(): {ok, store, wallet, currency, canBuy}', r && r.ok === true && keys(r) === 'canBuy,currency,ok,store,wallet', r);
     check('open(): Indonesian player gets currency IDR and canBuy', r.currency === 'IDR' && r.canBuy === true, [r.currency, r.canBuy]);
-    check('open(): store packs in IDR hundredths (44.999 / 79.999) and 6 skins at 500 gems', same(r.store, expectStore('IDR'))
-      && same(r.store.packs.map((p) => p.amount), [4499900, 7999900]) && r.store.skins.length === 6 && r.store.skins.every((s) => s.gems === 500), r.store);
+    check('open(): store packs in IDR hundredths (44.999 / 79.999), 6 suits at 500 gems and 3 costumes at 400', same(r.store, expectStore('IDR'))
+      && same(r.store.packs.map((p) => p.amount), [4499900, 7999900]) && same(r.store.skins.map((s) => s.gems), [500, 500, 500, 500, 500, 500, 400, 400, 400]), r.store);
     check('open(): wallet {gems:0, owned:[], ent} signed for this SteamID', walletIs(r.wallet, 0, []), r.wallet);
     const auth = mock.callsOf('AuthenticateUserTicket');
     check('session: AuthenticateUserTicket with key, appid, the hex ticket from Steam and identity', auth.length === 1 && keys(auth[0].params) === 'appid,identity,key,ticket'

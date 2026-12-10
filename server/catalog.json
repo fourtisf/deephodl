@@ -16,6 +16,9 @@
     { "id": "comet",   "gems": 500 },
     { "id": "circuit", "gems": 500 },
     { "id": "aegis",   "gems": 500 },
-    { "id": "prism" }
+    { "id": "prism" },
+    { "id": "starfall", "gems": 400 },
+    { "id": "phoenix",  "gems": 400 },
+    { "id": "void",     "gems": 400 }
   ]
 }

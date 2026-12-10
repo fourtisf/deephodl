@@ -243,7 +243,7 @@ async function main() {
     ok(r.body.currency === 'IDR' && r.body.canBuy === true, 'Indonesian player: currency IDR, canBuy', r.body);
     ok(JSON.stringify(r.body.store.packs) === JSON.stringify([
       { id: 'g500', gems: 500, amount: 4499900, currency: 'IDR' }, { id: 'g1000', gems: 1000, amount: 7999900, currency: 'IDR' }]), 'store in IDR', r.body.store);
-    ok(JSON.stringify(r.body.store.skins) === JSON.stringify(['aurora', 'quartz', 'bastion', 'comet', 'circuit', 'aegis'].map((id) => ({ id, gems: 500 }))), 'six skins at 500 gems', r.body.store.skins);
+    ok(JSON.stringify(r.body.store.skins) === JSON.stringify(['aurora', 'quartz', 'bastion', 'comet', 'circuit', 'aegis'].map((id) => ({ id, gems: 500 })).concat(['starfall', 'phoenix', 'void'].map((id) => ({ id, gems: 400 })))), 'six suits at 500 gems and the three v1.8.2 costumes at 400', r.body.store.skins);
     ok(r.body.wallet && r.body.wallet.gems === 0 && Array.isArray(r.body.wallet.owned) && !r.body.wallet.owned.length && r.body.wallet.ent && r.body.wallet.ent.p && r.body.wallet.ent.s, 'new player has an empty signed wallet', r.body.wallet);
     ok(!JSON.parse(fs.readFileSync(path.join(dataDir, 'db.json'), 'utf8')).players[P.id.steamid], 'signing in leaves no player record (made on the first buy or unlock)');
     let c = lastCall('AuthenticateUserTicket');
@@ -783,7 +783,8 @@ async function main() {
     ok(/bundle id/.test(idErr((c2) => { c2.bundles[3].id = 'Complete'; }) || ''), 'catalog check: bundle ids are a-z and 0-9 only');
     ok(/must be in a bundle/.test(idErr((c2) => { c2.bundles.pop(); }) || ''), 'catalog check: a skin without a gem price must come in a bundle');
     ok(/gems must be/.test(idErr((c2) => { c2.bundles[0].gems = 250; }) || ''), 'catalog check: bundle gems in steps of 500');
-    ok(idErr((c2) => { delete c2.bundles; c2.skins.pop(); }) === null, 'a catalog without bundles still loads');
+    ok(idErr((c2) => { delete c2.bundles; c2.skins = c2.skins.filter((x) => x.id !== 'prism'); }) === null, 'a catalog without bundles still loads');
+    ok(/multiple of 100/.test(idErr((c2) => { c2.skins[0].gems = 450; }) || '') && idErr((c2) => { c2.skins[0].gems = 400; }) === null, 'catalog check: skin gem prices in steps of 100 (the v1.8.2 costumes cost 400)');
 
     /* ---------------- pending sweep ---------------- */
     section('sweep');
