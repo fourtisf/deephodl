@@ -6,13 +6,17 @@ from playwright.async_api import async_playwright
 # Characters & Costumes in the game (ALFA: "tambahkan ada fitur shop disini"): the Rift Lab's character, costume and Gem Suit
 # cards on a screen that opens in a game, by day, from the HUD chip SKINS (key K, no pad button by default but remappable,
 # a tap on the chip) or the pause menu. Costumes are worn at once; a character picked here is for the next game; Rift Shards
-# are saved at once; Gem Suits go through the Gems shop (a note without Steam). Not at night, not in the tutorial, never for
+# are saved at once; Gem Suits go through the Gems shop (a note without Steam). By day and at night (the game waits), not in the tutorial, never for
 # the online co-op guest. The cards are the Lab's (CHARS, SKINS).
 # v1.8.2 shop content (ALFA's answers): Bulwark (100 shards: +40 max HP, Core +15%, 10% slower) and Ranger (120: turret range
 # +15%, 2 extra bombs, weapon damage -10%), measured in a game and kept exact through save/load, local co-op player 2 and
 # the Daily; 6 shard costumes (looks only); 3 exclusive gem costumes (400 gems, owned only through the shop wallet, light trail
 # while moving, capped, fewer with Reduce flashes); the old Gem Suits give no bonus and an old save with the Bastion/Aegis
 # bonus loads at the exact base health; everything fits in de/ru/ja at 844x390, 1280x800 and 1920x1080.
+# v1.8.2 second set (ALFA's answers): 6 more characters (Medic 150, Demolisher 180, Cryo 200, Pyro 220, Marksman 250, Tinkerer
+# 300), each effect measured in a game; 9 bonus costumes for Rift Shards (Rare 60 +3%, Epic 120 +5%, Legendary 220 +8% weapon
+# damage while worn, never in the Daily/Weekly, never on paid suits); animated costume looks (SKFX) drawn without errors with
+# and without reduced motion, capped, no measurable render cost; the screen also opens at night.
 LANGS=['en','id','es','zh','pt','ru','de','ja']
 NEW=['h_skin','act_skin','sk_title','sk_sub','sk_next','sk_btn']
 START="""(a)=>{const D=__DH;D.setModeRaw('menu');for(const k of ['deephold_save','deephold_save_pc'])localStorage.removeItem(k);D.META.sel.mode=a[1]||'cozy';D.start(a[0],'m');D.S.tip=null;D.TQ.length=0;D.enemies.length=0;D.P.inv=1e9;D.setModeRaw('play');return D.W}"""
@@ -46,7 +50,7 @@ async def main():
         r=await ev("""()=>{const D=__DH,sh=document.getElementById('skins');return{mode:D.mode,vis:!sh.classList.contains('hidden'),hud:document.getElementById('hud').classList.contains('hidden'),t:D.S.t,
           sh:document.getElementById('skShN').textContent,cards:document.querySelectorAll('#skChar .card').length,chars:D.L.en?0:0,tab:D.skTab,on:[...document.querySelectorAll('#skTabs .stab.on')].map(b=>b.dataset.skt),
           diff:!!document.querySelector('#skins [data-lab^="d:"],#skins [data-lab^="p:"],#skins [data-lab^="k:"]')}}""")
-        check('K opens the screen (HUD hidden, game waits, shards shown, Characters tab first, no difficulty/upgrade cards)',r['mode']=='skins' and r['vis'] and r['hud'] and r['t']==t0 and r['sh']=='200' and r['cards']==6 and r['on']==['char'] and not r['diff'],r)
+        check('K opens the screen (HUD hidden, game waits, shards shown, Characters tab first, no difficulty/upgrade cards)',r['mode']=='skins' and r['vis'] and r['hud'] and r['t']==t0 and r['sh']=='200' and r['cards']==12 and r['on']==['char'] and not r['diff'],r)
         await pg.keyboard.press('e');await pg.wait_for_timeout(100)
         a=await ev("()=>__DH.skTab");await pg.keyboard.press('e');await pg.wait_for_timeout(100);b2=await ev("()=>__DH.skTab");await pg.keyboard.press('q');await pg.keyboard.press('q');await pg.wait_for_timeout(100)
         check('E / Q step through the tabs',a=='skin' and b2=='gem' and await ev("()=>__DH.skTab")=='char',[a,b2])
@@ -111,9 +115,15 @@ async def main():
           return{ch,ctl:ctl.includes('Characters & costumes'),kg:kg.includes('Characters & costumes'),pl:pl.includes('Characters & costumes')}}""")
         check('help screen chip, pause controls line, key list and pad list name it',all(r.values()),r)
 
-        # ---- not at night, not in the tutorial, never for the online guest; Peaceful has it
-        r=await ev("""()=>{const D=__DH;D.startNight();D.setModeRaw('play');D.hud();const c=document.getElementById('skinChip').classList.contains('hidden');D.onPress('k');const m=D.mode;D.setMode('paused');const pb=document.getElementById('pSkinBtn').classList.contains('hidden');D.setModeRaw('menu');return{c,m,pb}}""")
-        check('at night: no chip, K does nothing, no pause button',r['c'] and r['m']=='play' and r['pb'],r)
+        # ---- day and night, not in the tutorial, never for the online guest; Peaceful has it
+        # day and night (ALFA, v1.8.2): at night the chip shows, K opens the screen, the game waits, the pause menu has it
+        r=await ev("""()=>{const D=__DH;D.startNight();D.setModeRaw('play');D.tick(1.2);D.hud();const c=!document.getElementById('skinChip').classList.contains('hidden');const n0=D.S.nightTotal;D.onPress('k');const m=D.mode;
+          return{c,m,ph:D.S.phase,t:D.S.time,q:D.S.spawnQ.length,e:D.enemies.map(e=>Math.round(e.x)).join()}}""")
+        await pg.wait_for_timeout(500)
+        r2=await ev("""()=>{const D=__DH;const o={t:D.S.time,q:D.S.spawnQ.length,e:D.enemies.map(e=>Math.round(e.x)).join(),mode:D.mode};D.closeSkins();o.back=D.mode;D.setMode('paused');o.pb=!document.getElementById('pSkinBtn').classList.contains('hidden');D.setModeRaw('play');D.openShop();o.tab=!document.getElementById('shSkin').classList.contains('hidden');D.setModeRaw('menu');return o}""")
+        check('at night: the chip shows and K opens the screen',r['c'] and r['m']=='skins' and r['ph']=='night',r)
+        check('at night the game waits while the screen is open (time, spawns and monsters frozen)',r2['t']==r['t'] and r2['q']==r['q'] and r2['e']==r['e'] and r2['mode']=='skins',[r,r2])
+        check('at night: closing returns to the game, the pause menu has the button, the Shop has the SKINS tab',r2['back']=='play' and r2['pb'] and r2['tab'],r2)
         r=await ev("""(st)=>{const D=__DH;(new Function('return '+st))()([902,'peace']);D.hud();const c=!document.getElementById('skinChip').classList.contains('hidden');D.S.tut=2;D.hud();const t=document.getElementById('skinChip').classList.contains('hidden'),o=D.openSkins();D.S.tut=-1;return{c,t,o}}""",START)
         check('Peaceful shows the chip; the tutorial hides it and it does not open',r['c'] and r['t'] and r['o'] is False,r)
         r=await ev("""()=>{const D=__DH;const sh=D.META.shards,ch=D.META.chars.length;D.NETG=true;D.hud();const c=document.getElementById('skinChip').classList.contains('hidden'),o=D.openSkins(),a=D.labAct('c:gunner');D.NETG=false;D.hud();return{c,o,a,sh:D.META.shards===sh,ch:D.META.chars.length===ch}}""")
@@ -131,10 +141,10 @@ async def main():
         await ev("()=>{localStorage.removeItem('deephold_set')}");await pg.reload();await pg.wait_for_timeout(500)
 
         # ---- v1.8.2 content: data
-        r=await ev("""()=>{const D=__DH;return{ch:D.CHARS.map(c=>[c.id,c.cost]),sk:D.SKINS.filter(s=>s.cost>0||s.gem).map(s=>[s.id,s.cost||0,s.gem||0,s.tr||'',s.n]),fx:D.SKINS.filter(s=>'fx' in s).map(s=>s.id),
+        r=await ev("""()=>{const D=__DH;return{ch:D.CHARS.map(c=>[c.id,c.cost]),sk:D.SKINS.filter(s=>(s.cost>0||s.gem)&&!s.rar).map(s=>[s.id,s.cost||0,s.gem||0,s.tr||'',s.n]),fx:D.SKINS.filter(s=>'fx' in s).map(s=>s.id),
           pals:D.SKINS.filter(s=>s.pal).map(s=>JSON.stringify(s.pal)),art:['bulwark','ranger'].every(k=>D.CHARSETS[k]&&D.CHARSETS[k].walk.length===4&&D.ICON['ch_'+k]),
           skart:['sunset','mint','copper','abyss','royal','neon','starfall','phoenix','void'].every(k=>D.SKINSETS[k]&&D.ICON['sk_'+k])}}""")
-        check('Bulwark (100) and Ranger (120) appended to the characters',r['ch'][-2:]==[['bulwark',100],['ranger',120]] and r['ch'][:4]==[['miner',0],['engineer',40],['gunner',60],['scout',80]],r['ch'])
+        check('Bulwark (100) and Ranger (120) appended to the characters',r['ch'][4:6]==[['bulwark',100],['ranger',120]] and r['ch'][:4]==[['miner',0],['engineer',40],['gunner',60],['scout',80]],r['ch'])
         want=[['sunset',20,0,'','Sunset Suit'],['mint',20,0,'','Mint Suit'],['copper',30,0,'','Copper Suit'],['abyss',30,0,'','Abyss Suit'],['royal',40,0,'','Royal Suit'],['neon',40,0,'','Neon Suit'],
               ['starfall',0,400,'star','Starfall Suit'],['phoenix',0,400,'fire','Phoenix Suit'],['void',0,400,'void','Void Suit']]
         check('6 shard costumes and 3 gem costumes (400) appended with ALFA\'s prices',r['sk'][-9:]==want,r['sk'][-9:])
@@ -148,10 +158,10 @@ async def main():
         await ev(START,[905])
         r=await ev("""()=>{const D=__DH;D.META.shards=500;D.openSkins('char');const can=!document.querySelector('#skins [data-lab="c:bulwark"]').disabled;document.querySelector('#skins [data-lab="c:bulwark"]').click();
           document.querySelector('#skins [data-lab="c:ranger"]').click();const o={can,sh:D.META.shards,own:['bulwark','ranger'].every(c=>D.META.chars.includes(c)),sel:D.META.sel.char,cards:[...document.querySelectorAll('#skChar .ct')].map(e=>e.childNodes[0].textContent),
-          d:[...document.querySelectorAll('#skChar .cd')].slice(4).map(e=>e.textContent)};
+          d:[...document.querySelectorAll('#skChar .cd')].slice(4,6).map(e=>e.textContent)};
           D.skTabStep(1);for(const id of ['sunset','mint','copper','abyss','royal','neon'])document.querySelector('#skins [data-lab="s:'+id+'"]').click();
           o.sh2=D.META.shards;o.skins=['sunset','mint','copper','abyss','royal','neon'].every(k=>D.META.skins.includes(k));o.worn=(D.wornSkin()||{}).id;o.look=D.CHAR.idle[0]===D.SKINSETS.neon.idle[0];D.closeSkins();return o}""")
-        check('Bulwark and Ranger bought here for 100 + 120 shards, named and described on their cards',r['can'] and r['sh']==280 and r['own'] and r['sel']=='ranger' and r['cards'][-2:]==['Bulwark','Ranger'] and r['d']==[await ev("()=>__DH.T('d_c_bulwark')"),await ev("()=>__DH.T('d_c_ranger')")],r)
+        check('Bulwark and Ranger bought here for 100 + 120 shards, named and described on their cards',r['can'] and r['sh']==280 and r['own'] and r['sel']=='ranger' and r['cards'][4:6]==['Bulwark','Ranger'] and r['d']==[await ev("()=>__DH.T('d_c_bulwark')"),await ev("()=>__DH.T('d_c_ranger')")],r)
         check('the 6 new costumes bought for 180 shards in all, the last one worn at once',r['sh2']==100 and r['skins'] and r['worn']=='neon' and r['look'],r)
         r=await ev("""()=>{const D=__DH,cnt=c=>{const d=c.getContext('2d').getImageData(0,0,c.width,c.height).data;let n=0;for(let i=3;i<d.length;i+=4)if(d[i]>128)n++;return n},o={};
           for(const ch of ['ranger','bulwark','miner']){D.setModeRaw('menu');localStorage.removeItem('deephold_save');D.META.sel.char=ch;D.META.sel.skin='neon';D.META.sel.mode='cozy';D.start(907,'m');
@@ -219,6 +229,140 @@ async def main():
         check('an old save with the Bastion/Aegis bonus inside max health (+5 / +25, skb) loads at the exact base, and stays there',r['a']==[r['b'][0],r['b'][0],r['b'][1],r['b'][1],0,0] and r['c']==[r['b'][0],r['b'][1],0,0],r)
         await ev("()=>{const D=__DH;D.SHOP.on=false;D.SHOP.owned=[];D.META.sel.skin='classic';localStorage.removeItem('deephold_save')}")
 
+        # ==== v1.8.2 second set: 6 characters, 9 bonus costumes, animated looks ====
+        NEWC=[['medic',150],['demolisher',180],['cryo',200],['pyro',220],['marksman',250],['tinkerer',300]]
+        BON=[['tide',60,'rare',.03],['dusk',60,'rare',.03],['grove',60,'rare',.03],['storm',120,'epic',.05],['nebula',120,'epic',.05],['frostfire',120,'epic',.05],['riftlord',220,'legend',.08],['dawnbreak',220,'legend',.08],['celestial',220,'legend',.08]]
+        r=await ev("""()=>{const D=__DH,cnt=c=>{const d=c.getContext('2d').getImageData(0,0,c.width,c.height).data;let n=0;for(let i=3;i<d.length;i+=4)if(d[i]>128)n++;return n};
+          return{ch:D.CHARS.map(c=>[c.id,c.cost]),bon:D.SKINS.filter(s=>s.rar).map(s=>[s.id,s.cost,s.rar,s.wd]),paid:D.SKINS.filter(s=>(s.gem||s.bundle)&&(s.wd||s.rar)).length,old:D.SKINS.filter(s=>!s.rar&&s.wd).length,
+            sil:['medic','demolisher','cryo','pyro','marksman','tinkerer'].map(k=>cnt(D.CHARSETS[k].idle[0])),m:cnt(D.CHARSETS.miner.idle[0]),icons:['medic','demolisher','cryo','pyro','marksman','tinkerer'].every(k=>D.ICON['ch_'+k]&&D.CHARSETS[k].walk.length===4),
+            skart:['tide','dusk','grove','storm','nebula','frostfire','riftlord','dawnbreak','celestial'].every(k=>D.SKINSETS[k]&&D.ICON['sk_'+k]),fx:Object.keys(D.SKFX),pals:D.SKINS.filter(s=>s.pal).map(s=>JSON.stringify(s.pal))}}""")
+        check('12 characters: the 6 new ones appended with ALFA\'s prices (old ones unchanged)',r['ch'][6:]==NEWC and len(r['ch'])==12 and r['ch'][:4]==[['miner',0],['engineer',40],['gunner',60],['scout',80]],r['ch'])
+        check('9 bonus costumes for Rift Shards: Rare 60 +3%, Epic 120 +5%, Legendary 220 +8%',r['bon']==BON,r['bon'])
+        check('no paid suit and no old costume carries a bonus',r['paid']==0 and r['old']==0,r)
+        check('the 6 new characters have their own silhouettes (more pixels than the Miner, all different), art and icons',all(n>r['m'] for n in r['sil']) and len(set(r['sil']))>=5 and r['icons'],r['sil'])
+        check('every bonus costume has its own palette, art, icon and animated look; Gem Suits and Prism get the shine',r['skart'] and len(set(r['pals']))==len(r['pals']) and all(b[0] in r['fx'] for b in BON) and all(k in r['fx'] for k in ['aurora','quartz','bastion','comet','circuit','aegis','prism','starfall','phoenix','void']),r['fx'])
+        RUN2="""(a)=>{const D=__DH;D.setModeRaw('menu');for(const k of ['deephold_save','deephold_save_dy','deephold_save_wk','deephold_save_pc'])localStorage.removeItem(k);D.META.chars=D.CHARS.map(c=>c.id);D.META.sel.char=a[0];D.META.sel.skin=a[3]||'classic';
+          if(a[3]&&!D.META.skins.includes(a[3]))D.META.skins.push(a[3]);D.META.sel.coop=a[2]?1:0;D.META.sel.mode=a[1];D.start(911,'m');D.S.tip=null;D.TQ.length=0;D.enemies.length=0;D.P.inv=1e9;D.setModeRaw('play');D.S.tip=null}"""
+        MEAS2="""()=>{const D=__DH;return{hp:D.P.maxHp,php:D.P.hp,core:D.core.maxHp,w:D.wStat('blaster').dmg,rate:D.wStat('blaster').rate,crit:D.S.mods.crit,mine:D.S.mods.mine,bombs:D.S.bombs,tc:D.tCost('bolt'),tcf:D.tCost('frost'),tcm:D.tCost('mortar'),td:D.tStat({type:'bolt',lvl:1}).dmg,
+          mods:JSON.stringify(D.S.mods),char:D.S.char}}"""
+        X={}
+        for ch in ['miner']+[c[0] for c in NEWC]:
+            await ev(RUN2,[ch,'cozy',0]);X[ch]=await ev(MEAS2)
+        mi=X['miner']
+        def rat(a,b): return a/b if b else None
+        # ---- Medic: players and the Core heal 1 HP/s; weapons -10%
+        REG="""()=>{const D=__DH;D.P.hp=50;D.core.hp=300;if(D.P2){D.P2.hp=40}D.tick(60);return{p:D.P.hp,c:D.core.hp,p2:D.P2?D.P2.hp:null}}"""
+        await ev(RUN2,['miner','cozy',0]);g0=await ev(REG)
+        await ev(RUN2,['medic','cozy',0]);g1=await ev(REG)
+        await ev(RUN2,['medic','cozy',1]);g2=await ev(REG)
+        check('Medic: the player heals 1 HP/s more than the Miner and the Core 1 HP/s (the Miner\'s Core none)',g0['c']==300 and abs(g1['p']-g0['p']-2)<.05 and abs(g1['c']-302)<.05,[g0,g1])
+        await ev(RUN2,['miner','cozy',1]);g3=await ev(REG)
+        check('Medic: local co-op player 2 heals 1 HP/s more too',g2['p2'] is not None and g3['p2'] is not None and abs(g2['p2']-g3['p2']-2)<.05 and abs(g2['p']-g3['p']-2)<.05,[g3,g2])
+        check('Medic: weapon damage x0.9, max HP and turrets unchanged',abs(X['medic']['w']/mi['w']-.9)<1e-9 and X['medic']['hp']==mi['hp'] and X['medic']['td']==mi['td'] and X['medic']['tc']==mi['tc'],X['medic'])
+        # ---- Demolisher: bombs x1.5 on monsters, +1 bomb every dawn (night and Peaceful), digs 10% slower
+        BOMB="""()=>{const D=__DH;const e=D.spawnAt('crawler',D.P.x+200,D.P.y+D.P.h);e.hp=e.maxHp=1e6;const h0=e.hp;D.bombBoom({x:e.x+e.w/2,y:e.y+e.h/2});const d=h0-e.hp;D.enemies.length=0;return d}"""
+        DAWN="""()=>{const D=__DH;const b0=D.S.bombs;D.S.phase='night';D.endNight();const b1=D.S.bombs;D.setModeRaw('play');return b1-b0}"""
+        await ev(RUN2,['miner','cozy',0]);bm=await ev(BOMB);dm=await ev(DAWN)
+        await ev(RUN2,['demolisher','cozy',0]);bd=await ev(BOMB);dd=await ev(DAWN)
+        check('Demolisher: bombs hit monsters 50% harder',bm>0 and abs(bd/bm-1.5)<1e-9,[bm,bd])
+        check('Demolisher: +1 bomb at dawn (the Miner gets none)',dm==0 and dd==1,[dm,dd])
+        await ev(RUN2,['demolisher','peace',0]);pd=await ev("()=>{const D=__DH;const b0=D.S.bombs;D.S.dawnT=0;D.peaceDawn();return D.S.bombs-b0}")
+        check('Demolisher: +1 bomb on a Peaceful dawn too',pd==1,pd)
+        check('Demolisher: digs 10% slower, weapons and HP unchanged',abs(X['demolisher']['mine']/mi['mine']-.9)<1e-9 and X['demolisher']['w']==mi['w'] and X['demolisher']['hp']==mi['hp'],X['demolisher'])
+        # ---- Cryo slow and Pyro burn: a real shot into a monster
+        HIT="""(rnd)=>{const D=__DH;D.enemies.length=0;D.bullets.length=0;const e=D.spawnAt('crawler',D.P.x+90,D.P.y+D.P.h);e.hp=e.maxHp=1e6;e.spd=0;D.P.face=1;D.P.aim=Math.atan2((e.y+e.h/2)-(D.P.y+16),(e.x+e.w/2)-(D.P.x+7));D.P.look=D.P.aim;
+          D.P.fireCd=0;D.S.wi=0;D.P.tool=0;const R=Math.random;if(rnd!=null)Math.random=()=>rnd;let i=0;try{D.fire();const b=D.bullets[D.bullets.length-1];if(b){b.x=e.x-4;b.y=e.y+e.h/2;b.vx=600;b.vy=0}const h0=e.hp;
+          while(i<30&&e.hp===h0){D.tick(1);i++}}finally{Math.random=R}
+          const o={hit:1e6-e.hp,cs:e.cs||0,pb:e.pb||0,mul:D.slowMul(e)};const au=D.SET.auto;D.SET.auto=false;D.bullets.length=0;D.P.tool=1;const st=()=>{D.P.fireCd=99};st();const h1=e.hp;for(let k=0;k<30;k++){st();D.tick(1)}o.burn=h1-e.hp;o.mul2=D.slowMul(e);for(let k=0;k<36;k++){st();D.tick(1)}o.mul3=D.slowMul(e);o.pb3=e.pb||0;D.SET.auto=au;D.P.tool=0;D.P.fireCd=0;D.enemies.length=0;return o}"""
+        await ev(RUN2,['miner','cozy',0]);hm=await ev(HIT,None)
+        await ev(RUN2,['cryo','cozy',0]);hc=await ev(HIT,None)
+        await ev(RUN2,['pyro','cozy',0]);hp_=await ev(HIT,None)
+        check('a plain hit neither slows nor burns',hm['hit']>0 and hm['cs']==0 and hm['pb']==0 and hm['mul']==1 and hm['burn']==0,hm)
+        check('Cryo: a weapon hit slows the monster 30% (speed x0.7) for 1.5 s',hc['cs']>1.4 and abs(hc['mul']-.7)<1e-9 and abs(hc['mul2']-.7)<1e-9 and hc['mul3']==1,hc)
+        check('Cryo: weapon damage x0.85',abs(X['cryo']['w']/mi['w']-.85)<1e-9 and abs(hc['hit']/hm['hit']-.85)<1e-6,[hm['hit'],hc['hit']])
+        check('Pyro: a weapon hit burns 3 damage per second for 2 s, then stops',hp_['pb']>1.9 and abs(hp_['burn']-3)<.1 and hp_['pb3']<=0,hp_)
+        # a player's Rocket (explode() of a shell fired by fire()) slows / burns too; a turret blast (explode without the player flag) does not
+        ROCK="""()=>{const D=__DH;D.enemies.length=0;D.shells.length=0;const e=D.spawnAt('crawler',D.P.x+120,D.P.y+D.P.h);e.hp=e.maxHp=1e6;e.spd=0;D.S.weapons=['blaster','rocket'];D.S.wi=1;D.P.tool=0;D.P.fireCd=0;
+          D.P.aim=0;D.P.look=0;D.fire();const s=D.shells[D.shells.length-1];const ok=!!(s&&s.rocket);if(s){s.x=e.x+e.w/2;s.y=e.y+e.h/2;s.vx=0;s.vy=0;s.age=.05}D.tick(1);const o={ok,hit:1e6-e.hp,cs:e.cs||0,pb:e.pb||0};
+          const f=D.spawnAt('crawler',D.P.x+300,D.P.y+D.P.h);f.hp=f.maxHp=1e6;D.explode(f.x+f.w/2,f.y+f.h/2,40,10,false);o.tcs=f.cs||0;o.tpb=f.pb||0;D.S.wi=0;D.enemies.length=0;D.shells.length=0;return o}"""
+        await ev(RUN2,['cryo','cozy',0]);rc=await ev(ROCK)
+        await ev(RUN2,['pyro','cozy',0]);rp=await ev(ROCK)
+        check('Cryo / Pyro: a Rocket hit slows / burns as well; a non-player blast does neither',rc['ok'] and rc['hit']>0 and rc['cs']>1.4 and rp['pb']>1.9 and rc['tcs']==0 and rp['tpb']==0,[rc,rp])
+        check('Pyro: -15 max HP (full), weapons unchanged',X['pyro']['hp']==mi['hp']-15 and X['pyro']['php']==X['pyro']['hp'] and X['pyro']['w']==mi['w'],X['pyro'])
+        # ---- Marksman: +20% weapon damage, +10 points crit, 15% slower fire
+        await ev(RUN2,['miner','cozy',0]);cm=await ev(HIT,.05)
+        await ev(RUN2,['marksman','cozy',0]);ck=await ev(HIT,.05);ck0=await ev(HIT,.5)
+        check('Marksman: weapon damage x1.2, fire rate x0.85, crit chance +10 points',abs(X['marksman']['w']/mi['w']-1.2)<1e-9 and abs(X['marksman']['rate']/mi['rate']-.85)<1e-9 and abs(X['marksman']['crit']-mi['crit']-.1)<1e-9,X['marksman'])
+        check('Marksman: a roll of 5% crits (double damage) for him, not for the Miner; a roll of 50% does not',abs(ck['hit']/cm['hit']-2.4)<1e-6 and abs(ck0['hit']/cm['hit']-1.2)<1e-6,[cm['hit'],ck['hit'],ck0['hit']])
+        # ---- Tinkerer: turrets 10% cheaper and 10% stronger, -20 max HP
+        import math
+        tk=X['tinkerer'];tcok=all(tk[q][k]==max(1,round(mi[q][k]*.9)) for q in ['tc','tcf','tcm'] for k in mi[q])
+        check('Tinkerer: turret cost x0.9 (rounded) and turret damage x1.1',tcok and abs(tk['td']/mi['td']-1.1)<1e-9,[mi['tc'],tk['tc']])
+        check('Tinkerer: a Frost Pylon (c:6 i:6) and a Rift Mortar (i:8 x:4) really cost less',sum(tk['tcf'].values())<sum(mi['tcf'].values()) and sum(tk['tcm'].values())<sum(mi['tcm'].values()) and tk['tcf']['c']==5,[mi['tcf'],tk['tcf'],mi['tcm'],tk['tcm']])
+        check('Tinkerer: -20 max HP (full), weapons unchanged',X['tinkerer']['hp']==mi['hp']-20 and X['tinkerer']['php']==X['tinkerer']['hp'] and X['tinkerer']['w']==mi['w'],X['tinkerer'])
+        await ev(RUN2,['tinkerer','cozy',0]);sc=await ev("()=>__DH.tStatHTML('bolt')");await ev(RUN2,['miner','cozy',0]);sc0=await ev("()=>__DH.tStatHTML('bolt')")
+        check('Tinkerer: the Shop card shows the stronger turret',sc!=sc0)
+        # ---- no stacking through save/load
+        for ch in [c[0] for c in NEWC]:
+            await ev(RUN2,[ch,'cozy',0]);a0=await ev(MEAS2);cyc=[]
+            for i in range(2):
+                await ev("()=>{const D=__DH;D.setModeRaw('menu');D.save();D.load('cz');D.setModeRaw('play')}");cyc.append(await ev(MEAS2))
+            check(f'{ch}: 2 save/load cycles keep every number exact (no stacking)',all(c==a0 for c in cyc),[a0,cyc[-1]])
+
+        # ---- bonus costumes: weapon damage while worn
+        B={}
+        for sk in ['classic','tide','storm','riftlord','neon']:
+            await ev(RUN2,['miner','cozy',0,sk]);B[sk]=await ev("()=>{const D=__DH;D.P.fireCd=0;D.S.wi=0;D.P.tool=0;const n=D.bullets.length;D.fire();const b=D.bullets[n];return{w:D.wStat('blaster').dmg,shot:b?b.dmg:null,worn:(D.wornSkin()||{id:'classic'}).id,fx:D.netFx().s.dmg,card:D.wStatHTML?1:0}}")
+        c0=B['classic']
+        for sk,v in [('tide',1.03),('storm',1.05),('riftlord',1.08)]:
+            check(f'{sk} worn: weapon damage x{v} (stat and a real shot), sent to the online guest',B[sk]['worn']==sk and abs(B[sk]['w']/c0['w']-v)<1e-9 and abs(B[sk]['shot']/c0['shot']-v)<1e-9 and abs(B[sk]['fx']-(v-1))<1e-9,[c0,B[sk]])
+        check('an old shard costume (Neon) gives no bonus',B['neon']['worn']=='neon' and B['neon']['w']==c0['w'],B['neon'])
+        r=await ev("""()=>{const D=__DH;D.SHOP.on=true;D.SHOP.owned=['aurora','phoenix','prism'];const o={};for(const id of ['aurora','phoenix','prism']){D.META.sel.skin=id;o[id]=[(D.wornSkin()||{}).id,D.skinFx('dmg'),D.skinV('dmg')]}D.SHOP.on=false;D.SHOP.owned=[];D.META.sel.skin='classic';return o}""")
+        check('paid suits (Gem Suit, gem costume, bundle suit) give no bonus',all(v[0]==k and v[2]==0 for k,v in r.items()),r)
+        for md in ['daily','weekly']:
+            await ev(RUN2,['miner',md,0,'classic']);d0=await ev("()=>__DH.wStat('blaster').dmg")
+            await ev(RUN2,['miner',md,0,'riftlord']);d1=await ev("()=>[__DH.wStat('blaster').dmg,__DH.skinV('dmg'),(__DH.wornSkin()||{}).id]")
+            check(f'{md}: a Legendary costume gives no bonus there',d1[0]==d0 and d1[1]==0 and d1[2]=='riftlord',[d0,d1])
+        await ev(RUN2,['miner','cozy',0,'classic'])
+        r=await ev("""()=>{const D=__DH;D.META.shards=500;D.META.skins=D.META.skins.filter(x=>!['tide','storm','riftlord'].includes(x));D.saveMeta();D.openSkins('skin');const card=document.querySelector('#skins [data-lab="s:riftlord"]').closest('.card');
+          const tag=card.querySelector('.rtag').textContent,cd=card.querySelector('.cd').textContent,cls=card.className;const w0=D.wStat('blaster').dmg;card.querySelector('[data-lab]').click();const m=JSON.parse(localStorage.getItem('deephold_meta'));
+          const o={tag,cd,cls,sh:D.META.shards,saved:m.shards,own:m.skins.includes('riftlord'),sel:m.sel.skin,ratio:D.wStat('blaster').dmg/w0,want:D.F('sk_wd',{n:8}),wantT:D.T('sr_legend'),
+            tiers:[...document.querySelectorAll('#skSkin .card.rar')].map(c=>c.className.match(/rar-(\\w+)/)[1]),old:[...document.querySelectorAll('#skSkin .card:not(.rar) .rtag')].length};D.closeSkins();return o}""")
+        check('a Legendary costume card: tier tag, bonus line, animated tier frame',r['tag']==r['wantT'] and r['want'] in r['cd'] and 'rar-legend' in r['cls'] and r['tiers']==['rare']*3+['epic']*3+['legend']*3 and r['old']==0,r)
+        check('buying it spends 220 shards, saves at once and the bonus works at once',r['sh']==280 and r['saved']==280 and r['own'] and r['sel']=='riftlord' and abs(r['ratio']-1.08)<1e-9,r)
+        r=await ev("""()=>{const D=__DH;D.openLab();const n=document.querySelectorAll('#gridSkin .card.rar').length,g=document.querySelectorAll('#gridGem .card.gprem').length;D.setModeRaw('menu');return{n,g}}""")
+        check('the Rift Lab shows the bonus costumes with their tier frames and the Gem Suits with the sheen',r['n']==9 and r['g']>=6,r)
+        # ---- switching a bonus costume mid-night
+        await ev(RUN2,['miner','cozy',0,'tide'])
+        r=await ev("""()=>{const D=__DH;D.META.skins.push('storm');D.startNight();D.setModeRaw('play');const w0=D.wStat('blaster').dmg;D.openSkins('skin');document.querySelector('#skins [data-lab="s:storm"]').click();const w1=D.wStat('blaster').dmg;D.closeSkins();return{ph:D.S.phase,m:D.mode,r:w1/w0}}""")
+        check('a bonus costume switched mid-night takes effect at once',r['ph']=='night' and r['m']=='play' and abs(r['r']-1.05/1.03)<1e-9,r)
+
+        # ---- animated looks: every kind draws, capped, reduced motion, no page errors, no measurable render cost
+        FX="""(a)=>{const D=__DH;D.setModeRaw('play');D.SHOP.on=true;D.SHOP.owned=['aurora','phoenix'];if(!D.META.skins.includes(a[0]))D.META.skins.push(a[0]);D.META.sel.skin=a[0];D.setLook(D.S.char);D.SET.rflash=!!a[1];D.SKP.length=0;D.P.dead=false;D.P.inv=0;
+          D.P.vx=0;D.P.onGround=true;let mx=0;for(let i=0;i<240;i++){D.SKt=performance.now()-50;D.render();mx=Math.max(mx,D.SKP.length)}const k=(D.skfxOf(D.P)||{}).k||'';D.SET.rflash=false;D.SHOP.on=false;D.SHOP.owned=[];return{k,mx,max:D.SKP_MAX}}"""
+        await ev(RUN2,['miner','cozy',0,'classic'])
+        for sk,k in [('tide','glow'),('storm','orbit'),('riftlord','aura'),('aurora','shine'),('phoenix','shine'),('neon',''),('classic','')]:
+            a=await ev(FX,[sk,0]);b2=await ev(FX,[sk,1])
+            if k=='aura':
+                check(f'{sk}: {k} look; runes rise while standing still, capped; fewer with Reduce flashes',a['k']==k and 0<a['mx']<=a['max'] and 0<b2['mx']<a['mx'],[a,b2])
+            else:
+                check(f'{sk}: look "{k or "none"}", no runes',a['k']==k and a['mx']==0 and b2['mx']==0,[a,b2])
+        r=await ev("""()=>{const D=__DH;D.META.sel.skin='riftlord';D.setLook(D.S.char);D.TRL.length=0;let mx=0;for(let i=0;i<60;i++){D.P.vx=160;D.TRLt=performance.now()-16;D.drawTrail();mx=Math.max(mx,D.TRL.length)}return{of:D.trailOf(D.P),mx,max:D.TRL_MAX,p2:D.trailOf(D.mkP2()),fx2:D.skfxOf(D.mkP2())}}""")
+        check('a Legendary costume leaves a light trail while moving (capped); player 2 with its own look gets none',r['of']=='a_riftlord' and 0<r['mx']<=r['max'] and r['p2']=='' and r['fx2'] is None,r)
+        r=await ev("""()=>{const D=__DH;D.P.vx=0;D.META.sel.skin='riftlord';D.setLook(D.S.char);D.render();const T=()=>{const t=performance.now();for(let i=0;i<300;i++){D.drawSkinFx(0);D.drawSkinFx(1)}return(performance.now()-t)/300};
+          T();const b=Math.min(T(),T(),T());D.SKP.length=0;const rt=()=>{const t=performance.now();for(let i=0;i<40;i++)D.render();return(performance.now()-t)/40};const f=Math.min(rt(),rt());D.META.sel.skin='classic';D.setLook(D.S.char);return{fx:b,frame:f}}""")
+        check('a Legendary look costs a tiny part of a frame (both passes < 0.25 ms and < 5% of a render)',r['fx']<.25 and r['fx']<r['frame']*.05,r)
+        # the real frame loop with the looks, walking and standing, both motion settings
+        for rf in [False,True]:
+            await ev("(rf)=>{const D=__DH;D.SET.rflash=rf;D.META.sel.skin='riftlord';D.setLook(D.S.char);D.keys.arrowright=true}",rf);await pg.wait_for_timeout(400)
+            await ev("()=>{const D=__DH;D.keys.arrowright=false;D.META.sel.skin='storm';D.setLook(D.S.char)}");await pg.wait_for_timeout(400)
+        await ev("()=>{const D=__DH;D.SET.rflash=false;D.META.sel.skin='classic';D.setLook(D.S.char);D.setModeRaw('menu')}")
+        # ---- the new texts in every language (names translated except Indonesian, item names stay English in id)
+        r=await ev("""()=>{const D=__DH,bad=[];const C=['medic','demolisher','cryo','pyro','marksman','tinkerer'],K=['tide','dusk','grove','storm','nebula','frostfire','riftlord','dawnbreak','celestial'];
+          for(const lg of Object.keys(D.L)){for(const k of [...C.map(c=>'d_c_'+c),'sr_rare','sr_epic','sr_legend','sk_wd','l_skin_s']){const v=D.L[lg][k];if(typeof v!=='string'||!v.trim())bad.push(lg+':'+k)}
+            if(!/\\{n\\}/.test(D.L[lg].sk_wd||''))bad.push(lg+':sk_wd {n}');
+            if(lg!=='en'&&lg!=='id'){for(const k of [...C.map(c=>'n_c_'+c),...K.map(s=>'n_s_'+s)])if(!D.L[lg][k])bad.push(lg+':'+k);for(const k of [...C.map(c=>'d_c_'+c),'sk_wd','sr_legend'])if(D.L[lg][k]===D.L.en[k])bad.push(lg+':english '+k)}}return bad}""")
+        check('second-set texts in all 8 languages and translated',r==[],r)
         # ---- the new texts: every language, names translated except Indonesian
         r=await ev("""()=>{const D=__DH,bad=[];for(const lg of Object.keys(D.L)){for(const k of ['d_c_bulwark','d_c_ranger','gs_trail']){const v=D.L[lg][k];if(typeof v!=='string'||!v.trim())bad.push(lg+':'+k)}
           if(lg!=='en'&&lg!=='id')for(const k of ['n_c_bulwark','n_c_ranger','n_s_sunset','n_s_mint','n_s_copper','n_s_abyss','n_s_royal','n_s_neon','n_s_starfall','n_s_phoenix','n_s_void'])if(!D.L[lg][k])bad.push(lg+':'+k);

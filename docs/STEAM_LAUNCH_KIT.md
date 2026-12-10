@@ -50,7 +50,7 @@ Matches the game as of v1.8.2. Numbers are counted from the tables in `game/inde
 >
 > **Play together.** A friend can join on the same screen with a controller (or through Steam Remote Play Together). You share the Core, the ore and the Shop, and the monsters go for whoever is closest.
 >
-> **Grow stronger between games.** Earn Rift Shards to unlock new characters (Miner, Engineer, Gunner, Scout, Bulwark, Ranger), costumes, new perks and permanent upgrades, and win to open the next of five Depth difficulty levels. On the Hero screen you collect gear, level up to 30, spend skill points, raise a pet and finish three daily missions. Optional gem suits (an in-game purchase) are cosmetic only.
+> **Grow stronger between games.** Earn Rift Shards to unlock new characters (Miner, Engineer, Gunner, Scout, Bulwark, Ranger, Medic, Demolisher, Cryo, Pyro, Marksman, Tinkerer), costumes, new perks and permanent upgrades, and win to open the next of five Depth difficulty levels. On the Hero screen you collect gear, level up to 30, spend skill points, raise a pet and finish three daily missions. Optional gem suits (an in-game purchase) are cosmetic only.
 
 **Features (short list)**
 - Five ways to play: Cozy (no timer, you never lose your world), Peaceful (no monsters at all), Challenge (classic 10-night roguelite, with 6 optional curses for more Rift Shards), the Daily Challenge and the Weekly Challenge.
@@ -65,7 +65,7 @@ Matches the game as of v1.8.2. Numbers are counted from the tables in `game/inde
 - Dig-and-defend loop: mining by day, tower defense plus action by night.
 - Smart Burrower AI that uses your own tunnels against you.
 - 7 defenses with masteries, 6 weapons, bombs, 24 perks, 25 kinds of monsters including 6 bosses plus the Rift Heart, and a Monster Book that fills in as you defeat them.
-- 6 characters, 11 costumes, permanent upgrades, 7 difficulty levels (Easy, Normal and Depth 1-5), 45 achievements, lifetime records.
+- 12 characters, 20 costumes (9 of them Rare, Epic or Legendary with a weapon damage bonus and animated looks), permanent upgrades, 7 difficulty levels (Easy, Normal and Depth 1-5), 45 achievements, lifetime records.
 - Hero screen: gear in 4 slots and 4 rarities, levels up to 30, 15 skills in 3 branches, 4 pets that grow with you, 3 daily missions.
 - Optional gem suits: nine suits bought with gems (an in-game purchase through Steam), cosmetic only: they change how you look and never change the game. Three of them leave a light trail while you move. Rift Shards are never sold.
 - Full controller support with button remapping and vibration, touch controls, rebindable keys, photo mode, big map, low-graphics option.
