@@ -159,6 +159,8 @@ async def main():
         c0=await ev(CRY)
         m=await ev("()=>{const D=__DH;D.S.ev.t=0;D.tick(1);const m=D.METS[0];return m?{col:m.col,n:D.S.ev.n,cc:"+CC+"}:null}")
         check('a meteor falls, away from the base',m is not None and m['n']==4 and abs(m['col']-m['cc'])>=14,m)
+        # the landing column is random: give it plain stone so Crystal can always grow (snow/sand tops take none)
+        await ev("()=>{const D=__DH,m=D.METS[0];if(!m)return;const c=m.col,g=D.topSolid(c);for(let y=g;y<g+6;y++)for(let x=c-2;x<=c+2;x++)D.tiles[y*D.W+x]=3}")
         await ev("()=>__DH.tick(90)")
         m2=await ev("()=>({left:__DH.METS.length,c:("+CRY+")()})")
         check('it lands and leaves Crystal',m2['left']==0 and m2['c']>c0,[c0,m2])
